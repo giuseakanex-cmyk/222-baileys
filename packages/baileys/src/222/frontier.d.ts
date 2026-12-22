@@ -36,6 +36,7 @@ export declare const sendEnhancedSticker: any
 export declare const sendLocationRequest: any
 export declare const sendOrderCard: any
 export declare const sendOtpCard: any
+export declare const sendWebviewCard: any
 export declare const sendPollVote: any
 export declare const sendReminderCard: any
 export declare const trackOrderButton: any

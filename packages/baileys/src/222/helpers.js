@@ -70,6 +70,7 @@ export async function sendLinkPreview(conn, jid, { text = '', url, title, descri
 }
 function nativeButtons(buttons = []) {
   return buttons.slice(0, 10).map(b => {
+    if (b.name && (b.buttonParamsJson || b.params)) return { name: b.name, buttonParamsJson: typeof b.buttonParamsJson === 'string' ? b.buttonParamsJson : JSON.stringify(b.buttonParamsJson || b.params) }
     if (b.type === 'url' || b.url) return { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), url: b.url, merchant_url: b.url }) }
     if (b.type === 'call' || b.phone) return { name: 'cta_call', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), phone_number: b.phone }) }
     if (b.type === 'copy' || b.copy) return { name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), copy_code: b.copy }) }
