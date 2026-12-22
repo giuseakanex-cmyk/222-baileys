@@ -15,4 +15,5 @@ export declare const sendGroupAddYours: any
 export declare const sendStatusAddYours: any
 export declare const AFTER_READ_TIMERS: any
 export declare const sendAfterReadMessage: any
+export declare const GROUP_STATUS_SAFETY_LIMIT: 100
 export declare const sendGroupStatuses: any

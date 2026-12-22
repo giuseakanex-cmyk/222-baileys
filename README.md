@@ -389,6 +389,8 @@ I rendering WhatsApp reali dipendono da account, rollout, client e permessi: hel
 
 Il modulo `222-baileys/fun` raccoglie le superfici native più divertenti in gruppo: `sendRoundVideoNote` (nota video tonda `ptv`), `sendNativeStickerPack` (pacchetto sticker unico salvabile, forma nativa `stickerPack`), `sendNativePhotoPoll` (sondaggio con foto dentro le opzioni), `sendNativeQuiz`, `sendProPoll`, `sendNativeComment`, `sendScheduledCallCard`, `sendKeepInChat`, `sendConfettiReaction` (quiz con risposta giusta che WhatsApp rivela dopo il voto), `setOwnMemberLabel` (titolo del bot nel gruppo, solo il proprio) e `sendConfettiReaction`. `funCapabilities(conn)` dice cosa espone davvero il socket collegato. Rendering reale da provare in gruppo: pack, voto foto e quiz dipendono da rollout e client.
 
+`sendGroupStatuses(conn, gruppo, testo, { repeat: true })` ripete lo stesso stato gruppo con pausa anti-ban di 2,5-3,2 secondi finché WhatsApp rifiuta un invio; il risultato riporta conteggio pubblicato, errore e `stoppedBy`. Per non lasciare un ciclo potenzialmente infinito c'è uno stop di sicurezza alto e documentato di **100 stati** (`GROUP_STATUS_SAFETY_LIMIT`), che non è presentato come limite ufficiale WhatsApp.
+
 ### Alias compatibili (una sola implementazione)
 
 | Alias | Implementazione canonica |

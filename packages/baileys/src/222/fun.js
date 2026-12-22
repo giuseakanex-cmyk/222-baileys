@@ -145,21 +145,30 @@ export async function sendAfterReadMessage(conn, jid, content, { afterRead = '5m
   return { ...sent, afterReadSeconds: seconds, tracked }
 }
 
-export async function sendGroupStatuses(conn, groupJid, texts, { max = 10, pauseMs = 1500 } = {}) {
+export const GROUP_STATUS_SAFETY_LIMIT = 100
+
+export async function sendGroupStatuses(conn, groupJid, texts, { repeat = false, max, safetyLimit = max ?? GROUP_STATUS_SAFETY_LIMIT, pauseMs = 2500, onProgress = null } = {}) {
   if (!String(groupJid).endsWith('@g.us')) throw new Error('sendGroupStatuses: serve un gruppo')
-  const items = (Array.isArray(texts) ? texts : [texts]).map(text => String(text || '').trim().slice(0, 700)).filter(Boolean).slice(0, Math.max(1, Math.min(10, max)))
+  const items = (Array.isArray(texts) ? texts : [texts]).map(text => String(text || '').trim().slice(0, 700)).filter(Boolean)
   if (!items.length) throw new Error('sendGroupStatuses: nessun testo')
+  const limit = Math.max(1, Math.min(GROUP_STATUS_SAFETY_LIMIT, Math.floor(Number(safetyLimit)) || GROUP_STATUS_SAFETY_LIMIT))
+  const requested = repeat ? limit : Math.min(items.length, limit)
+  const pause = Math.max(0, Number(pauseMs) || 0)
   const send = needSend(conn)
   const published = []
   let error = null
-  for (const text of items) {
+  for (let index = 0; index < requested; index++) {
     try {
-      published.push(await send(groupJid, { text }, { groupStatus: true }))
+      published.push(await send(groupJid, { text: items[index % items.length] }, { groupStatus: true }))
+      onProgress?.({ published: published.length, requested, safetyLimit: limit })
     } catch (err) {
       error = err
       break
     }
-    if (published.length < items.length) await new Promise(resolve => setTimeout(resolve, pauseMs))
+    if (published.length < requested && pause) {
+      await new Promise(resolve => setTimeout(resolve, pause + Math.floor(Math.random() * 701)))
+    }
   }
-  return { published, requested: items.length, error }
+  const stoppedBy = error ? 'rejected' : repeat && published.length >= limit ? 'safety' : 'complete'
+  return { published, requested, error, stoppedBy, safetyLimit: limit }
 }
