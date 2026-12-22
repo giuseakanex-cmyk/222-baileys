@@ -4,7 +4,7 @@
     "baileys": "7.2.4",
     "baileys-voip": "^0.1.3"
   },
-  "description": "222 Baileys: wrapper completo su Baileys ufficiale con messaggi interattivi, AIRich, commerce, sticker pack, quiz, status, newsletter, LID/PN e protezioni anti-ban",
+  "description": "222 Baileys: wrapper completo su Baileys ufficiale con interattivi, AIRich, commerce, automazioni, store, scheduler, auth database e protezioni anti-ban",
   "engines": {
     "node": ">=20"
   },
@@ -14,7 +14,8 @@
     "./queue": "./src/queue.js",
     "./extras": "./src/extras.js",
     "./jid": "./src/jid.js",
-    "./advanced": "./src/advanced.js"
+    "./advanced": "./src/advanced.js",
+    "./toolkit": "./src/toolkit.js"
   },
   "keywords": [
     "whatsapp",

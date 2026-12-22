@@ -295,3 +295,31 @@ import { create222Socket, sendStatus, setPrivacy, archiveChat, getCatalog } from
 await setPrivacy(sock, { lastSeen: 'contacts', readReceipts: 'all' })
 await archiveChat(sock, '393331234567@s.whatsapp.net')
 ```
+
+## Toolkit finale
+
+Automazioni e utilità originali incluse in `222-baileys/toolkit` e riesportate dal pacchetto principale: auto-reply con cooldown, scheduler messaggi/chiamate, anti-delete, store in memoria con cronologia chat e ricerca, username completo, temi chat e wallpaper, broadcast controllato, keep message, musica con metadati, video note, live photo, invito gruppo, WhatsApp Flow, catalogo, invoice, split payment, adapter auth generico per qualsiasi database, cache TTL, mutex, task queue con priorità e health check.
+
+```js
+import { create222Socket, createMemoryStore, createScheduler, scheduleMessage, useDatabaseAuthState } from '222-baileys'
+
+const adapter = {
+  get: async key => database.get(key),
+  set: async (key, value) => database.set(key, value),
+  delete: async key => database.delete(key)
+}
+const { state, saveCreds } = await useDatabaseAuthState(adapter, { session: '222bot' })
+const conn = create222Socket({ auth: state })
+conn.ev.on('creds.update', saveCreds)
+conn.autoReply.add('ciao', 'Ciao, sono 222 Baileys').bind()
+conn.antiDelete.bind()
+conn.scheduleMessage(chat, 'Promemoria programmato', Date.now() + 3600000)
+await conn.sendMusic(chat, { audio, title: 'Brano', artist: 'Artista' })
+await conn.sendVideoNote(chat, { video })
+await conn.sendFlow(chat, { text: 'Completa il modulo', flowId, buttonText: 'Apri' })
+await conn.sendSplitPayment(gruppo, { total: 30, participants: [utente1, utente2], note: 'Cena' })
+console.log(await conn.healthCheck({ probe: true }))
+console.log(conn.store.history(chat, { limit: 20 }))
+```
+
+Lo store allegato da `create222Socket` raccoglie chat, contatti, gruppi e messaggi dagli eventi Baileys. Auto-reply e anti-delete vanno attivati esplicitamente con `.bind()`: nessuna automazione nascosta e nessun autofollow canale.

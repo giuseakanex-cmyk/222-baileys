@@ -5,12 +5,14 @@ import * as helpers from './helpers.js'
 import * as jidTools from './jid.js'
 import * as extras from './extras.js'
 import * as advanced from './advanced.js'
+import * as toolkit from './toolkit.js'
 
 export * from './helpers.js'
 export * from './jid.js'
 export * from './queue.js'
 export * from './extras.js'
 export * from './advanced.js'
+export * from './toolkit.js'
 export const baileysVersion = '7.2.4'
 export async function loadVoip() {
   return import('baileys-voip')
@@ -22,7 +24,7 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.rateLimiter = limiter
   conn.lidPnMap = lidPnMap
   conn.sendQueued = (jid, content, opts) => limiter.run(() => conn.sendMessage(jid, content, opts))
-  for (const [name, fn] of Object.entries({ ...helpers, ...advanced })) {
+  for (const [name, fn] of Object.entries({ ...helpers, ...advanced, ...toolkit })) {
     if (typeof fn === 'function' && name.startsWith('send')) {
       conn[name] = (...args) => limiter.run(() => fn(conn, ...args))
     }
@@ -36,6 +38,14 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.muteNewsletter = (jid, mute) => helpers.muteNewsletter(conn, jid, mute)
   conn.newsletterInfo = jid => helpers.newsletterInfo(conn, jid)
   conn.reactNewsletter = (jid, id, emoji) => helpers.reactNewsletter(conn, jid, id, emoji)
+  conn.store = new toolkit.MemoryStore()
+  conn.store.bind(conn.ev)
+  conn.scheduler = new toolkit.Scheduler()
+  conn.autoReply = new toolkit.AutoReply(conn)
+  conn.antiDelete = new toolkit.AntiDelete(conn)
+  conn.healthCheck = options => toolkit.healthCheck(conn, options)
+  conn.scheduleMessage = (jid, content, when, options) => toolkit.scheduleMessage(conn, conn.scheduler, jid, content, when, options)
+  conn.scheduleCall = (when, options) => toolkit.scheduleCall(conn, conn.scheduler, when, options)
   conn.ev?.on?.('group-participants.update', update => {
     lidPnMap.learnFromParticipants(update?.participants || [])
   })
@@ -45,4 +55,4 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   return conn
 }
 export default baileys.default ?? baileys
-export { baileys, helpers, extras, advanced, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
+export { baileys, helpers, extras, advanced, toolkit, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }

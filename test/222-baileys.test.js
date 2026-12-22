@@ -137,3 +137,93 @@ test('advanced pairing username trackers auth', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
+import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, checkUsername, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../src/toolkit.js'
+test('toolkit cache mutex queue store', async () => {
+  const cache = new TTLCache({ ttlMs: 1000, max: 2 })
+  cache.set('a', 1)
+  cache.set('b', 2)
+  cache.set('c', 3)
+  assert.equal(cache.get('a'), undefined)
+  assert.equal(cache.get('c'), 3)
+  const mutex = new Mutex()
+  const order = []
+  await Promise.all([mutex.run(async () => order.push(1)), mutex.run(async () => order.push(2))])
+  assert.deepEqual(order, [1, 2])
+  const queue = new TaskQueue({ concurrency: 2 })
+  assert.deepEqual(await Promise.all([queue.add(async () => 1), queue.add(async () => 2)]), [1, 2])
+  assert.equal(queue.stats().completed, 2)
+  const store = new MemoryStore({ maxMessagesPerChat: 2 })
+  store.addMessage({ key: { remoteJid: '2@s.whatsapp.net', id: '1' }, messageTimestamp: 1, message: { conversation: 'ciao giuse' } })
+  store.addMessage({ key: { remoteJid: '2@s.whatsapp.net', id: '2' }, messageTimestamp: 2, message: { conversation: 'menu' } })
+  assert.equal(store.lastMessage('2@s.whatsapp.net').key.id, '2')
+  assert.equal(store.search('giuse')[0].key.id, '1')
+  assert.equal(new MemoryStore().fromJSON(store.toJSON()).history('2@s.whatsapp.net').length, 2)
+})
+test('toolkit autoreply scheduler antidelete', async () => {
+  const sent = []
+  const conn = { user: { id: '1@s.whatsapp.net' }, sendMessage: async (jid, content, opts) => sent.push({ jid, content, opts }) }
+  const auto = new AutoReply(conn, { cooldownMs: 0 })
+  auto.add('ciao', 'Ciao!')
+  await auto.handle({ key: { remoteJid: '2@s.whatsapp.net', id: 'a' }, message: { conversation: 'ciao bot' } })
+  assert.equal(sent[0].content.text, 'Ciao!')
+  const scheduler = new Scheduler()
+  scheduleMessage(conn, scheduler, '2@s.whatsapp.net', 'programmato', 1)
+  assert.equal(scheduler.list().length, 1)
+  await new Promise(resolve => setTimeout(resolve, 15))
+  assert.equal(sent[1].content.text, 'programmato')
+  const anti = new AntiDelete(conn)
+  anti.remember({ key: { remoteJid: '2@s.whatsapp.net', id: 'x' }, message: { conversation: 'segreto' } })
+  const record = await anti.handle({ key: { remoteJid: '2@s.whatsapp.net', id: 'y' }, message: { protocolMessage: { type: 0, key: { remoteJid: '2@s.whatsapp.net', id: 'x' } } } })
+  assert.equal(record.original.message.conversation, 'segreto')
+})
+test('toolkit username theme broadcast media', async () => {
+  const calls = []
+  const conn = {
+    user: { id: '1@s.whatsapp.net', name: '222' },
+    ws: { readyState: 1 },
+    checkUsername: async username => calls.push(['check', username]),
+    chatModify: async (payload, jid) => calls.push(['theme', payload, jid]),
+    sendMessage: async (jid, content, opts) => {
+      calls.push(['send', jid, content, opts])
+      return { key: { remoteJid: jid, id: String(calls.length) } }
+    }
+  }
+  await checkUsername(conn, '@giuse_222')
+  assert.deepEqual(calls[0], ['check', 'giuse_222'])
+  await setChatTheme(conn, '2@s.whatsapp.net', { color: '#8ace00', animated: true })
+  assert.equal(calls[1][1].chatTheme.color, '8ace00')
+  await setChatWallpaper(conn, '2@s.whatsapp.net', 'wallpaper-id')
+  assert.equal(calls[2][1].chatTheme.wallpaper, 'wallpaper-id')
+  const broadcast = await sendBroadcast(conn, ['393331234567', '393339876543'], 'annuncio', { delayMs: 0 })
+  assert.equal(broadcast.sent, 2)
+  await sendKeepMessage(conn, '2@s.whatsapp.net', { id: 'm1' })
+  await sendMusic(conn, '2@s.whatsapp.net', { audio: Buffer.from('mp3'), title: 'Brano', artist: 'Artista' })
+  await sendVideoNote(conn, '2@s.whatsapp.net', { video: Buffer.from('mp4') })
+  await sendLivePhoto(conn, '2@s.whatsapp.net', { image: Buffer.from('jpg'), video: Buffer.from('mp4'), delayMs: 0 })
+  await sendGroupInvite(conn, '2@s.whatsapp.net', { groupJid: '123@g.us', inviteCode: 'https://chat.whatsapp.com/abc123', groupName: 'Gruppo' })
+  const sends = calls.filter(call => call[0] === 'send')
+  assert.equal(sends.at(-6)[2].keep.keep, true)
+  assert.equal(sends.at(-5)[2].contextInfo.externalAdReply.title, 'Brano')
+  assert.equal(sends.at(-4)[2].ptv, true)
+  assert.equal(sends.at(-1)[2].groupInvite.inviteCode, 'abc123')
+  assert.equal((await healthCheck(conn)).ok, true)
+})
+test('toolkit flow catalog invoice split auth database', async () => {
+  const sent = []
+  const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }) }
+  await sendFlow(conn, '2@s.whatsapp.net', { text: 'Apri', flowId: 'flow-1', buttonText: 'Inizia' })
+  assert.equal(sent[0].message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[0].name, 'galaxy_message')
+  await sendCatalog(conn, '2@s.whatsapp.net', { text: 'Prodotti', businessJid: '393331234567@s.whatsapp.net' })
+  assert.equal(sent[1].message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[0].name, 'cta_catalog')
+  await sendInvoice(conn, '2@s.whatsapp.net', { invoiceId: 'inv-1', total: 25.5, items: [{ name: 'Pack', amount: 25.5 }] })
+  assert.equal(sent[2].message.invoiceMessage.totalAmount1000, 25500)
+  const split = await sendSplitPayment(conn, '123@g.us', { total: 30, participants: ['393331234567', '393339876543'], note: 'Cena' })
+  assert.equal(split.share, 15)
+  assert.equal(sent.length, 5)
+  const adapter = createMemoryAuthAdapter()
+  const first = await useDatabaseAuthState(adapter, { session: 'test' })
+  await first.state.keys.set({ session: { abc: Buffer.from('chiave') } })
+  await first.saveCreds()
+  const second = await useDatabaseAuthState(adapter, { session: 'test' })
+  assert.equal(Buffer.from((await second.state.keys.get('session', ['abc'])).abc).toString(), 'chiave')
+})
