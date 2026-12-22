@@ -258,13 +258,17 @@ export class CallSuite222 {
     const pnTargets = pick(['phoneNumber', 'pn', 'jid', 'id', 'lid'])
     if (requesterJid && !lidTargets.length && !ownUsers.has(bare(requesterJid))) lidTargets.push(String(requesterJid))
     log(`partecipanti gruppo=${participants.length} destinatari=${lidTargets.length}`)
-    const attempts = []
-    if (lidTargets.length) attempts.push({ name: 'tutti-lid-lightweight', targets: lidTargets, silenceAt: 'before-destination', attrs: { joinable: '1', lightweight: '1' } })
-    attempts.push({ name: 'group-jid', targets: groupJid, silenceAt: 'before-destination', attrs: { joinable: '1', lightweight: '1' } })
-    if (pnTargets.length && pnTargets.join('|') !== lidTargets.join('|')) attempts.push({ name: 'tutti-pn-lightweight', targets: pnTargets, silenceAt: 'before-destination', attrs: { joinable: '1', lightweight: '1' } })
+    const vcTargets = lidTargets.length ? lidTargets : groupJid
+    const attempts = [
+      { name: 'joinable-solo-silence-prima-group-info', targets: vcTargets, silenceAt: 'before-group-info', reason: 'vc_init', attrs: { joinable: '1' } },
+      { name: 'lightweight-solo-silence-prima-group-info', targets: vcTargets, silenceAt: 'before-group-info', reason: 'vc_init', attrs: { lightweight: '1' } },
+      { name: 'joinable-lightweight-silence-prima-group-info', targets: vcTargets, silenceAt: 'before-group-info', reason: 'vc_init', attrs: { joinable: '1', lightweight: '1' } },
+      { name: 'vc-wave-dopo-destination-joinable-solo', targets: vcTargets, silenceAt: 'after-destination', reason: 'vc_wave', attrs: { joinable: '1' } },
+      { name: 'group-info-vuoto-joinable-solo', targets: vcTargets, silenceAt: 'before-group-info', reason: 'vc_init', attrs: { joinable: '1' }, emptyGroupInfo: true }
+    ]
     if (typeof this.conn.sendNode === 'function') {
       for (const attempt of attempts) {
-        if (remaining() <= fallbackReserveMs + 4000) break
+        if (remaining() <= fallbackReserveMs + 5000) break
         const originalSendNode = this.conn.sendNode
         let mutated = false
         const vcSendNode = async node => {
@@ -273,17 +277,32 @@ export class CallSuite222 {
               ? node.content.find(child => child?.tag === 'offer' && (!child.attrs?.['group-jid'] || child.attrs['group-jid'] === groupJid))
               : null
             if (offer && !mutated) {
-              offer.attrs = { ...(offer.attrs || {}), ...attempt.attrs }
+              offer.attrs = { ...(offer.attrs || {}) }
+              delete offer.attrs.joinable
+              delete offer.attrs.lightweight
+              Object.assign(offer.attrs, attempt.attrs)
               if (!offer.attrs['group-jid']) offer.attrs['group-jid'] = groupJid
               offer.content = Array.isArray(offer.content) ? offer.content : []
               offer.content = offer.content.filter(child => child?.tag !== 'silence' && child?.tag !== 'video')
               delete offer.attrs.type
-              const silence = { tag: 'silence', attrs: { reason: 'vc_init' } }
+              const groupInfoIndex = () => offer.content.findIndex(child => child?.tag === 'group_info' || child?.tag === 'group-info')
+              if (attempt.emptyGroupInfo) {
+                const gi = groupInfoIndex()
+                if (gi >= 0) offer.content[gi] = { tag: offer.content[gi].tag, attrs: {} }
+                else {
+                  const di = offer.content.findIndex(child => child?.tag === 'destination')
+                  offer.content.splice(di >= 0 ? di : offer.content.length, 0, { tag: 'group_info', attrs: {} })
+                }
+              }
+              const silence = { tag: 'silence', attrs: { reason: attempt.reason || 'vc_init' } }
               const destinationIndex = offer.content.findIndex(child => child?.tag === 'destination')
-              if (attempt.silenceAt === 'before-destination' && destinationIndex >= 0) offer.content.splice(destinationIndex, 0, silence)
+              const giIndex = groupInfoIndex()
+              if (attempt.silenceAt === 'before-group-info' && giIndex >= 0) offer.content.splice(giIndex, 0, silence)
+              else if (attempt.silenceAt === 'after-destination' && destinationIndex >= 0) offer.content.splice(destinationIndex + 1, 0, silence)
+              else if (destinationIndex >= 0) offer.content.splice(destinationIndex, 0, silence)
               else offer.content.push(silence)
               mutated = true
-              log(`offer vc_init ${attempt.name} stanza=${JSON.stringify(sanitized(node))}`)
+              log(`offer ${attempt.name} figli=${offer.content.map(child => child?.tag).join(',')} attrs=${JSON.stringify(attempt.attrs)} reason=${silence.attrs.reason}`)
             }
           } catch (err) {
             log(`mutazione offer fallita: ${err?.message || err}`)
@@ -294,33 +313,52 @@ export class CallSuite222 {
         try {
           this.conn.sendNode = vcSendNode
           log(`tentativo nativo vc_init ${attempt.name} destinatari=${Array.isArray(attempt.targets) ? attempt.targets.length : 'group-jid'}`)
-          const nativeDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 9000)
+          const nativeDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 4000)
           const options = Array.isArray(attempt.targets) ? { group: groupJid, video: false } : { video: false }
-          call = await withTimeout(manager.placeGroupCall(attempt.targets, options), Math.min(7000, Math.max(500, nativeDeadline - Date.now())), 'placeGroupCall vc_init', late => late?.hangup?.().catch(() => {}))
+          call = await withTimeout(manager.placeGroupCall(attempt.targets, options), Math.min(2500, Math.max(500, nativeDeadline - Date.now() - 1200)), 'placeGroupCall vc_init', late => late?.hangup?.().catch(() => {}))
           if (!mutated) throw new Error('offer vc_init non intercettata')
           let rosterSeen = false
           let verified = false
+          let lastFlags = 'nessun-roster'
+          let normalSince = 0
           while (Date.now() < nativeDeadline) {
             const status = call?.status || call?.state?.status
             const snapshot = call?.groupState?.snapshot
             const roster = snapshot?.participants || []
             if (snapshot) rosterSeen = true
+            const flags = {
+              joinable: snapshot?.joinable ?? snapshot?.isJoinableCall ?? null,
+              lightweight: snapshot?.lightweight ?? snapshot?.isLightweight ?? null,
+              audioChat: snapshot?.isAudioChat ?? snapshot?.audioChat ?? snapshot?.voiceChat ?? snapshot?.isVoiceChat ?? null,
+              silence: snapshot?.silenceReason ?? snapshot?.silence?.reason ?? null,
+              stati: [...new Set(roster.map(participant => String(participant.state || '?')))].join('|') || '-'
+            }
+            lastFlags = JSON.stringify(flags)
             const ringing = roster.some(participant => /ring|incoming/i.test(String(participant.state || '')))
             if (status === this.voip.CallStatus.Ringing || ringing) {
               await call.hangup?.().catch(() => {})
-              const err = new Error('silence vc_init ignorato: partecipanti in squillo')
+              const err = new Error(`silence ignorato: partecipanti in squillo flags=${lastFlags}`)
               err.noNativeRetry = true
               throw err
             }
-            if (status === this.voip.CallStatus.Ended) throw new Error(`voice chat terminata dal server${call?.endReason ? `: ${call.endReason}` : ''}`)
-            const connected = roster.filter(participant => participant.state === 'connected')
-            if (status === this.voip.CallStatus.Active || (snapshot?.joinable && connected.length)) {
+            if (status === this.voip.CallStatus.Ended) throw new Error(`voice chat terminata dal server${call?.endReason ? `: ${call.endReason}` : ''} flags=${lastFlags}`)
+            const vcFlag = flags.audioChat === true || flags.lightweight === true || flags.lightweight === 1 || flags.lightweight === '1' || /^vc_/.test(String(flags.silence || ''))
+            if (vcFlag && (status === this.voip.CallStatus.Active || snapshot?.joinable || roster.length)) {
               verified = true
               break
             }
-            await sleep(250)
+            const normalBanner = snapshot && flags.joinable === true && roster.some(participant => participant.state === 'connected')
+            if (normalBanner) {
+              if (!normalSince) normalSince = Date.now()
+              else if (Date.now() - normalSince >= 1200) break
+            } else normalSince = 0
+            await sleep(200)
           }
           if (call?.status === this.voip.CallStatus.Ended) throw new Error('voice chat terminata dal server')
+          if (!verified) {
+            await call?.hangup?.().catch(() => {})
+            throw new Error(`banner normale o vc non verificata, chiusa flags=${lastFlags} stato=${call?.status || 'sconosciuto'}`)
+          }
           this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'vc_init', nativeAttempt: attempt.name, onEnded })
           if (audioFile) this.playAudio(audioFile)
           log(`chat vocale vc_init creata tentativo=${attempt.name} roster=${rosterSeen} verificata=${verified} stato=${call?.status || 'sconosciuto'}`)
@@ -329,7 +367,7 @@ export class CallSuite222 {
           nativeError = err
           log(`nativo vc_init ${attempt.name} fallito: ${err?.message || err}`)
           await call?.hangup?.().catch(() => {})
-          await this.cleanupManagerCalls(manager, null, Math.min(1500, Math.max(300, remaining() - fallbackReserveMs - 1000)))
+          await this.cleanupManagerCalls(manager, null, Math.min(700, Math.max(200, remaining() - fallbackReserveMs - 1000)))
           if (err?.noNativeRetry) break
         } finally {
           if (this.conn.sendNode === vcSendNode) this.conn.sendNode = originalSendNode
