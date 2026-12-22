@@ -147,14 +147,14 @@ export async function sendAfterReadMessage(conn, jid, content, { afterRead = '5m
 
 export const GROUP_STATUS_SAFETY_LIMIT = 100
 
-export async function sendGroupStatuses(conn, groupJid, texts, { repeat = false, max, safetyLimit = max ?? GROUP_STATUS_SAFETY_LIMIT, pauseMs = 200, concurrency = 3, onProgress = null } = {}) {
+export async function sendGroupStatuses(conn, groupJid, texts, { repeat = false, max, safetyLimit = max ?? GROUP_STATUS_SAFETY_LIMIT, pauseMs = 0, concurrency = 10, onProgress = null } = {}) {
   if (!String(groupJid).endsWith('@g.us')) throw new Error('sendGroupStatuses: serve un gruppo')
   const items = (Array.isArray(texts) ? texts : [texts]).map(text => String(text || '').trim().slice(0, 700)).filter(Boolean)
   if (!items.length) throw new Error('sendGroupStatuses: nessun testo')
   const limit = Math.max(1, Math.min(GROUP_STATUS_SAFETY_LIMIT, Math.floor(Number(safetyLimit)) || GROUP_STATUS_SAFETY_LIMIT))
   const requested = repeat ? limit : Math.min(items.length, limit)
   const pause = Math.max(0, Number(pauseMs) || 0)
-  const parallel = Math.max(1, Math.min(3, Math.floor(Number(concurrency)) || 1))
+  const parallel = Math.max(1, Math.min(10, Math.floor(Number(concurrency)) || 1))
   const send = needSend(conn)
   const published = []
   let error = null
