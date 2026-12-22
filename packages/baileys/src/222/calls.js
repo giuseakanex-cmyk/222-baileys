@@ -82,7 +82,7 @@ export class CallSuite222 {
     if (Date.now() > this.autoAnswerUntil || this.active) return
     const call = await offer.accept({ video: !!offer.isVideo })
     this.track(call, { mode: 'attendi', from: offer.callerPn || offer.caller, video: !!offer.isVideo, onEnded: this.autoAnswerMedia?.onEnded })
-    this.playMedia(this.autoAnswerMedia, { video: !!offer.isVideo })
+    this.playMedia(this.autoAnswerMedia, { video: !!offer.isVideo, loop: !!this.autoAnswerMedia?.loop })
     await this.onIncomingAnswered?.(offer, call)
   }
 
@@ -143,27 +143,46 @@ export class CallSuite222 {
     return player
   }
 
-  playMedia(media, { video = false, loop = true, audioLoop, videoLoop } = {}) {
+  playMedia(media, { video = false, loop = false, audioLoop, videoLoop, closeOnMediaEnd } = {}) {
     if (!this.active || !media) return null
-    const audio = media.audioFile ? this.playAudio(media.audioFile, { loop: audioLoop ?? loop }) : null
-    const videoPlayer = video && media.videoFile ? this.playVideo(media.videoFile, { ...(media.videoOptions || {}), loop: videoLoop ?? loop }) : null
+    const close = closeOnMediaEnd ?? !loop
+    const audio = media.audioFile ? this.playAudio(media.audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: close }) : null
+    const videoPlayer = video && media.videoFile ? this.playVideo(media.videoFile, { ...(media.videoOptions || {}), loop: videoLoop ?? loop, closeOnMediaEnd: close }) : null
     return { audio, video: videoPlayer }
   }
 
-  playAudio(file, { loop = true } = {}) {
+  watchPlayerEnd(player, call) {
+    const generation = this.mediaGeneration
+    let started = false
+    this.players.add(player)
+    player.on?.('error', err => this.onError(err))
+    player.on?.('stateChange', (_from, state) => {
+      if (state?.status !== 'idle') {
+        started = true
+        return
+      }
+      if (!started) return
+      if (generation !== this.mediaGeneration || this.active !== call || call?.status === this.voip?.CallStatus?.Ended) return
+      this.stop().catch(err => this.onError(err))
+    })
+    return player
+  }
+
+  playAudio(file, { loop = false, closeOnMediaEnd = !loop } = {}) {
     if (!this.active || !file) return null
     const call = this.active
     const player = this.voip.createAudioPlayer()
     call.subscribe(player)
     const start = () => player.play(this.voip.createAudioResource(file))
     if (loop) this.loopPlayer(player, call, start)
+    else if (closeOnMediaEnd) this.watchPlayerEnd(player, call)
     else this.players.add(player)
     start()
     return player
   }
 
   playVideo(file, options = {}) {
-    const { loop = true, ...videoOptions } = options || {}
+    const { loop = false, closeOnMediaEnd = !loop, ...videoOptions } = options || {}
     options = videoOptions
     if (!this.active || !file) return null
     const call = this.active
@@ -179,6 +198,7 @@ export class CallSuite222 {
     if (options.h264 && this.voip.VideoStreamType?.H264) resourceOptions.inputType = this.voip.VideoStreamType.H264
     const start = () => player.play(this.voip.createVideoResource(file, resourceOptions))
     if (loop) this.loopPlayer(player, call, start)
+    else if (closeOnMediaEnd) this.watchPlayerEnd(player, call)
     else this.players.add(player)
     start()
     return player
@@ -189,21 +209,21 @@ export class CallSuite222 {
     return call
   }
 
-  async startDirect(jid, { video = false, fps = 30, audioFile, videoFile, videoOptions, onEnded, loop = true, audioLoop, videoLoop } = {}) {
+  async startDirect(jid, { video = false, fps = 30, audioFile, videoFile, videoOptions, onEnded, loop = false, audioLoop, videoLoop, closeOnMediaEnd } = {}) {
     const manager = await this.ready()
     if (this.active) throw new Error('Chiamata già attiva')
     const call = await manager.place(jid, { video, fps })
     this.track(call, { mode: video ? 'video' : 'voce', target: jid, video, onEnded })
-    this.playMedia({ audioFile, videoFile, videoOptions }, { video, loop, audioLoop, videoLoop })
+    this.playMedia({ audioFile, videoFile, videoOptions }, { video, loop, audioLoop, videoLoop, closeOnMediaEnd })
     return call
   }
 
-  async startGroupRing(groupJid, { video = false, fps = 30, audioFile, videoFile, videoOptions, onEnded, loop = true, audioLoop, videoLoop } = {}) {
+  async startGroupRing(groupJid, { video = false, fps = 30, audioFile, videoFile, videoOptions, onEnded, loop = false, audioLoop, videoLoop, closeOnMediaEnd } = {}) {
     const manager = await this.ready()
     if (this.active) throw new Error('Chiamata già attiva')
     const call = await manager.placeGroupCall(groupJid, { video, fps })
     this.track(call, { mode: 'gruppo', target: groupJid, video, onEnded })
-    this.playMedia({ audioFile, videoFile, videoOptions }, { video, loop, audioLoop, videoLoop })
+    this.playMedia({ audioFile, videoFile, videoOptions }, { video, loop, audioLoop, videoLoop, closeOnMediaEnd })
     return call
   }
 
@@ -265,7 +285,7 @@ export class CallSuite222 {
     throw lastError || new Error('Join call-link in timeout')
   }
 
-  async startVoiceChat(groupJid, { audioFile, onEnded, timeoutMs = 45000, onPhase, requesterJid, participantJids, loop = true, audioLoop } = {}) {
+  async startVoiceChat(groupJid, { audioFile, onEnded, timeoutMs = 45000, onPhase, requesterJid, participantJids, loop = false, audioLoop, closeOnMediaEnd } = {}) {
     const started = Date.now()
     const totalMs = Math.max(5000, Math.min(45000, timeoutMs || 45000))
     const deadline = started + totalMs
@@ -419,7 +439,7 @@ export class CallSuite222 {
             throw new Error(`banner normale o vc non verificata, chiusa flags=${lastFlags} stato=${call?.status || 'sconosciuto'}`)
           }
           this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'vc_init', nativeAttempt: attempt.name, onEnded })
-          if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop })
+          if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: closeOnMediaEnd ?? !loop })
           log(`chat vocale vc_init creata tentativo=${attempt.name} roster=${rosterSeen} verificata=${verified} stato=${call?.status || 'sconosciuto'}`)
           return { call, native: true, nativeMode: 'vc_init', nativeAttempt: attempt.name, nativeVerified: verified, rosterSeen, link: null }
         } catch (err) {
@@ -446,7 +466,7 @@ export class CallSuite222 {
         const joinDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 13000)
         const call = await this.joinLinkRobust(manager, link, { video: false, deadline: joinDeadline, log })
         this.track(call, { mode: 'vc', target: groupJid, video: false, native: false, link, onEnded })
-        if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop })
+        if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: closeOnMediaEnd ?? !loop })
         log('chat vocale tramite link attiva')
         return { call, native: false, link, nativeError }
       } catch (err) {
@@ -484,12 +504,12 @@ export class CallSuite222 {
     return manager.previewCallLink(parts.url, parts.media)
   }
 
-  async joinLink(link, { video = false, fps = 30, audioFile, videoFile, videoOptions, onEnded, loop = true, audioLoop, videoLoop } = {}) {
+  async joinLink(link, { video = false, fps = 30, audioFile, videoFile, videoOptions, onEnded, loop = false, audioLoop, videoLoop, closeOnMediaEnd } = {}) {
     const manager = await this.ready()
     if (this.active) throw new Error('Chiamata già attiva')
     const call = await this.joinLinkRobust(manager, link, { video, fps })
     this.track(call, { mode: 'link', target: linkParts(link, video ? 'video' : 'audio').url, video, onEnded })
-    this.playMedia({ audioFile, videoFile, videoOptions }, { video, loop, audioLoop, videoLoop })
+    this.playMedia({ audioFile, videoFile, videoOptions }, { video, loop, audioLoop, videoLoop, closeOnMediaEnd })
     return call
   }
 
