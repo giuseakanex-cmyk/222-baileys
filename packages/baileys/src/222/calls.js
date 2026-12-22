@@ -177,7 +177,7 @@ export class CallSuite222 {
       await sleep(250)
     }
     if (ended()) throw new Error('call-link ended before admission')
-    return call
+    throw new Error('call-link admission timeout')
   }
 
   async joinLinkRobust(manager, link, { video = false, fps = 30, deadline = Date.now() + 15000, log = () => {} } = {}) {
@@ -206,7 +206,7 @@ export class CallSuite222 {
     throw lastError || new Error('Join call-link in timeout')
   }
 
-  async startVoiceChat(groupJid, { audioFile, onEnded, timeoutMs = 45000, onPhase } = {}) {
+  async startVoiceChat(groupJid, { audioFile, onEnded, timeoutMs = 45000, onPhase, requesterJid } = {}) {
     const started = Date.now()
     const totalMs = Math.max(5000, Math.min(45000, timeoutMs || 45000))
     const deadline = started + totalMs
@@ -221,20 +221,67 @@ export class CallSuite222 {
     const manager = await withTimeout(this.ready(), Math.min(8000, remaining() - fallbackReserveMs), 'ready voip')
     if (this.active) throw new Error('Chiamata già attiva')
     let nativeError = null
-    try {
-      log('tentativo nativo')
-      const nativeDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 10000)
-      const call = await withTimeout(manager.placeGroupCall([], { group: groupJid, video: false }), Math.min(6000, nativeDeadline - Date.now()), 'placeGroupCall nativa', late => late?.hangup?.().catch(() => {}))
-      log('nativo creato, attesa admission')
-      await this.waitAdmission(call, Math.max(500, nativeDeadline - Date.now()))
-      this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, onEnded })
-      if (audioFile) this.playAudio(audioFile)
-      log('chat vocale nativa attiva')
-      return { call, native: true, link: null }
-    } catch (err) {
-      nativeError = err
-      log(`nativo fallito: ${err?.message || err}`)
-      await this.cleanupManagerCalls(manager, null, Math.min(2000, Math.max(300, remaining() - fallbackReserveMs - 1000)))
+    const ownUsers = new Set([this.conn.user?.id, this.conn.user?.lid].filter(Boolean).map(jid => String(jid).split('@')[0].split(':')[0]))
+    const target = requesterJid && !ownUsers.has(String(requesterJid).split('@')[0].split(':')[0]) ? String(requesterJid) : null
+    if (target && typeof this.conn.sendNode === 'function') {
+      const originalSendNode = this.conn.sendNode
+      let mutated = false
+      const vcSendNode = async node => {
+        try {
+          const offer = node?.tag === 'call' && Array.isArray(node.content)
+            ? node.content.find(child => child?.tag === 'offer' && (!child.attrs?.['group-jid'] || child.attrs['group-jid'] === groupJid))
+            : null
+          if (offer && !mutated) {
+            offer.content = Array.isArray(offer.content) ? offer.content : []
+            if (!offer.content.some(child => child?.tag === 'silence')) {
+              offer.content.push({ tag: 'silence', attrs: { reason: 'vc_init' } })
+            }
+            mutated = true
+            log('offer nativa con silence vc_init')
+          }
+        } catch (err) {
+          log(`mutazione offer fallita: ${err?.message || err}`)
+        }
+        return originalSendNode.call(this.conn, node)
+      }
+      try {
+        this.conn.sendNode = vcSendNode
+        log('tentativo nativo vc_init su richiedente')
+        const nativeDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 9000)
+        const call = await withTimeout(manager.placeGroupCall([target], { group: groupJid, video: false }), Math.min(7000, nativeDeadline - Date.now()), 'placeGroupCall vc_init', late => late?.hangup?.().catch(() => {}))
+        if (!mutated) throw new Error('offer vc_init non intercettata')
+        let rosterSeen = false
+        let verified = false
+        while (Date.now() < nativeDeadline) {
+          const status = call?.status || call?.state?.status
+          const snapshot = call?.groupState?.snapshot
+          const participants = snapshot?.participants || []
+          if (snapshot) rosterSeen = true
+          const ringing = participants.some(participant => /ring|incoming/i.test(String(participant.state || '')))
+          if (status === this.voip.CallStatus.Ringing || ringing) throw new Error('silence vc_init ignorato: il richiedente risulta in squillo')
+          if (status === this.voip.CallStatus.Ended) throw new Error('voice chat terminata dal server')
+          const connected = participants.filter(participant => participant.state === 'connected')
+          if (status === this.voip.CallStatus.Active || (snapshot?.joinable && connected.length)) {
+            verified = true
+            break
+          }
+          await sleep(250)
+        }
+        if (call?.status === this.voip.CallStatus.Ended) throw new Error('voice chat terminata dal server')
+        this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'vc_init', onEnded })
+        if (audioFile) this.playAudio(audioFile)
+        log(`chat vocale vc_init creata roster=${rosterSeen} verificata=${verified} stato=${call?.status || 'sconosciuto'}`)
+        return { call, native: true, nativeMode: 'vc_init', nativeVerified: verified, rosterSeen, link: null }
+      } catch (err) {
+        nativeError = err
+        log(`nativo vc_init fallito: ${err?.message || err}`)
+        await this.cleanupManagerCalls(manager, null, Math.min(2000, Math.max(300, remaining() - fallbackReserveMs - 1000)))
+      } finally {
+        if (this.conn.sendNode === vcSendNode) this.conn.sendNode = originalSendNode
+      }
+    } else {
+      nativeError = new Error(target ? 'sendNode non disponibile per offer vc_init' : 'richiedente mancante per tentativo vc_init sicuro')
+      log(`nativo saltato: ${nativeError.message}`)
     }
     let joinError = null
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -267,7 +314,6 @@ export class CallSuite222 {
     }
     throw joinError || nativeError || new Error('Chat vocale non avviata entro 45 secondi')
   }
-
   async createLink(media = 'audio') {
     const manager = await this.ready()
     if (typeof manager.createCallLink === 'function') return linkParts(await manager.createCallLink(media), media)
