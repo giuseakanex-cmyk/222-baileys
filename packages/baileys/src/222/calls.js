@@ -259,9 +259,9 @@ export class CallSuite222 {
     if (requesterJid && !lidTargets.length && !ownUsers.has(bare(requesterJid))) lidTargets.push(String(requesterJid))
     log(`partecipanti gruppo=${participants.length} destinatari=${lidTargets.length}`)
     const attempts = []
-    if (lidTargets.length) attempts.push({ name: 'tutti-lid', targets: lidTargets, silenceAt: 'end', attrs: {} })
+    if (lidTargets.length) attempts.push({ name: 'tutti-lid-lightweight', targets: lidTargets, silenceAt: 'before-destination', attrs: { joinable: '1', lightweight: '1' } })
     attempts.push({ name: 'group-jid', targets: groupJid, silenceAt: 'before-destination', attrs: { joinable: '1', lightweight: '1' } })
-    if (pnTargets.length && pnTargets.join('|') !== lidTargets.join('|')) attempts.push({ name: 'tutti-pn', targets: pnTargets, silenceAt: 'before-destination', attrs: { joinable: '1' } })
+    if (pnTargets.length && pnTargets.join('|') !== lidTargets.join('|')) attempts.push({ name: 'tutti-pn-lightweight', targets: pnTargets, silenceAt: 'before-destination', attrs: { joinable: '1', lightweight: '1' } })
     if (typeof this.conn.sendNode === 'function') {
       for (const attempt of attempts) {
         if (remaining() <= fallbackReserveMs + 4000) break
@@ -276,7 +276,8 @@ export class CallSuite222 {
               offer.attrs = { ...(offer.attrs || {}), ...attempt.attrs }
               if (!offer.attrs['group-jid']) offer.attrs['group-jid'] = groupJid
               offer.content = Array.isArray(offer.content) ? offer.content : []
-              offer.content = offer.content.filter(child => child?.tag !== 'silence')
+              offer.content = offer.content.filter(child => child?.tag !== 'silence' && child?.tag !== 'video')
+              delete offer.attrs.type
               const silence = { tag: 'silence', attrs: { reason: 'vc_init' } }
               const destinationIndex = offer.content.findIndex(child => child?.tag === 'destination')
               if (attempt.silenceAt === 'before-destination' && destinationIndex >= 0) offer.content.splice(destinationIndex, 0, silence)
