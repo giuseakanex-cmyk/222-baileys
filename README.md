@@ -203,6 +203,8 @@ Il modulo VoIP viene caricato solo quando serve, così chi non usa le chiamate n
 │   ├── helpers.js    bottoni, liste, carousel, sticker audio, newsletter
 │   ├── advanced.js   AIRich, commerce, quiz, status, auth cifrata, tracker
 │   ├── extras.js     privacy, business, community, chat actions
+│   ├── toolkit.js    automazioni, store, scheduler, auth database
+│   ├── plus.js       directory canali, HTML/A2UI, relay privato, multi-sessione
 │   ├── jid.js        LID/PN, menzioni, normalizzazione JID
 │   └── queue.js      rate limit anti-ban, backoff, riconnessione
 └── test/             test automatici node:test
@@ -323,3 +325,49 @@ console.log(conn.store.history(chat, { limit: 20 }))
 ```
 
 Lo store allegato da `create222Socket` raccoglie chat, contatti, gruppi e messaggi dagli eventi Baileys. Auto-reply e anti-delete vanno attivati esplicitamente con `.bind()`: nessuna automazione nascosta e nessun autofollow canale.
+
+## Plus: canali, HTML/A2UI, relay privato e multi-sessione
+
+Il modulo `222-baileys/plus`, riesportato anche dal pacchetto principale, aggiunge directory canali con ricerca, consigliati, simili, insights, follower e mittenti reazioni; pin, post programmati, voto sondaggi e status canale; `sendHtml` con builder `HtmlApp`; widget `A2UIBuilder`; relay privato in gruppo con include/exclude; wrapper `lottie`, `ai`, `secureMeta`, `mentionAll` e `raw`; etichette membri gruppo; manager multi-sessione; sondaggi foto e bottone invia posizione.
+
+```js
+import { A2UIBuilder, HtmlApp, MultiSessionManager, create222Socket } from '222-baileys'
+
+const conn = create222Socket({ auth: state })
+const trovati = await conn.channels.search('musica', { limit: 20 })
+const consigliati = await conn.channels.recommended({ categories: ['music'] })
+const simili = await conn.channels.similar(canale)
+const insights = await conn.channels.insights(canale)
+const follower = await conn.channels.followers(canale)
+const reazioni = await conn.channels.reactionSenders(canale, serverMessageId)
+await conn.channels.pin(canale, messaggio)
+await conn.channels.schedulePost(canale, 'Post programmato', Date.now() + 3600000)
+await conn.channels.votePoll(canale, pollKey, ['Sì'])
+await conn.channels.status(canale, 'Stato del canale')
+
+await conn.sendHtml(chat, new HtmlApp({ title: 'Menu' })
+  .paragraph('Scegli cosa fare')
+  .button('Apri', 'open')
+  .button('Sito', 'https://example.com'))
+await conn.sendA2UI(chat, new A2UIBuilder({ title: 'Ordine' })
+  .text('Scegli la pizza')
+  .select('pizza', 'Pizza', ['Margherita', 'Diavola']))
+await conn.sendPrivateRelay(gruppo, 'Solo per voi', { exclude: [utenteEscluso] })
+await conn.sendPhotoPoll(chat, {
+  question: 'Quale foto?',
+  options: [
+    { label: 'A', image: fotoA },
+    { label: 'B', image: fotoB }
+  ]
+})
+await conn.sendLocationButton(chat, { text: 'Dove sei?' })
+await conn.setMemberLabel(gruppo, utente, 'Admin')
+
+const sessions = new MultiSessionManager()
+await sessions.add('bot-uno', { auth: stateUno })
+await sessions.add('bot-due', { auth: stateDue })
+console.log(sessions.list())
+await sessions.broadcast(chat, 'Annuncio da tutte le sessioni')
+```
+
+Directory, consigliati, simili e mittenti reazioni usano i metodi directory del socket quando disponibili, oppure una query MEX esplicita passata con `queryId` e `dataPath`: nessun ID inventato e nessun autofollow nascosto. Insights e follower ricadono su metadata, iscritti e conteggio admin Baileys ufficiale. HTML viene sanitizzato e convertito in messaggio interattivo, AIRich o documento `.html`, perché WhatsApp non esegue pagine HTML native in chat. Le etichette membri vengono sincronizzate se il socket espone il metodo dedicato; altrimenti restano nello store locale `conn.memberLabels` con `synced: false`.

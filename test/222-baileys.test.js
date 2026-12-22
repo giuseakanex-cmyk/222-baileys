@@ -227,3 +227,107 @@ test('toolkit flow catalog invoice split auth database', async () => {
   const second = await useDatabaseAuthState(adapter, { session: 'test' })
   assert.equal(Buffer.from((await second.state.keys.get('session', ['abc'])).abc).toString(), 'chiave')
 })
+import { A2UIBuilder, HtmlApp, MemberLabelStore, MultiSessionManager, ai, channelFollowers, channelInsights, channelReactionSenders, lottie, mentionAll, parseHtml, raw, recommendedChannels, scheduleChannelPost, searchChannels, secureMeta, sendA2UI, sendChannelStatus, sendHtml, sendLocationButton, sendPhotoPoll, sendPrivateRelay, setMemberLabel, similarChannels, voteChannelPoll, pinChannelMessage } from '../src/plus.js'
+test('plus channel directory insights followers reactions', async () => {
+  const calls = []
+  const conn = {
+    newsletterDirectorySearch: async options => { calls.push(['search', options]); return { channels: [{ id: '111@newsletter', name: 'Canale Uno', subscribers_count: '222' }], cursor: 'next' } },
+    newsletterDirectoryRecommended: async () => [{ id: '222@newsletter', name: 'Consigliato' }],
+    newsletterDirectorySimilar: async jid => [{ id: jid, name: 'Stesso' }, { id: '333@newsletter', name: 'Simile' }],
+    newsletterMetadata: async () => ({ id: '111@newsletter', name: 'Canale Uno', subscribers: 222, verification: 'VERIFIED' }),
+    newsletterSubscribers: async () => ({ subscribers: ['393331234567@s.whatsapp.net'], total: 222 }),
+    newsletterAdminCount: async () => 2,
+    newsletterReactionSenders: async () => [{ sender: '393331234567@s.whatsapp.net', code: '🔥' }],
+    sendMessage: async (jid, content, opts) => { calls.push(['send', jid, content, opts]); return { key: { remoteJid: jid, id: 'm1' } } },
+    relayMessage: async (jid, message, opts) => calls.push(['relay', jid, message, opts]),
+    user: { id: '1@s.whatsapp.net' }
+  }
+  assert.equal((await searchChannels(conn, 'musica')).channels[0].followers, 222)
+  assert.equal((await recommendedChannels(conn)).channels[0].name, 'Consigliato')
+  assert.equal((await similarChannels(conn, '111@newsletter')).channels[0].jid, '333@newsletter')
+  assert.equal((await channelFollowers(conn, '111@newsletter')).total, 222)
+  const insights = await channelInsights(conn, '111@newsletter')
+  assert.equal(insights.followers, 222)
+  assert.equal(insights.admins, 2)
+  assert.equal((await channelReactionSenders(conn, '111@newsletter', '99')).reactions[0].reaction, '🔥')
+  await pinChannelMessage(conn, '111@newsletter', '99')
+  assert.equal(calls.at(-1)[2].pin.id, '99')
+  await scheduleChannelPost(conn, '111@newsletter', 'Post', Date.now() + 3600000)
+  assert.equal(typeof calls.at(-1)[3].scheduledTimestamp, 'number')
+  await voteChannelPoll(conn, '111@newsletter', 'poll1', ['Sì'])
+  assert.equal(calls.at(-1)[2].pollUpdateMessage.vote.selectedOptions.length, 1)
+  await sendChannelStatus(conn, '111@newsletter', 'Stato canale')
+  assert.equal(calls.at(-1)[3].newsletterStatus, true)
+})
+test('plus html a2ui widget', async () => {
+  const sent = []
+  const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }), sendMessage: async (jid, content, opts) => sent.push({ jid, content, opts }) }
+  const parsed = parseHtml('<h1>Titolo</h1><p>Ciao <b>Giuse</b></p><script>alert(1)</script><button data-action="ok" onclick="x()">Conferma</button><a href="https://example.com">Sito</a>')
+  assert.equal(parsed.title, 'Titolo')
+  assert.deepEqual(parsed.blocks, ['Ciao Giuse'])
+  assert.equal(parsed.buttons.length, 2)
+  await sendHtml(conn, '2@s.whatsapp.net', new HtmlApp({ title: 'App' }).paragraph('Testo').button('Apri', 'open'))
+  assert.equal(sent[0].message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[0].name, 'quick_reply')
+  await sendHtml(conn, '2@s.whatsapp.net', '<h1>Doc</h1>', { mode: 'document' })
+  assert.equal(sent[1].content.mimetype, 'text/html')
+  await sendA2UI(conn, '2@s.whatsapp.net', new A2UIBuilder({ title: 'Menu' }).text('Scegli').select('pizza', 'Pizza', ['Margherita', 'Diavola']))
+  assert.equal(sent[2].message.listMessage.sections[0].rows[1].rowId, 'pizza:2')
+  await sendA2UI(conn, '2@s.whatsapp.net', new A2UIBuilder({ title: 'Card' }).text('Testo').button('Vai', 'go'))
+  assert.equal(sent[3].message.viewOnceMessage.message.interactiveMessage.body.text.includes('Testo'), true)
+})
+test('plus private relay wrappers labels', async () => {
+  const sent = []
+  const conn = {
+    user: { id: '1@s.whatsapp.net' },
+    groupMetadata: async () => ({ participants: [{ id: '393331234567@s.whatsapp.net' }, { id: '393339876543@s.whatsapp.net' }, { id: '393330000000@s.whatsapp.net' }] }),
+    relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }),
+    sendMessage: async (jid, content, opts) => sent.push({ jid, content, opts })
+  }
+  const relayed = await sendPrivateRelay(conn, '123@g.us', 'solo voi', { exclude: ['393330000000'] })
+  assert.deepEqual(relayed.privateRelayTargets, ['393331234567@s.whatsapp.net', '393339876543@s.whatsapp.net'])
+  assert.deepEqual(sent[0].opts.groupDirectReceivers, relayed.privateRelayTargets)
+  assert.equal(lottie({ sticker: Buffer.from('x') }).isLottie, true)
+  assert.equal(ai('ciao').ai, true)
+  assert.equal(secureMeta('ciao').secureMetaServiceLabel, true)
+  assert.equal(mentionAll('ciao').mentionAll, true)
+  assert.equal(raw({ extendedTextMessage: { text: 'x' } }).extendedTextMessage.text, 'x')
+  const store = new MemberLabelStore()
+  conn.memberLabels = store
+  const label = await setMemberLabel(conn, '123@g.us', '393331234567', 'Admin')
+  assert.equal(label.synced, false)
+  assert.equal(store.get('123@g.us', '393331234567').label, 'Admin')
+})
+test('plus multisession photo poll location button', async () => {
+  const manager = new MultiSessionManager({
+    factory: async options => ({
+      user: { id: options.id, name: options.name },
+      ev: { on: () => {} },
+      sendMessage: async (jid, content) => ({ key: { remoteJid: jid, id: options.id }, content }),
+      end: () => {}
+    })
+  })
+  await manager.add('uno', { id: '1@s.whatsapp.net', name: 'Uno' })
+  await manager.add('due', { id: '2@s.whatsapp.net', name: 'Due' })
+  assert.equal(manager.list().length, 2)
+  assert.equal((await manager.broadcast('3@s.whatsapp.net', 'ciao')).sent, 2)
+  assert.equal((await manager.health()).every(item => item.ok), true)
+  await manager.remove('due')
+  assert.equal(manager.has('due'), false)
+  const sent = []
+  const conn = {
+    user: { id: '1@s.whatsapp.net' },
+    relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }),
+    sendMessage: async (jid, content, opts) => { sent.push({ jid, content, opts }); return { key: { remoteJid: jid, id: `m${sent.length}` } } }
+  }
+  const photoPoll = await sendPhotoPoll(conn, '2@s.whatsapp.net', {
+    question: 'Quale?',
+    delayMs: 0,
+    options: [{ label: 'A', image: Buffer.from('a') }, { label: 'B', image: Buffer.from('b') }]
+  })
+  assert.equal(sent[0].content.poll.contentType, 'IMAGE')
+  assert.equal(sent[0].content.poll.optionImageHashes.length, 2)
+  assert.equal(sent[1].content.association.type, 'MEDIA_POLL')
+  assert.equal(photoPoll.images.length, 2)
+  await sendLocationButton(conn, '2@s.whatsapp.net', { text: 'Dove sei?' })
+  assert.equal(sent.at(-1).message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[0].name, 'send_location')
+})

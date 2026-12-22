@@ -72,6 +72,7 @@ function nativeButtons(buttons = []) {
     if (b.type === 'url' || b.url) return { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), url: b.url, merchant_url: b.url }) }
     if (b.type === 'call' || b.phone) return { name: 'cta_call', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), phone_number: b.phone }) }
     if (b.type === 'copy' || b.copy) return { name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), copy_code: b.copy }) }
+    if (b.type === 'location' || b.location) return { name: 'send_location', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title || 'Invia posizione', 24) }) }
     return { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), id: String(b.id) }) }
   })
 }

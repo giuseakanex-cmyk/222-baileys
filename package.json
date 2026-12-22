@@ -15,7 +15,8 @@
     "./extras": "./src/extras.js",
     "./jid": "./src/jid.js",
     "./advanced": "./src/advanced.js",
-    "./toolkit": "./src/toolkit.js"
+    "./toolkit": "./src/toolkit.js",
+    "./plus": "./src/plus.js"
   },
   "keywords": [
     "whatsapp",

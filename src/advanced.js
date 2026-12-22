@@ -152,6 +152,10 @@ export class ButtonBuilder {
     this.options.buttons.push({ text, copy })
     return this
   }
+  location(text = 'Invia posizione') {
+    this.options.buttons.push({ type: 'location', text })
+    return this
+  }
   build() {
     if (!this.options.buttons.length) throw new Error('ButtonBuilder: nessun bottone')
     return { ...this.options, buttons: this.options.buttons.slice(0, 10).map(button => ({ ...button })) }
