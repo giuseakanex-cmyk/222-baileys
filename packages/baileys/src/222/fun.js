@@ -147,27 +147,26 @@ export async function sendAfterReadMessage(conn, jid, content, { afterRead = '5m
 
 export const GROUP_STATUS_SAFETY_LIMIT = 100
 
-export async function sendGroupStatuses(conn, groupJid, texts, { repeat = false, max, safetyLimit = max ?? GROUP_STATUS_SAFETY_LIMIT, pauseMs = 2500, onProgress = null } = {}) {
+export async function sendGroupStatuses(conn, groupJid, texts, { repeat = false, max, safetyLimit = max ?? GROUP_STATUS_SAFETY_LIMIT, pauseMs = 200, concurrency = 3, onProgress = null } = {}) {
   if (!String(groupJid).endsWith('@g.us')) throw new Error('sendGroupStatuses: serve un gruppo')
   const items = (Array.isArray(texts) ? texts : [texts]).map(text => String(text || '').trim().slice(0, 700)).filter(Boolean)
   if (!items.length) throw new Error('sendGroupStatuses: nessun testo')
   const limit = Math.max(1, Math.min(GROUP_STATUS_SAFETY_LIMIT, Math.floor(Number(safetyLimit)) || GROUP_STATUS_SAFETY_LIMIT))
   const requested = repeat ? limit : Math.min(items.length, limit)
   const pause = Math.max(0, Number(pauseMs) || 0)
+  const parallel = Math.max(1, Math.min(3, Math.floor(Number(concurrency)) || 1))
   const send = needSend(conn)
   const published = []
   let error = null
-  for (let index = 0; index < requested; index++) {
-    try {
-      published.push(await send(groupJid, { text: items[index % items.length] }, { groupStatus: true }))
-      onProgress?.({ published: published.length, requested, safetyLimit: limit })
-    } catch (err) {
-      error = err
-      break
+  for (let start = 0; start < requested && !error; start += parallel) {
+    const batch = Array.from({ length: Math.min(parallel, requested - start) }, (_, offset) => start + offset)
+    const results = await Promise.allSettled(batch.map(index => send(groupJid, { text: items[index % items.length] }, { groupStatus: true })))
+    for (const result of results) {
+      if (result.status === 'fulfilled') published.push(result.value)
+      else if (!error) error = result.reason
     }
-    if (published.length < requested && pause) {
-      await new Promise(resolve => setTimeout(resolve, pause + Math.floor(Math.random() * 701)))
-    }
+    onProgress?.({ published: published.length, requested, safetyLimit: limit })
+    if (!error && start + parallel < requested && pause) await new Promise(resolve => setTimeout(resolve, pause))
   }
   const stoppedBy = error ? 'rejected' : repeat && published.length >= limit ? 'safety' : 'complete'
   return { published, requested, error, stoppedBy, safetyLimit: limit }
