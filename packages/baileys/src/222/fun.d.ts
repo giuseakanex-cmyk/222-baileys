@@ -11,3 +11,8 @@ export declare const sendProPoll: any
 export declare const sendNativeComment: any
 export declare const sendScheduledCallCard: any
 export declare const sendKeepInChat: any
+export declare const sendGroupAddYours: any
+export declare const sendStatusAddYours: any
+export declare const AFTER_READ_TIMERS: any
+export declare const sendAfterReadMessage: any
+export declare const sendGroupStatuses: any
