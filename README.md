@@ -385,9 +385,9 @@ Il modulo `222-baileys/protocol` espone primitive già presenti nel socket Baile
 
 I rendering WhatsApp reali dipendono da account, rollout, client e permessi: helper e payload sono verificati localmente, ma una funzione va dichiarata provata solo dopo la prova nel gruppo, canale o chiamata reale.
 
-## Fun nativo: nota tonda, pack, voto foto, quiz
+## Fun nativo: nota tonda, pack, voto foto, quiz, sondaggio pro, commenti, chiamate programmate
 
-Il modulo `222-baileys/fun` raccoglie le superfici native più divertenti in gruppo: `sendRoundVideoNote` (nota video tonda `ptv`), `sendNativeStickerPack` (pacchetto sticker unico salvabile, forma nativa `stickerPack`), `sendNativePhotoPoll` (sondaggio con foto dentro le opzioni), `sendNativeQuiz` (quiz con risposta giusta che WhatsApp rivela dopo il voto), `setOwnMemberLabel` (titolo del bot nel gruppo, solo il proprio) e `sendConfettiReaction`. `funCapabilities(conn)` dice cosa espone davvero il socket collegato. Rendering reale da provare in gruppo: pack, voto foto e quiz dipendono da rollout e client.
+Il modulo `222-baileys/fun` raccoglie le superfici native più divertenti in gruppo: `sendRoundVideoNote` (nota video tonda `ptv`), `sendNativeStickerPack` (pacchetto sticker unico salvabile, forma nativa `stickerPack`), `sendNativePhotoPoll` (sondaggio con foto dentro le opzioni), `sendNativeQuiz`, `sendProPoll`, `sendNativeComment`, `sendScheduledCallCard`, `sendKeepInChat`, `sendConfettiReaction` (quiz con risposta giusta che WhatsApp rivela dopo il voto), `setOwnMemberLabel` (titolo del bot nel gruppo, solo il proprio) e `sendConfettiReaction`. `funCapabilities(conn)` dice cosa espone davvero il socket collegato. Rendering reale da provare in gruppo: pack, voto foto e quiz dipendono da rollout e client.
 
 ## Next Orbit: pin, articolo, LaTeX e parser
 

@@ -64,6 +64,40 @@ export function funCapabilities(conn) {
     nativePhotoPoll: typeof conn?.sendMessage === 'function',
     nativeQuiz: typeof conn?.relayMessage === 'function',
     ownMemberLabel: typeof conn?.updateMemberLabel === 'function',
-    otherMemberLabel: false
+    otherMemberLabel: false,
+    proPoll: typeof conn?.sendMessage === 'function',
+    nativeComment: typeof conn?.relayMessage === 'function',
+    scheduledCallCard: typeof conn?.relayMessage === 'function',
+    keepInChat: typeof conn?.relayMessage === 'function'
   }
+}
+
+import { generateWAMessageFromContent } from 'baileys'
+import { sendAdvancedPoll } from './frontier.js'
+
+async function relayNative(conn, jid, content, quoted = null) {
+  if (typeof conn?.relayMessage !== 'function') throw new Error('222-baileys: socket senza relayMessage')
+  const msg = generateWAMessageFromContent(jid, content, { quoted, userJid: conn.user?.id })
+  await conn.relayMessage(jid, msg.message, { messageId: msg.key.id })
+  return msg
+}
+
+export async function sendProPoll(conn, jid, options = {}) {
+  return sendAdvancedPoll(conn, jid, options)
+}
+
+export async function sendNativeComment(conn, jid, { text, targetKey, quoted = null } = {}) {
+  if (!text || !targetKey?.id) throw new Error('sendNativeComment: testo o messaggio target mancante')
+  return relayNative(conn, jid, { commentMessage: { message: { conversation: String(text).slice(0, 1000) }, targetMessageKey: targetKey } }, quoted)
+}
+
+export async function sendScheduledCallCard(conn, jid, { title = 'Chiamata 𝟐𝟐𝟐 𝐁𝚯𝐓', startTime, video = false, quoted = null } = {}) {
+  const when = new Date(startTime).getTime()
+  if (!Number.isFinite(when) || when <= Date.now()) throw new Error('sendScheduledCallCard: orario futuro mancante')
+  return relayNative(conn, jid, { scheduledCallCreationMessage: { scheduledTimestampMs: when, callType: video ? 2 : 1, title: String(title).slice(0, 80) } }, quoted)
+}
+
+export async function sendKeepInChat(conn, jid, { key, keep = true, quoted = null } = {}) {
+  if (!key?.id) throw new Error('sendKeepInChat: chiave messaggio mancante')
+  return relayNative(conn, jid, { keepInChatMessage: { key, keepType: keep ? 1 : 2, timestampMs: Date.now() } }, quoted)
 }

@@ -7,3 +7,7 @@ export declare const setMemberLabelFor: any
 export declare const sendConfettiReaction: any
 export declare const photoPollHash: any
 export declare const funCapabilities: any
+export declare const sendProPoll: any
+export declare const sendNativeComment: any
+export declare const sendScheduledCallCard: any
+export declare const sendKeepInChat: any
