@@ -143,23 +143,26 @@ export async function sendList(conn, jid, { text = '', footer = '', title = '', 
 }
 export async function sendCarousel(conn, jid, { text = '', footer = '', cards = [], quoted = null, mentions = [], newsletter = null } = {}) {
   if (!cards.length) throw new Error('sendCarousel: nessuna card')
-  const IM = proto.Message.InteractiveMessage
-  const built = []
-  for (const card of cards.slice(0, 10)) {
-    built.push(IM.create({
-      header: await mediaHeader(conn, card),
-      body: IM.Body.create({ text: card.text || '' }),
-      footer: card.footer ? IM.Footer.create({ text: card.footer }) : undefined,
-      nativeFlowMessage: IM.NativeFlowMessage.create({ messageVersion: 1, buttons: nativeButtons(card.buttons || []) })
-    }))
+  const mapButton = b => {
+    if (b.type === 'url' || b.url) return { type: 'cta_url', text: clip(b.text || b.title, 24), url: b.url }
+    if (b.type === 'call' || b.phone) return { type: 'cta_call', text: clip(b.text || b.title, 24), phoneNumber: b.phone }
+    if (b.type === 'copy' || b.copy) return { type: 'cta_copy', text: clip(b.text || b.title, 24), code: b.copy }
+    return { type: 'quick_reply', id: String(b.id), text: clip(b.text || b.title, 24) }
   }
-  const interactiveMessage = IM.create({
-    body: IM.Body.create({ text }),
-    footer: footer ? IM.Footer.create({ text: footer }) : undefined,
-    carouselMessage: IM.CarouselMessage.create({ cards: built, messageVersion: 1 }),
-    contextInfo: contextInfo({ mentions, newsletter })
+  const built = cards.slice(0, 10).map(card => {
+    if (!card.image && !card.video) throw new Error('sendCarousel: ogni card richiede immagine o video')
+    return {
+      header: { title: card.title || undefined, subtitle: card.subtitle || undefined, image: card.image || undefined, video: card.video || undefined },
+      body: card.text || card.body || '',
+      footer: card.footer || undefined,
+      buttons: (card.buttons || []).slice(0, 3).map(mapButton)
+    }
   })
-  return relay(conn, jid, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage } } }, { quoted, additionalNodes: interactiveNode() })
+  return conn.sendMessage(jid, {
+    interactive: { body: text, footer: footer || undefined, carousel: { cards: built, messageVersion: 1 } },
+    mentions,
+    contextInfo: contextInfo({ mentions, newsletter })
+  }, { quoted })
 }
 export async function sendAudioSticker(conn, jid, { sticker, audio, seconds = 6, quoted = null, mentions = [], newsletter = null } = {}) {
   const secs = Math.max(1, Math.round(seconds))
