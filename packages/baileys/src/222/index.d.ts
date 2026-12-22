@@ -7,6 +7,7 @@ export * from './toolkit.js'
 export * from './plus.js'
 export * from './frontier.js'
 export * from './next.js'
+export * from './calls.js'
 export declare const RateLimiter: any
 export declare const advanced: any
 export declare const backoffDelay: any
@@ -19,6 +20,7 @@ export declare const helpers: any
 export declare const jidTools: any
 export declare const loadVoip: any
 export declare const frontier: any
+export declare const calls: any
 export declare const next: any
 export declare const plus: any
 export declare const sleep: any

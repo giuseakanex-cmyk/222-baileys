@@ -1,0 +1,20 @@
+export declare class CallSuite222 {
+  constructor(conn: any, options?: any)
+  readonly busy: boolean
+  active: any
+  activeInfo: any
+  ready(): Promise<any>
+  startDirect(jid: string, options?: any): Promise<any>
+  startGroupRing(groupJid: string, options?: any): Promise<any>
+  startVoiceChat(groupJid: string, options?: any): Promise<{ call: any; native: boolean; link: any; nativeError?: any }>
+  createLink(media?: 'audio' | 'video'): Promise<any>
+  joinLink(link: string, options?: any): Promise<any>
+  autoAnswer(minutes?: number, media?: any): Promise<number>
+  cancelAutoAnswer(): void
+  stop(): Promise<boolean>
+  playAudio(file: string): any
+  playVideo(file: string, options?: any): any
+  waitActive(call: any, timeoutMs?: number): Promise<any>
+}
+export declare function getCallSuite(conn: any, options?: any): CallSuite222
+export declare function startCall222(conn: any, options?: any): Promise<any>

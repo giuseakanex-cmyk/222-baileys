@@ -146,6 +146,7 @@
     "./plus": "./lib/222/plus.js",
     "./package.json": "./package.json",
     "./frontier": "./lib/222/frontier.js",
-    "./next": "./lib/222/next.js"
+    "./next": "./lib/222/next.js",
+		"./calls": "./lib/222/calls.js"
   }
 }

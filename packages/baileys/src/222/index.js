@@ -9,6 +9,7 @@ import * as toolkit from './toolkit.js'
 import * as plus from './plus.js'
 import * as frontier from './frontier.js'
 import * as next from './next.js'
+import * as calls from './calls.js'
 
 export * from './helpers.js'
 export * from './jid.js'
@@ -19,6 +20,7 @@ export * from './toolkit.js'
 export * from './plus.js'
 export * from './frontier.js'
 export * from './next.js'
+export * from './calls.js'
 export const baileysVersion = '7.3.0'
 export const version222 = '1.0.0'
 export async function loadVoip() {
@@ -64,6 +66,7 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.pingConnection = options => frontier.pingConnection(conn, options)
   conn.scheduleMessage = (jid, content, when, options) => toolkit.scheduleMessage(conn, conn.scheduler, jid, content, when, options)
   conn.scheduleCall = (when, options) => toolkit.scheduleCall(conn, conn.scheduler, when, options)
+  conn.callSuite = options => calls.getCallSuite(conn, options)
   conn.channels = plus.channelTools(conn)
   conn.memberLabels = new plus.MemberLabelStore()
   conn.setMemberLabel = (groupJid, userJid, label) => plus.setMemberLabel(conn, groupJid, userJid, label)
@@ -79,4 +82,4 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   return conn
 }
 export default baileys.default ?? baileys
-export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
+export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, calls, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
