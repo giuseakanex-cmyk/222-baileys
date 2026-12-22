@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto'
+import { createCipheriv, createDecipheriv, randomBytes, randomUUID, scryptSync } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { proto } from 'protococktail'
@@ -15,9 +15,9 @@ const need = (conn, name) => {
 }
 const textContent = content => typeof content === 'string' ? { text: content } : { ...content }
 const contextInfo = ({ mentions = [], quoted = null } = {}) => mentions.length ? { mentionedJid: mentions.map(normalizeJid) } : undefined
-async function relay(conn, jid, content, { quoted = null, additionalNodes = null } = {}) {
+async function relay(conn, jid, content, { quoted = null, additionalNodes = null, additionalAttributes = null } = {}) {
   const msg = generateWAMessageFromContent(jid, content, { quoted, userJid: conn.user?.id })
-  await need(conn, 'relayMessage')(jid, msg.message, { messageId: msg.key.id, ...(additionalNodes ? { additionalNodes } : {}) })
+  await need(conn, 'relayMessage')(jid, msg.message, { messageId: msg.key.id, ...(additionalNodes ? { additionalNodes } : {}), ...(additionalAttributes ? { additionalAttributes } : {}) })
   return msg
 }
 const cleanCell = value => String(value ?? '').replace(/\s+/g, ' ').trim()
@@ -97,29 +97,58 @@ const richSubmessages = blocks => blocks.map(block => {
   }
   return { messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TEXT, messageText: block.text }
 })
-export function buildRichMessage(input, { mentions = [] } = {}) {
+const richUnified = (submessages, responseId) => ({
+  response_id: responseId,
+  sections: submessages.map(submessage => {
+    if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TABLE) {
+      return { view_model: { primitive: { title: submessage.tableMetadata.title, rows: submessage.tableMetadata.rows.map(row => ({ is_header: Boolean(row.isHeading), cells: row.items, markdown_cells: row.items.map(item => ({ text: item })) })), __typename: 'GenATableUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+    }
+    if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_CODE) {
+      return { view_model: { primitive: { language: submessage.codeMetadata.codeLanguage, code_blocks: submessage.codeMetadata.codeBlocks.map(block => ({ content: block.codeContent, type: proto.AIRichResponseCodeMetadata.AIRichResponseCodeHighlightType[block.highlightType] || 'AI_RICH_RESPONSE_CODE_HIGHLIGHT_DEFAULT' })), __typename: 'GenAICodeUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+    }
+    if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_LATEX) {
+      const expression = submessage.latexMetadata.expressions[0] || {}
+      const item = { latex_expression: expression.latexExpression, padding: 15, latex_image: { url: expression.url, width: expression.width || 388, height: expression.height || 160 } }
+      return { view_model: { primitive: { item, ...item, __typename: 'GenAILatexUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+    }
+    return { view_model: { primitive: { text: submessage.messageText, inline_entities: [], __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+  })
+})
+export function buildRichMessage(input, { mentions = [], disclaimerText = '' } = {}) {
   const builder = input instanceof AIRichBuilder ? input : new AIRichBuilder().text(input)
   const blocks = builder.build()
   if (!blocks.length) throw new Error('buildRichMessage: nessun blocco')
+  const submessages = richSubmessages(blocks)
+  const responseId = randomUUID()
+  const unified = Buffer.from(JSON.stringify(richUnified(submessages, responseId))).toString('base64')
   return {
+    messageContextInfo: {
+      deviceListMetadata: {},
+      deviceListMetadataVersion: 2,
+      botMetadata: { botResponseId: responseId, ...(disclaimerText ? { messageDisclaimerText: disclaimerText } : {}) }
+    },
     richResponseMessage: proto.AIRichResponseMessage.create({
       messageType: proto.AIRichResponseMessageType.AI_RICH_RESPONSE_TYPE_STANDARD,
-      submessages: richSubmessages(blocks),
+      submessages,
+      unifiedResponse: { data: unified },
       contextInfo: contextInfo({ mentions })
     })
   }
 }
-export async function sendRichMessage(conn, jid, input, { quoted = null, mentions = [], fallbackText = false } = {}) {
-  if (fallbackText) {
-    const builder = input instanceof AIRichBuilder ? input : new AIRichBuilder().text(input)
+export async function sendRichMessage(conn, jid, input, { quoted = null, mentions = [], fallbackText = false, disclaimerText = '' } = {}) {
+  const builder = input instanceof AIRichBuilder ? input : new AIRichBuilder().text(input)
+  if (fallbackText) return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
+  const additionalNodes = String(jid).endsWith('@g.us') ? null : [{ tag: 'bot', attrs: { biz_bot: '1' } }]
+  try {
+    return await relay(conn, jid, buildRichMessage(builder, { mentions, disclaimerText }), { quoted, additionalNodes })
+  } catch {
     return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
   }
-  return relay(conn, jid, buildRichMessage(input, { mentions }), { quoted })
 }
 export const sendTable = (conn, jid, rows, { title = '', headers = null, quoted = null, mentions = [], fallbackText = false } = {}) =>
   sendRichMessage(conn, jid, new AIRichBuilder().table(rows, { title, headers }), { quoted, mentions, fallbackText })
 export const sendCodeBlock = (conn, jid, code, { language = '', quoted = null, mentions = [], fallbackText = false } = {}) =>
-  sendRichMessage(conn, jid, new AIRichBuilder().code(code, language), { quoted, mentions, fallbackText })
+  sendRichMessage(conn, jid, new AIRichBuilder().code(code, language || 'javascript'), { quoted, mentions, fallbackText })
 export class ButtonBuilder {
   constructor(options = {}) {
     this.options = { ...options, buttons: [] }
