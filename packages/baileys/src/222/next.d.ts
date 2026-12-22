@@ -1,0 +1,16 @@
+export declare const sendPollResult: any
+export declare const parsePollResult: any
+export declare const sendLimitedOfferCard: any
+export declare const sendBottomSheetMenu: any
+export declare const sendRichMenu: any
+export declare const sendNativeScheduled: any
+export declare const unscheduleNative: any
+export declare const sendPremiumSticker: any
+export declare const sendAssociatedMedia: any
+export declare const sendHdMedia: any
+export declare const editChannelMessage: any
+export declare const deleteChannelMessage: any
+export declare const reportSpam: any
+export declare const BoundedMessageCache: any
+export declare const createBoundedMessageCache: any
+export declare const SPAM_FLOWS: any

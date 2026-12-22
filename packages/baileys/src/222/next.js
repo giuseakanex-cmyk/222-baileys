@@ -1,0 +1,128 @@
+import { normalizeJid } from './jid.js'
+
+const clean = (value, fallback = '') => String(value ?? fallback).trim()
+const params = value => Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined && item !== null && item !== ''))
+const need = (conn, name) => {
+  if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
+  return conn[name].bind(conn)
+}
+const button = item => {
+  if (item?.name) return { name: item.name, buttonParamsJson: typeof item.buttonParamsJson === 'string' ? item.buttonParamsJson : JSON.stringify(item.buttonParamsJson || item.params || {}) }
+  if (item?.url) return { type: 'cta_url', text: clean(item.text || item.title, 'Apri'), url: clean(item.url) }
+  if (item?.phone || item?.phoneNumber) return { type: 'cta_call', text: clean(item.text || item.title, 'Chiama'), phoneNumber: clean(item.phone || item.phoneNumber) }
+  if (item?.copy || item?.code) return { type: 'cta_copy', text: clean(item.text || item.title, 'Copia'), code: clean(item.copy || item.code) }
+  return { type: 'quick_reply', id: clean(item?.id || item?.text || item?.title), text: clean(item?.text || item?.title, 'Scegli') }
+}
+export async function sendPollResult(conn, jid, { name = 'Risultati sondaggio', votes = [], pollType = 0, quoted = null, mentions = [] } = {}) {
+  const pollVotes = votes.map(vote => ({ optionName: clean(vote.optionName || vote.name || vote.text), optionVoteCount: Math.max(0, Math.floor(Number(vote.optionVoteCount ?? vote.count ?? vote.votes) || 0)) })).filter(vote => vote.optionName)
+  if (!pollVotes.length) throw new Error('sendPollResult: nessun voto')
+  const snapshot = { name: clean(name, 'Risultati sondaggio'), pollVotes, pollType }
+  try {
+    return await need(conn, 'sendMessage')(jid, { pollResultSnapshotMessageV3: snapshot, mentions }, { quoted })
+  } catch {
+    return need(conn, 'sendMessage')(jid, { pollResultSnapshotMessage: snapshot, mentions }, { quoted })
+  }
+}
+export function parsePollResult(message = {}) {
+  const content = message.message || message
+  const result = content.pollResultSnapshotMessageV3 || content.pollResultSnapshotMessage || null
+  if (!result) return null
+  const votes = (result.pollVotes || []).map(vote => ({ optionName: vote.optionName || '', count: Number(vote.optionVoteCount || 0) }))
+  return { name: result.name || '', votes, total: votes.reduce((sum, vote) => sum + vote.count, 0), pollType: result.pollType || 0 }
+}
+export async function sendLimitedOfferCard(conn, jid, { text = 'Offerta', footer = '', title = '', offerText = '', url = '', copyCode = '', expirationTime = null, buttons = [], quoted = null, mentions = [] } = {}) {
+  const limitedTimeOffer = params({ text: clean(offerText || title || text), url: clean(url), copyCode: clean(copyCode), expirationTime: expirationTime ? new Date(expirationTime).getTime() : undefined })
+  return need(conn, 'sendMessage')(jid, {
+    interactive: {
+      body: clean(text),
+      footer: clean(footer) || undefined,
+      header: title ? { title: clean(title) } : undefined,
+      nativeFlow: { buttons: (buttons.length ? buttons : [{ id: 'offer', text: 'Ok' }]).slice(0, 10).map(button), limitedTimeOffer, messageVersion: 1 }
+    },
+    mentions
+  }, { quoted })
+}
+export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer = '', title = '', buttonText = 'Apri menu', sections = [], rows = [], quoted = null, mentions = [] } = {}) {
+  const source = sections.length ? sections : [{ title: clean(title), rows }]
+  const safe = source.map(section => ({
+    title: clean(section.title) || undefined,
+    highlightLabel: clean(section.highlightLabel) || undefined,
+    rows: (section.rows || []).slice(0, 10).map(row => params({ id: clean(row.id || row.rowId || row.title), title: clean(row.title), description: clean(row.description), header: clean(row.header) })).filter(row => row.id && row.title)
+  })).filter(section => section.rows.length)
+  if (!safe.length) throw new Error('sendBottomSheetMenu: nessuna riga')
+  return need(conn, 'sendMessage')(jid, {
+    interactive: {
+      body: clean(text),
+      footer: clean(footer) || undefined,
+      header: title ? { title: clean(title) } : undefined,
+      nativeFlow: { buttons: [{ type: 'single_select', title: clean(buttonText, 'Apri menu'), sections: safe }], messageVersion: 1 }
+    },
+    mentions
+  }, { quoted })
+}
+export async function sendRichMenu(conn, jid, { text = 'Menu', footer = '', title = '', buttons = [], offer = null, sheet = null, quoted = null, mentions = [] } = {}) {
+  if (sheet && !buttons.length) return sendBottomSheetMenu(conn, jid, { text, footer, title, quoted, mentions, ...sheet })
+  const nativeFlow = params({ buttons: (buttons.length ? buttons : [{ id: 'menu', text: 'Ok' }]).slice(0, 10).map(button), limitedTimeOffer: offer ? params({ text: clean(offer.text || offer.title || title || text), url: clean(offer.url), copyCode: clean(offer.copyCode || offer.code), expirationTime: offer.expirationTime ? new Date(offer.expirationTime).getTime() : undefined }) : undefined, messageVersion: 1 })
+  return need(conn, 'sendMessage')(jid, { interactive: { body: clean(text), footer: clean(footer) || undefined, header: title ? { title: clean(title) } : undefined, nativeFlow }, mentions }, { quoted })
+}
+export async function sendNativeScheduled(conn, jid, content, { at, quoted = null } = {}) {
+  const when = at instanceof Date ? at : new Date(at)
+  if (!Number.isFinite(when.getTime()) || when.getTime() <= Date.now()) throw new Error('sendNativeScheduled: data futura richiesta')
+  return need(conn, 'sendMessage')(jid, content, { quoted, scheduledTimestamp: when })
+}
+export const unscheduleNative = (conn, jid, key) => need(conn, 'unscheduleMessage')(jid, key)
+export async function sendPremiumSticker(conn, jid, sticker, { quoted = null, mentions = [], accessibilityLabel = '' } = {}) {
+  return need(conn, 'sendMessage')(jid, params({ sticker, premium: 1, isLottie: true, accessibilityLabel: clean(accessibilityLabel), mentions }), { quoted })
+}
+export async function sendAssociatedMedia(conn, jid, content, { parent, type = 'HD', quoted = null } = {}) {
+  const key = parent?.key || parent
+  if (!key?.id) throw new Error('sendAssociatedMedia: messaggio padre mancante')
+  return need(conn, 'sendMessage')(jid, { ...content, association: { type, parent: key } }, { quoted })
+}
+export const sendHdMedia = (conn, jid, content, options = {}) => sendAssociatedMedia(conn, jid, content, { ...options, type: 'HD' })
+export async function editChannelMessage(conn, channelJid, key, content) {
+  return need(conn, 'sendMessage')(normalizeJid(channelJid), { ...content, edit: key })
+}
+export async function deleteChannelMessage(conn, channelJid, key) {
+  return need(conn, 'sendMessage')(normalizeJid(channelJid), { delete: key })
+}
+export const reportSpam = (conn, jid, options = {}) => need(conn, 'reportSpam')(normalizeJid(jid), options)
+export class BoundedMessageCache {
+  constructor({ maxChats = 200, maxPerChat = 100 } = {}) {
+    this.maxChats = Math.max(1, maxChats)
+    this.maxPerChat = Math.max(1, maxPerChat)
+    this.chats = new Map()
+  }
+  add(message) {
+    const jid = message?.key?.remoteJid
+    const id = message?.key?.id
+    if (!jid || !id) return false
+    if (!this.chats.has(jid)) {
+      if (this.chats.size >= this.maxChats) this.chats.delete(this.chats.keys().next().value)
+      this.chats.set(jid, new Map())
+    }
+    const chat = this.chats.get(jid)
+    chat.delete(id)
+    chat.set(id, message)
+    while (chat.size > this.maxPerChat) chat.delete(chat.keys().next().value)
+    return true
+  }
+  get(jid, id) {
+    return this.chats.get(normalizeJid(jid))?.get(id) || null
+  }
+  bind(ev) {
+    const onUpsert = ({ messages = [] } = {}) => messages.forEach(message => this.add(message))
+    ev?.on?.('messages.upsert', onUpsert)
+    return () => ev?.off?.('messages.upsert', onUpsert)
+  }
+  snapshot() {
+    return Object.fromEntries([...this.chats].map(([jid, messages]) => [jid, [...messages.values()]]))
+  }
+  restore(snapshot = {}) {
+    this.chats.clear()
+    for (const messages of Object.values(snapshot)) for (const message of messages || []) this.add(message)
+    return this
+  }
+}
+export const createBoundedMessageCache = options => new BoundedMessageCache(options)
+export const SPAM_FLOWS = Object.freeze(['spam', 'abuse', 'harassment', 'fraud', 'other'])

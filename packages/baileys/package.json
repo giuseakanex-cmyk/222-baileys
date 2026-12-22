@@ -145,6 +145,7 @@
     "./toolkit": "./lib/222/toolkit.js",
     "./plus": "./lib/222/plus.js",
     "./package.json": "./package.json",
-    "./frontier": "./lib/222/frontier.js"
+    "./frontier": "./lib/222/frontier.js",
+    "./next": "./lib/222/next.js"
   }
 }
