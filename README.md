@@ -33,6 +33,14 @@
 | Coda anti-ban con rate limit | ✅ `RateLimiter` |
 | Riconnessione con backoff esponenziale | ✅ `withReconnect` |
 | Parsing risposte bottoni, liste e native flow | ✅ `parseInteractiveReply` |
+| Tabelle, code block e messaggi AIRich | ✅ `sendTable`, `sendCodeBlock`, `AIRichBuilder` |
+| Builder bottoni e carousel | ✅ `ButtonBuilder`, `CarouselBuilder` |
+| Sticker pack, pagamento, prodotto, ordine, quiz | ✅ helper commerce e quiz |
+| Status mention e group status | ✅ `sendStatusMention`, `sendGroupStatus` |
+| View once, spoiler ed ephemeral | ✅ wrapper dedicati |
+| Pairing personalizzato validato | ✅ `pairWithCode` |
+| Auth state cifrata AES-256-GCM | ✅ `useEncryptedAuthState` |
+| Username, tracker sondaggi ed eventi RSVP | ✅ helper e tracker locali |
 
 Nessun autofollow nascosto, nessuna telemetria, nessun segreto nel codice: ogni azione sul canale avviene solo quando la chiami tu.
 
@@ -193,6 +201,8 @@ Il modulo VoIP viene caricato solo quando serve, così chi non usa le chiamate n
 ├── src/
 │   ├── index.js      re-export Baileys + create222Socket
 │   ├── helpers.js    bottoni, liste, carousel, sticker audio, newsletter
+│   ├── advanced.js   AIRich, commerce, quiz, status, auth cifrata, tracker
+│   ├── extras.js     privacy, business, community, chat actions
 │   ├── jid.js        LID/PN, menzioni, normalizzazione JID
 │   └── queue.js      rate limit anti-ban, backoff, riconnessione
 └── test/             test automatici node:test
@@ -213,6 +223,68 @@ Creata da **Giuse** per **𝟐𝟐𝟐 𝐁𝚯𝐓**, sulla base di [Baileys](h
 **𝟐𝟐𝟐 𝐁𝐀𝐈𝐋𝐄𝐘𝐒 · veloce, completa, senza trucchi nascosti**
 
 </div>
+
+## Confronto funzioni
+
+| Area | Baileys ufficiale 7.2.4 | Fork comuni | 222 Baileys |
+|---|---|---|---|
+| Protocollo, sessioni, LID/PN, newsletter | Completo | Variabile | Ufficiale completo più mappa LID/PN |
+| Bottoni, liste, carousel, native flow | Presenti | Spesso helper extra | Helper e builder originali |
+| Tabelle, codice, AIRich | Payload proto | Alcuni fork | Builder e invio con fallback testo |
+| Sticker pack, commerce, quiz | Payload proto | Alcuni fork | Helper validati |
+| Status mention, group status, spoiler | Supporto socket/proto | Variabile | Wrapper semplici |
+| Pairing e username | Presenti | Variabile | Validazione e helper |
+| Auth cifrata, tracker poll/RSVP | Da costruire | Rari | Inclusi |
+| Autofollow canale nascosto | No | Presente in alcuni fork rischiosi | Mai |
+
+Le funzioni extra sono implementazioni originali sopra API e payload pubblici di Baileys ufficiale. Rendering WhatsApp reale può variare per account, dispositivo e rollout server: per messaggi sperimentali è disponibile `fallbackText` dove previsto.
+
+## Messaggi avanzati
+
+```js
+import { AIRichBuilder, ButtonBuilder, CarouselBuilder, createEventRsvpTracker, createPollTracker } from '222-baileys'
+
+await conn.sendTable(chat, [['Giuse', 222], ['ChatBridge', 226]], {
+  title: 'Classifica',
+  headers: ['Nome', 'Punti']
+})
+await conn.sendCodeBlock(chat, 'console.log(222)', { language: 'js' })
+await conn.sendRichMessage(chat, new AIRichBuilder()
+  .text('Risultato')
+  .table([['Funzione', 'Stato'], ['AIRich', 'Attivo']])
+  .code('await conn.sendTable(chat, rows)', 'js'))
+
+await new ButtonBuilder().text('Scegli').quick('.menu', 'Menu').url('Sito', 'https://example.com').send(conn, chat)
+await new CarouselBuilder().text('Funzioni').card({ text: 'Musica', buttons: [{ id: '.play', text: 'Play' }] }).send(conn, chat)
+await conn.sendStickerPack(chat, { name: '222 Pack', publisher: 'Giuse', stickers: [{ fileName: '1.webp', emojis: ['🔥'] }] })
+await conn.sendPayment(chat, { amount: 12.5, currency: 'EUR', note: 'Grazie' })
+await conn.sendProduct(chat, { product: { id: 'p1', title: 'Prodotto' } })
+await conn.sendOrder(chat, { orderId: 'o1', title: 'Ordine', total: 20, currency: 'EUR' })
+await conn.sendQuiz(chat, { question: '2+2?', options: ['3', '4'], correctIndex: 1 })
+await conn.sendStatusMention('Nuovo stato', { mentions: [utente] })
+await conn.sendGroupStatus(gruppo, 'Stato del gruppo')
+await conn.sendSpoiler(chat, 'Testo nascosto')
+await conn.sendEphemeral(chat, 'Messaggio temporaneo', { expiration: 3600 })
+
+const poll = createPollTracker({ name: 'Pizza?', options: ['Sì', 'No'] })
+poll.record(utente, ['Sì'])
+const rsvp = createEventRsvpTracker({ name: 'Live', capacity: 50 })
+rsvp.respond(utente, 'partecipo', { guests: 1 })
+```
+
+## Pairing, username e sessione cifrata
+
+```js
+import { create222Socket, pairWithCode, resolveUsername, useEncryptedAuthState } from '222-baileys'
+
+const { state, saveCreds } = await useEncryptedAuthState('sessione/auth.enc.json', process.env.AUTH_PASSWORD)
+const conn = create222Socket({ auth: state })
+conn.ev.on('creds.update', saveCreds)
+await pairWithCode(conn, numero, '2222-2222')
+const account = await resolveUsername(conn, '@username', { key: '1234' })
+```
+
+La password auth va tenuta fuori dal repository, per esempio in variabile ambiente o secret manager. Senza password corretta la sessione cifrata non è recuperabile.
 
 ## Extra inclusi
 

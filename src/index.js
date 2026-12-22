@@ -4,11 +4,13 @@ import { RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect } fro
 import * as helpers from './helpers.js'
 import * as jidTools from './jid.js'
 import * as extras from './extras.js'
+import * as advanced from './advanced.js'
 
 export * from './helpers.js'
 export * from './jid.js'
 export * from './queue.js'
 export * from './extras.js'
+export * from './advanced.js'
 export const baileysVersion = '7.2.4'
 export async function loadVoip() {
   return import('baileys-voip')
@@ -20,11 +22,14 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.rateLimiter = limiter
   conn.lidPnMap = lidPnMap
   conn.sendQueued = (jid, content, opts) => limiter.run(() => conn.sendMessage(jid, content, opts))
-  for (const [name, fn] of Object.entries(helpers)) {
+  for (const [name, fn] of Object.entries({ ...helpers, ...advanced })) {
     if (typeof fn === 'function' && name.startsWith('send')) {
       conn[name] = (...args) => limiter.run(() => fn(conn, ...args))
     }
   }
+  conn.pairWithCode = (number, code) => advanced.pairWithCode(conn, number, code)
+  conn.createPollTracker = options => advanced.createPollTracker(options)
+  conn.createEventRsvpTracker = options => advanced.createEventRsvpTracker(options)
   conn.resolveNewsletter = invite => helpers.resolveNewsletter(conn, invite)
   conn.followNewsletter = jid => helpers.followNewsletter(conn, jid)
   conn.unfollowNewsletter = jid => helpers.unfollowNewsletter(conn, jid)
@@ -40,4 +45,4 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   return conn
 }
 export default baileys.default ?? baileys
-export { baileys, helpers, extras, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
+export { baileys, helpers, extras, advanced, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }

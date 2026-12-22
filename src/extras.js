@@ -7,9 +7,7 @@ const need = (conn, name) => {
 export async function sendStatus(conn, content, { statusJidList = [], mentions = [] } = {}) {
   return need(conn, 'sendMessage')('status@broadcast', { ...content, statusJidList, mentions }, { broadcast: true })
 }
-export async function sendGroupStatus(conn, groupJid, content) {
-  return need(conn, 'sendMessage')(groupJid, content, { groupStatus: true })
-}
+export { sendGroupStatus } from './advanced.js'
 export const setPresence = (conn, type, jid) => need(conn, 'sendPresenceUpdate')(type, jid)
 export const subscribePresence = (conn, jid) => need(conn, 'presenceSubscribe')(normalizeJid(jid))
 export const fetchPrivacy = conn => need(conn, 'fetchPrivacySettings')()

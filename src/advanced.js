@@ -1,0 +1,476 @@
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
+import { BufferJSON, generateWAMessageFromContent, initAuthCreds, normalizeUsername, prepareWAMessageMedia, proto, validateUsername } from 'baileys'
+import { sendButtons, sendCarousel } from './helpers.js'
+import { normalizeJid } from './jid.js'
+
+const need = (conn, name) => {
+  if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
+  return conn[name].bind(conn)
+}
+const textContent = content => typeof content === 'string' ? { text: content } : { ...content }
+const contextInfo = ({ mentions = [], quoted = null } = {}) => mentions.length ? { mentionedJid: mentions.map(normalizeJid) } : undefined
+async function relay(conn, jid, content, { quoted = null, additionalNodes = null } = {}) {
+  const msg = generateWAMessageFromContent(jid, content, { quoted, userJid: conn.user?.id })
+  await need(conn, 'relayMessage')(jid, msg.message, { messageId: msg.key.id, ...(additionalNodes ? { additionalNodes } : {}) })
+  return msg
+}
+const cleanCell = value => String(value ?? '').replace(/\s+/g, ' ').trim()
+export function formatTable(rows = [], { title = '', headers = null } = {}) {
+  const body = rows.map(row => Array.isArray(row) ? row.map(cleanCell) : Object.values(row).map(cleanCell))
+  const head = headers ? headers.map(cleanCell) : null
+  const width = Math.max(head?.length || 0, ...body.map(row => row.length), 0)
+  if (!width) throw new Error('formatTable: nessuna colonna')
+  const pad = row => [...row, ...Array(Math.max(0, width - row.length)).fill('')]
+  const widths = Array.from({ length: width }, (_, i) => Math.max(...[head, ...body].filter(Boolean).map(row => [...(pad(row)[i] || '')].length), 3))
+  const line = row => `| ${pad(row).map((cell, i) => cell.padEnd(widths[i])).join(' | ')} |`
+  const separator = `| ${widths.map(w => '-'.repeat(w)).join(' | ')} |`
+  return [title, head ? line(head) : null, head ? separator : null, ...body.map(line)].filter(Boolean).join('\n')
+}
+export function formatCodeBlock(code = '', language = '') {
+  const safe = String(code).replace(/```/g, '``\u200b`')
+  return `\`\`\`${String(language).replace(/[^\w+-]/g, '')}\n${safe}\n\`\`\``
+}
+export class AIRichBuilder {
+  constructor() {
+    this.blocks = []
+  }
+  text(value) {
+    this.blocks.push({ type: 'text', text: String(value) })
+    return this
+  }
+  table(rows, options = {}) {
+    this.blocks.push({ type: 'table', rows, ...options })
+    return this
+  }
+  code(code, language = '') {
+    this.blocks.push({ type: 'code', code: String(code), language })
+    return this
+  }
+  latex(value) {
+    this.blocks.push({ type: 'latex', text: String(value) })
+    return this
+  }
+  build() {
+    return this.blocks.map(block => ({ ...block }))
+  }
+  toText() {
+    return this.blocks.map(block => {
+      if (block.type === 'table') return formatTable(block.rows, block)
+      if (block.type === 'code') return formatCodeBlock(block.code, block.language)
+      return block.text
+    }).join('\n\n')
+  }
+}
+const richSubmessages = blocks => blocks.map(block => {
+  if (block.type === 'table') {
+    const rows = block.rows.map(row => Array.isArray(row) ? row : Object.values(row))
+    const all = block.headers ? [block.headers, ...rows] : rows
+    return {
+      messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TABLE,
+      tableMetadata: {
+        title: block.title || undefined,
+        rows: all.map((row, index) => ({ items: row.map(cleanCell), isHeading: Boolean(block.headers && index === 0) }))
+      }
+    }
+  }
+  if (block.type === 'code') {
+    return {
+      messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_CODE,
+      codeMetadata: {
+        codeLanguage: block.language || undefined,
+        codeBlocks: [{ highlightType: proto.AIRichResponseCodeMetadata.AIRichResponseCodeHighlightType.AI_RICH_RESPONSE_CODE_HIGHLIGHT_DEFAULT, codeContent: block.code }]
+      }
+    }
+  }
+  if (block.type === 'latex') {
+    return {
+      messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_LATEX,
+      messageText: block.text,
+      latexMetadata: { text: block.text, expressions: [{ latexExpression: block.text }] }
+    }
+  }
+  return { messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TEXT, messageText: block.text }
+})
+export function buildRichMessage(input, { mentions = [] } = {}) {
+  const builder = input instanceof AIRichBuilder ? input : new AIRichBuilder().text(input)
+  const blocks = builder.build()
+  if (!blocks.length) throw new Error('buildRichMessage: nessun blocco')
+  return {
+    richResponseMessage: proto.AIRichResponseMessage.create({
+      messageType: proto.AIRichResponseMessageType.AI_RICH_RESPONSE_TYPE_STANDARD,
+      submessages: richSubmessages(blocks),
+      contextInfo: contextInfo({ mentions })
+    })
+  }
+}
+export async function sendRichMessage(conn, jid, input, { quoted = null, mentions = [], fallbackText = false } = {}) {
+  if (fallbackText) {
+    const builder = input instanceof AIRichBuilder ? input : new AIRichBuilder().text(input)
+    return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
+  }
+  return relay(conn, jid, buildRichMessage(input, { mentions }), { quoted })
+}
+export const sendTable = (conn, jid, rows, { title = '', headers = null, quoted = null, mentions = [], fallbackText = false } = {}) =>
+  sendRichMessage(conn, jid, new AIRichBuilder().table(rows, { title, headers }), { quoted, mentions, fallbackText })
+export const sendCodeBlock = (conn, jid, code, { language = '', quoted = null, mentions = [], fallbackText = false } = {}) =>
+  sendRichMessage(conn, jid, new AIRichBuilder().code(code, language), { quoted, mentions, fallbackText })
+export class ButtonBuilder {
+  constructor(options = {}) {
+    this.options = { ...options, buttons: [] }
+  }
+  text(value) {
+    this.options.text = value
+    return this
+  }
+  footer(value) {
+    this.options.footer = value
+    return this
+  }
+  title(value) {
+    this.options.title = value
+    return this
+  }
+  image(value) {
+    this.options.image = value
+    return this
+  }
+  quick(id, text) {
+    this.options.buttons.push({ id, text })
+    return this
+  }
+  url(text, url) {
+    this.options.buttons.push({ text, url })
+    return this
+  }
+  call(text, phone) {
+    this.options.buttons.push({ text, phone })
+    return this
+  }
+  copy(text, copy) {
+    this.options.buttons.push({ text, copy })
+    return this
+  }
+  build() {
+    if (!this.options.buttons.length) throw new Error('ButtonBuilder: nessun bottone')
+    return { ...this.options, buttons: this.options.buttons.slice(0, 10).map(button => ({ ...button })) }
+  }
+  send(conn, jid, options = {}) {
+    return sendButtons(conn, jid, { ...this.build(), ...options })
+  }
+}
+export class CarouselBuilder {
+  constructor(options = {}) {
+    this.options = { ...options, cards: [] }
+  }
+  text(value) {
+    this.options.text = value
+    return this
+  }
+  footer(value) {
+    this.options.footer = value
+    return this
+  }
+  card(card) {
+    this.options.cards.push({ ...card, buttons: [...(card.buttons || [])] })
+    return this
+  }
+  build() {
+    if (!this.options.cards.length) throw new Error('CarouselBuilder: nessuna card')
+    return { ...this.options, cards: this.options.cards.slice(0, 10).map(card => ({ ...card, buttons: [...(card.buttons || [])] })) }
+  }
+  send(conn, jid, options = {}) {
+    return sendCarousel(conn, jid, { ...this.build(), ...options })
+  }
+}
+export async function sendStickerPack(conn, jid, { id, name, publisher = '', description = '', caption = '', stickers = [], media = null, quoted = null, mentions = [] } = {}) {
+  if (!name) throw new Error('sendStickerPack: nome mancante')
+  if (!stickers.length) throw new Error('sendStickerPack: nessuno sticker')
+  let uploaded = {}
+  if (media) {
+    const prepared = await prepareWAMessageMedia({ document: media, mimetype: 'application/zip' }, { upload: conn.waUploadToServer })
+    const doc = prepared.documentMessage || {}
+    uploaded = {
+      fileLength: doc.fileLength,
+      fileSha256: doc.fileSha256,
+      fileEncSha256: doc.fileEncSha256,
+      mediaKey: doc.mediaKey,
+      directPath: doc.directPath,
+      mediaKeyTimestamp: doc.mediaKeyTimestamp
+    }
+  }
+  const stickerPackMessage = proto.Message.StickerPackMessage.create({
+    stickerPackId: id || randomBytes(16).toString('hex'),
+    name,
+    publisher,
+    packDescription: description || undefined,
+    caption: caption || undefined,
+    stickers: stickers.slice(0, 60).map((sticker, index) => ({
+      fileName: sticker.fileName || `${index + 1}.webp`,
+      isAnimated: Boolean(sticker.isAnimated),
+      emojis: sticker.emojis || [],
+      accessibilityLabel: sticker.label || sticker.accessibilityLabel || undefined,
+      mimetype: sticker.mimetype || 'image/webp'
+    })),
+    stickerPackSize: stickers.length,
+    contextInfo: contextInfo({ mentions }),
+    ...uploaded
+  })
+  return relay(conn, jid, { stickerPackMessage }, { quoted })
+}
+const amount1000 = amount => {
+  const value = Math.round(Number(amount) * 1000)
+  if (!Number.isFinite(value) || value <= 0) throw new Error('importo non valido')
+  return value
+}
+export async function sendPayment(conn, jid, { amount, currency = 'EUR', note = '', requestFrom = null, expirySeconds = 86400, requestMessageKey = null, quoted = null, mentions = [] } = {}) {
+  const noteMessage = note ? { extendedTextMessage: { text: note, contextInfo: contextInfo({ mentions }) } } : undefined
+  if (requestMessageKey) {
+    return relay(conn, jid, { sendPaymentMessage: proto.Message.SendPaymentMessage.create({ noteMessage, requestMessageKey }) }, { quoted })
+  }
+  const requestPaymentMessage = proto.Message.RequestPaymentMessage.create({
+    noteMessage,
+    currencyCodeIso4217: String(currency).toUpperCase(),
+    amount1000: amount1000(amount),
+    requestFrom: requestFrom ? normalizeJid(requestFrom) : normalizeJid(jid),
+    expiryTimestamp: Math.floor(Date.now() / 1000) + Math.max(60, expirySeconds)
+  })
+  return relay(conn, jid, { requestPaymentMessage }, { quoted })
+}
+export async function sendProduct(conn, jid, { product = {}, businessOwnerJid = null, body = '', footer = '', image = null, quoted = null, mentions = [] } = {}) {
+  if (!product.title) throw new Error('sendProduct: titolo mancante')
+  let productImage
+  if (image) {
+    const prepared = await prepareWAMessageMedia({ image }, { upload: conn.waUploadToServer })
+    productImage = prepared.imageMessage
+  }
+  const productMessage = proto.Message.ProductMessage.create({
+    product: {
+      productImage,
+      productId: product.id || product.productId || undefined,
+      title: product.title,
+      description: product.description || undefined,
+      currencyCode: String(product.currency || 'EUR').toUpperCase(),
+      retailerId: product.retailerId || undefined,
+      url: product.url || undefined,
+      productImageCount: image ? 1 : 0
+    },
+    businessOwnerJid: businessOwnerJid ? normalizeJid(businessOwnerJid) : conn.user?.id,
+    body: body || undefined,
+    footer: footer || undefined,
+    contextInfo: contextInfo({ mentions })
+  })
+  return relay(conn, jid, { productMessage }, { quoted })
+}
+export async function sendOrder(conn, jid, { orderId, title = '', message = '', itemCount = 1, total, currency = 'EUR', sellerJid = null, token = '', status = 1, surface = 1, quoted = null, mentions = [] } = {}) {
+  if (!orderId) throw new Error('sendOrder: orderId mancante')
+  const orderMessage = proto.Message.OrderMessage.create({
+    orderId: String(orderId),
+    itemCount: Math.max(1, Math.round(itemCount)),
+    status,
+    surface,
+    message: message || undefined,
+    orderTitle: title || undefined,
+    sellerJid: sellerJid ? normalizeJid(sellerJid) : conn.user?.id,
+    token: token || undefined,
+    totalAmount1000: total === undefined ? undefined : amount1000(total),
+    totalCurrencyCode: String(currency).toUpperCase(),
+    contextInfo: contextInfo({ mentions }),
+    messageVersion: 1
+  })
+  return relay(conn, jid, { orderMessage }, { quoted })
+}
+export async function sendQuiz(conn, jid, { question, options = [], correctIndex = 0, endTime = null, hideParticipantName = false, quoted = null, mentions = [] } = {}) {
+  const values = options.map(option => String(option)).slice(0, 12)
+  if (!question || values.length < 2) throw new Error('sendQuiz: domanda o opzioni mancanti')
+  if (correctIndex < 0 || correctIndex >= values.length) throw new Error('sendQuiz: correctIndex non valido')
+  const pollCreationMessageV6 = proto.Message.PollCreationMessage.create({
+    encKey: randomBytes(32),
+    name: question,
+    options: values.map(optionName => ({ optionName })),
+    selectableOptionsCount: 1,
+    contextInfo: contextInfo({ mentions }),
+    pollContentType: proto.Message.PollContentType.TEXT,
+    pollType: proto.Message.PollType.QUIZ,
+    correctAnswer: { optionName: values[correctIndex] },
+    endTime: endTime ? Math.floor(new Date(endTime).getTime() / 1000) : undefined,
+    hideParticipantName
+  })
+  return relay(conn, jid, { pollCreationMessageV6 }, { quoted })
+}
+export async function sendStatusMention(conn, content, { mentions = [], statusJidList = [] } = {}) {
+  const targets = [...new Set(mentions.map(normalizeJid))].slice(0, 5)
+  if (!targets.length) throw new Error('sendStatusMention: nessuna menzione')
+  return need(conn, 'sendMessage')('status@broadcast', { ...textContent(content), statusJidList }, { broadcast: true, statusMentions: targets })
+}
+export async function sendGroupStatus(conn, groupJid, content, { mentions = [] } = {}) {
+  if (!String(groupJid).endsWith('@g.us')) throw new Error('sendGroupStatus: serve un gruppo')
+  const targets = [...new Set(mentions.map(normalizeJid))].slice(0, 5)
+  return need(conn, 'sendMessage')(groupJid, textContent(content), { groupStatus: true, ...(targets.length ? { statusMentions: targets } : {}) })
+}
+const innerMessage = content => {
+  if (typeof content === 'string') return { extendedTextMessage: { text: content } }
+  if (content?.text) return { extendedTextMessage: { text: content.text, contextInfo: content.mentions?.length ? { mentionedJid: content.mentions.map(normalizeJid) } : undefined } }
+  return content
+}
+export const viewOnce = content => ({ viewOnceMessage: { message: innerMessage(content) } })
+export const spoiler = content => ({ spoilerMessage: proto.Message.FutureProofMessage.create({ message: innerMessage(content) }) })
+export const ephemeral = content => ({ ephemeralMessage: { message: innerMessage(content) } })
+export async function sendViewOnce(conn, jid, content, { quoted = null } = {}) {
+  const value = textContent(content)
+  return need(conn, 'sendMessage')(jid, { ...value, viewOnce: true }, { quoted })
+}
+export async function sendSpoiler(conn, jid, content, { quoted = null } = {}) {
+  return relay(conn, jid, spoiler(content), { quoted })
+}
+export async function sendEphemeral(conn, jid, content, { quoted = null, expiration = 86400 } = {}) {
+  return need(conn, 'sendMessage')(jid, textContent(content), { quoted, ephemeralExpiration: expiration })
+}
+const pairingAlphabet = '123456789ABCDEFGHJKLMNPQRSTVWXYZ'
+export function validatePairingCode(code) {
+  const value = String(code || '').replace(/[\s-]/g, '').toUpperCase()
+  if (value.length !== 8) return { valid: false, code: value, reason: 'length' }
+  if ([...value].some(char => !pairingAlphabet.includes(char))) return { valid: false, code: value, reason: 'alphabet' }
+  return { valid: true, code: value, reason: null }
+}
+export function generatePairingCode() {
+  return [...randomBytes(8)].map(byte => pairingAlphabet[byte % pairingAlphabet.length]).join('')
+}
+export async function pairWithCode(conn, number, code = generatePairingCode()) {
+  const checked = validatePairingCode(code)
+  if (!checked.valid) throw new Error(`pairWithCode: codice non valido (${checked.reason})`)
+  return need(conn, 'requestPairingCode')(String(number).replace(/\D/g, ''), checked.code)
+}
+export async function resolveUsername(conn, username, { key = null } = {}) {
+  const normalized = normalizeUsername(String(username).replace(/^@/, ''))
+  const error = validateUsername(normalized)
+  if (error) throw new Error(`resolveUsername: username non valido (${error})`)
+  return need(conn, 'resolveUsername')(normalized, key ? { key } : {})
+}
+export async function fetchUsernames(conn, jids = []) {
+  return need(conn, 'fetchUsernames')(jids.map(normalizeJid))
+}
+const deriveKey = (password, salt) => scryptSync(String(password), salt, 32)
+export async function useEncryptedAuthState(file, password) {
+  if (!password) throw new Error('useEncryptedAuthState: password mancante')
+  let data = { creds: initAuthCreds(), keys: {} }
+  try {
+    const raw = JSON.parse(await readFile(file, 'utf8'))
+    const decipher = createDecipheriv('aes-256-gcm', deriveKey(password, Buffer.from(raw.salt, 'base64')), Buffer.from(raw.iv, 'base64'))
+    decipher.setAuthTag(Buffer.from(raw.tag, 'base64'))
+    const plain = Buffer.concat([decipher.update(Buffer.from(raw.data, 'base64')), decipher.final()]).toString('utf8')
+    data = JSON.parse(plain, BufferJSON.reviver)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw new Error('useEncryptedAuthState: file non leggibile o password errata')
+  }
+  let writing = Promise.resolve()
+  const save = () => {
+    writing = writing.then(async () => {
+      const salt = randomBytes(16)
+      const iv = randomBytes(12)
+      const cipher = createCipheriv('aes-256-gcm', deriveKey(password, salt), iv)
+      const encrypted = Buffer.concat([cipher.update(JSON.stringify(data, BufferJSON.replacer), 'utf8'), cipher.final()])
+      const payload = JSON.stringify({
+        version: 1,
+        salt: salt.toString('base64'),
+        iv: iv.toString('base64'),
+        tag: cipher.getAuthTag().toString('base64'),
+        data: encrypted.toString('base64')
+      })
+      await mkdir(dirname(file), { recursive: true })
+      const temporary = `${file}.tmp-${process.pid}`
+      await writeFile(temporary, payload, { mode: 0o600 })
+      await rename(temporary, file)
+    })
+    return writing
+  }
+  const state = {
+    creds: data.creds,
+    keys: {
+      get: async (type, ids) => Object.fromEntries(ids.map(id => [id, data.keys[type]?.[id]]).filter(([, value]) => value !== undefined)),
+      set: async values => {
+        for (const [type, entries] of Object.entries(values || {})) {
+          data.keys[type] ||= {}
+          for (const [id, value] of Object.entries(entries || {})) {
+            if (value === null || value === undefined) delete data.keys[type][id]
+            else data.keys[type][id] = value
+          }
+        }
+        await save()
+      }
+    }
+  }
+  return { state, saveCreds: save }
+}
+export class PollTracker {
+  constructor({ name = '', options = [], selectableCount = 1 } = {}) {
+    this.name = name
+    this.options = options.map(option => String(option))
+    this.selectableCount = Math.max(1, selectableCount)
+    this.votes = new Map()
+  }
+  record(voter, selected = []) {
+    const values = (Array.isArray(selected) ? selected : [selected]).map(value => typeof value === 'number' ? this.options[value] : String(value)).filter(value => this.options.includes(value))
+    const unique = [...new Set(values)].slice(0, this.selectableCount)
+    if (unique.length) this.votes.set(normalizeJid(voter), unique)
+    else this.votes.delete(normalizeJid(voter))
+    return this.snapshot()
+  }
+  remove(voter) {
+    this.votes.delete(normalizeJid(voter))
+    return this.snapshot()
+  }
+  snapshot() {
+    const counts = Object.fromEntries(this.options.map(option => [option, 0]))
+    for (const selected of this.votes.values()) for (const option of selected) counts[option]++
+    const voters = this.votes.size
+    const results = this.options.map(option => ({ option, votes: counts[option], percent: voters ? Math.round(counts[option] * 1000 / voters) / 10 : 0 }))
+    const max = Math.max(0, ...results.map(result => result.votes))
+    return { name: this.name, voters, results, winners: max ? results.filter(result => result.votes === max).map(result => result.option) : [] }
+  }
+}
+export const createPollTracker = options => new PollTracker(options)
+const rsvpAliases = new Map([
+  ['yes', 'yes'], ['si', 'yes'], ['sì', 'yes'], ['going', 'yes'], ['partecipo', 'yes'],
+  ['no', 'no'], ['not_going', 'no'], ['non_partecipo', 'no'],
+  ['maybe', 'maybe'], ['forse', 'maybe'], ['interested', 'maybe']
+])
+export class EventRsvpTracker {
+  constructor({ name = '', capacity = null } = {}) {
+    this.name = name
+    this.capacity = capacity
+    this.responses = new Map()
+  }
+  respond(user, response, { guests = 0 } = {}) {
+    const normalized = rsvpAliases.get(String(response).toLowerCase().replace(/\s+/g, '_'))
+    if (!normalized) throw new Error('EventRsvpTracker: risposta non valida')
+    this.responses.set(normalizeJid(user), { response: normalized, guests: Math.max(0, Math.round(guests)) })
+    return this.snapshot()
+  }
+  remove(user) {
+    this.responses.delete(normalizeJid(user))
+    return this.snapshot()
+  }
+  snapshot() {
+    const groups = { yes: [], no: [], maybe: [] }
+    let guests = 0
+    for (const [user, value] of this.responses) {
+      groups[value.response].push(user)
+      if (value.response === 'yes') guests += value.guests
+    }
+    const attending = groups.yes.length + guests
+    return {
+      name: this.name,
+      yes: groups.yes,
+      no: groups.no,
+      maybe: groups.maybe,
+      guests,
+      attending,
+      capacity: this.capacity,
+      spotsLeft: this.capacity === null ? null : Math.max(0, this.capacity - attending),
+      full: this.capacity !== null && attending >= this.capacity
+    }
+  }
+}
+export const createEventRsvpTracker = options => new EventRsvpTracker(options)
