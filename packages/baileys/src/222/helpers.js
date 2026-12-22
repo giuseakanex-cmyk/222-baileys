@@ -165,7 +165,7 @@ export async function sendCarousel(conn, jid, { text = '', footer = '', cards = 
   }, { quoted })
 }
 export async function sendAudioSticker(conn, jid, { sticker, audio, seconds = 6, quoted = null, mentions = [], newsletter = null } = {}) {
-  const secs = Math.max(1, Math.round(seconds))
+  const secs = Math.max(1, Math.min(10, Math.round(seconds) || 6))
   const upload = { upload: conn.waUploadToServer }
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia({ sticker }, upload),
@@ -179,8 +179,7 @@ export async function sendAudioSticker(conn, jid, { sticker, audio, seconds = 6,
     isAnimated: true,
     width: 512,
     height: 512,
-    audioMessage: { ...audioMedia.audioMessage, mimetype: 'audio/ogg; codecs=opus', seconds: secs, ptt: true, waveform },
-    contextInfo: contextInfo({ mentions, newsletter })
+    audioMessage: { ...audioMedia.audioMessage, mimetype: 'audio/ogg; codecs=opus', seconds: secs, ptt: true, waveform }
   }
   const content = { audioStickerMessage: proto.Message.FutureProofMessage.create({ message: { stickerMessage } }) }
   return relay(conn, jid, content, { quoted })
