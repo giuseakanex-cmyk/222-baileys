@@ -1,0 +1,4 @@
+node_modules/
+sessione/
+.env
+*.log
