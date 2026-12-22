@@ -402,9 +402,13 @@ export class CarouselBuilder {
     return sendCarousel(conn, jid, { ...this.build(), ...options })
   }
 }
-export async function sendStickerPack(conn, jid, { id, name, publisher = '', description = '', caption = '', stickers = [], media = null, quoted = null, mentions = [] } = {}) {
+export async function sendStickerPack(conn, jid, { id, name, publisher = '', description = '', caption = '', stickers = [], media = null, cover = null, quoted = null, mentions = [] } = {}) {
   if (!name) throw new Error('sendStickerPack: nome mancante')
   if (!stickers.length) throw new Error('sendStickerPack: nessuno sticker')
+  const nativeStickers = stickers.slice(0, 60).map(sticker => ({ data: sticker?.data || sticker?.buffer || sticker?.sticker || sticker, emojis: (sticker?.emojis || []).slice(0, 3), accessibilityLabel: sticker?.accessibilityLabel || sticker?.label || undefined }))
+  if (!media && nativeStickers.every(sticker => sticker.data && typeof sticker.data === 'object')) {
+    return need(conn, 'sendMessage')(jid, { stickerPack: { name, publisher: publisher || '222 Baileys', cover: cover || nativeStickers[0].data, stickers: nativeStickers, ...(description ? { description } : {}), ...(id ? { packId: String(id) } : {}) }, mentions }, { quoted })
+  }
   let uploaded = {}
   if (media) {
     const prepared = await prepareWAMessageMedia({ document: media, mimetype: 'application/zip' }, { upload: conn.waUploadToServer })

@@ -9,6 +9,7 @@ export * from './frontier.js'
 export * from './next.js'
 export * from './calls.js'
 export * from './protocol.js'
+export * from './fun.js'
 export declare const RateLimiter: any
 export declare const advanced: any
 export declare const backoffDelay: any
@@ -23,6 +24,7 @@ export declare const loadVoip: any
 export declare const frontier: any
 export declare const calls: any
 export declare const protocol: any
+export declare const fun: any
 export declare const next: any
 export declare const plus: any
 export declare const sleep: any

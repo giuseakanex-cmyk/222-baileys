@@ -385,6 +385,10 @@ Il modulo `222-baileys/protocol` espone primitive già presenti nel socket Baile
 
 I rendering WhatsApp reali dipendono da account, rollout, client e permessi: helper e payload sono verificati localmente, ma una funzione va dichiarata provata solo dopo la prova nel gruppo, canale o chiamata reale.
 
+## Fun nativo: nota tonda, pack, voto foto, quiz
+
+Il modulo `222-baileys/fun` raccoglie le superfici native più divertenti in gruppo: `sendRoundVideoNote` (nota video tonda `ptv`), `sendNativeStickerPack` (pacchetto sticker unico salvabile, forma nativa `stickerPack`), `sendNativePhotoPoll` (sondaggio con foto dentro le opzioni), `sendNativeQuiz` (quiz con risposta giusta che WhatsApp rivela dopo il voto), `setOwnMemberLabel` (titolo del bot nel gruppo, solo il proprio) e `sendConfettiReaction`. `funCapabilities(conn)` dice cosa espone davvero il socket collegato. Rendering reale da provare in gruppo: pack, voto foto e quiz dipendono da rollout e client.
+
 ## Next Orbit: pin, articolo, LaTeX e parser
 
 Il modulo `222-baileys/next` aggiunge helper originali sopra primitive Baileys già presenti: `pinMessage`/`unpinMessage` con durate WhatsApp valide, azioni chat `markChatRead`/`markChatUnread`, `clearChat`, `deleteChat`, `deleteMessageForMe`, `unmuteChat`, `unarchiveChat`, `unpinChat` e `starMessages`; card link `sendArticleCard` con soli URL http/https e attribuzione pubblicitaria spenta di default; `sendLatex`; parser multi-tabella `parseMarkdownTables` con pipe escapati e allineamenti più `sendMarkdownTables`; target canale con `extractChannelCode`, `parseChannelTarget` e `channelLink`; parser `getNewsletterInvite`, `getContactInfoResponse` e `getRichResponse`; inoltro sequenziale limitato `forwardMessages` e nota vocale `sendVoiceNote`.

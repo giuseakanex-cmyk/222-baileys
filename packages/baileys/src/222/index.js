@@ -11,6 +11,7 @@ import * as frontier from './frontier.js'
 import * as next from './next.js'
 import * as calls from './calls.js'
 import * as protocol from './protocol.js'
+import * as fun from './fun.js'
 
 export * from './helpers.js'
 export * from './jid.js'
@@ -23,6 +24,7 @@ export * from './frontier.js'
 export * from './next.js'
 export * from './calls.js'
 export * from './protocol.js'
+export * from './fun.js'
 export const baileysVersion = '7.3.0'
 export const version222 = '1.0.0'
 export async function loadVoip() {
@@ -34,7 +36,7 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.rateLimiter = limiter
   conn.lidPnMap = lidPnMap
   conn.sendQueued = (jid, content, opts) => limiter.run(() => conn.sendMessage(jid, content, opts))
-  for (const [name, fn] of Object.entries({ ...helpers, ...extras, ...advanced, ...toolkit, ...plus, ...frontier, ...next, ...protocol })) {
+  for (const [name, fn] of Object.entries({ ...helpers, ...extras, ...advanced, ...toolkit, ...plus, ...frontier, ...next, ...protocol, ...fun })) {
     if (typeof fn === 'function' && name.startsWith('send')) {
       conn[name] = (...args) => limiter.run(() => fn(conn, ...args))
       conn[name].__222Plus = name
@@ -74,6 +76,8 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.listGroupJoinRequests = jid => protocol.listGroupJoinRequests(conn, jid)
   conn.fetchGroupAdminReports = jid => protocol.fetchGroupAdminReports(conn, jid)
   conn.protocolCapabilities = () => protocol.protocolCapabilities(conn)
+  conn.fun222 = Object.fromEntries(Object.entries(fun).map(([name, fn]) => [name, (...args) => fn(conn, ...args)]))
+  conn.funCapabilities = () => fun.funCapabilities(conn)
   conn.channels = plus.channelTools(conn)
   conn.memberLabels = new plus.MemberLabelStore()
   conn.setMemberLabel = (groupJid, userJid, label) => plus.setMemberLabel(conn, groupJid, userJid, label)
@@ -89,4 +93,4 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   return conn
 }
 export default baileys.default ?? baileys
-export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, calls, protocol, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
+export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, calls, protocol, fun, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
