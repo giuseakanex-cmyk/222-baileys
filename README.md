@@ -213,3 +213,13 @@ Creata da **Giuse** per **𝟐𝟐𝟐 𝐁𝚯𝐓**, sulla base di [Baileys](h
 **𝟐𝟐𝟐 𝐁𝐀𝐈𝐋𝐄𝐘𝐒 · veloce, completa, senza trucchi nascosti**
 
 </div>
+
+## Extra inclusi
+
+Status e group status, presenza, privacy completa, archivio/mute/pin/star, modifica/eliminazione/inoltro messaggi, blocco utenti, profilo, etichette, risposte rapide, catalogo business e prodotti, gruppi, community, newsletter complete, rifiuto chiamate, link chiamata e pairing code.
+
+```js
+import { create222Socket, sendStatus, setPrivacy, archiveChat, getCatalog } from '222-baileys'
+await setPrivacy(sock, { lastSeen: 'contacts', readReceipts: 'all' })
+await archiveChat(sock, '393331234567@s.whatsapp.net')
+```

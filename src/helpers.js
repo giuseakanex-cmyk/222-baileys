@@ -168,7 +168,7 @@ export async function sendAudioSticker(conn, jid, { sticker, audio, seconds = 6,
   ])
   const waveform = audioMedia.audioMessage?.waveform?.length
     ? audioMedia.audioMessage.waveform
-    : Buffer.from(Array.from({ length: 64 }, (_, i) => 24 + ((audio[Math.floor(audio.length * i / 64)] || 0) % 72)))
+    : Buffer.from(Array.from({ length: 64 }, (_, i) => 24 + ((Buffer.isBuffer(audio) ? audio[Math.floor(audio.length * i / 64)] || 0 : i * 7) % 72)))
   const stickerMessage = {
     ...stickerMedia.stickerMessage,
     isAnimated: true,
@@ -201,7 +201,7 @@ export async function sendAlbum(conn, jid, { items = [], caption = '', quoted = 
 export async function sendPoll(conn, jid, { name, options = [], selectableCount = 1, quoted = null, mentions = [] } = {}) {
   if (options.length < 2) throw new Error('sendPoll: servono almeno 2 opzioni')
   return conn.sendMessage(jid, {
-    poll: { name, values: options.slice(0, 12).map(o => String(o)), selectableCount }
+    poll: { name, values: options.slice(0, 12).map(o => String(o)), selectableCount }, mentions
   }, { quoted })
 }
 export async function sendEvent(conn, jid, { name, description = '', startTime, endTime = null, location = null, joinLink = null, quoted = null } = {}) {

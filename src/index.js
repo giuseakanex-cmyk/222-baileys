@@ -3,10 +3,12 @@ import * as baileys from 'baileys'
 import { RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect } from './queue.js'
 import * as helpers from './helpers.js'
 import * as jidTools from './jid.js'
+import * as extras from './extras.js'
 
 export * from './helpers.js'
 export * from './jid.js'
 export * from './queue.js'
+export * from './extras.js'
 export const baileysVersion = '7.2.4'
 export async function loadVoip() {
   return import('baileys-voip')
@@ -20,7 +22,7 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.sendQueued = (jid, content, opts) => limiter.run(() => conn.sendMessage(jid, content, opts))
   for (const [name, fn] of Object.entries(helpers)) {
     if (typeof fn === 'function' && name.startsWith('send')) {
-      conn[name] = (jid, opts) => limiter.run(() => fn(conn, jid, opts))
+      conn[name] = (...args) => limiter.run(() => fn(conn, ...args))
     }
   }
   conn.resolveNewsletter = invite => helpers.resolveNewsletter(conn, invite)
@@ -38,4 +40,4 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   return conn
 }
 export default baileys.default ?? baileys
-export { baileys, helpers, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
+export { baileys, helpers, extras, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }

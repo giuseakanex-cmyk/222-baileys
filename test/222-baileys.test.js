@@ -35,3 +35,25 @@ test('parse risposte interattive', () => {
   assert.equal(parseInteractiveReply({ message: { interactiveResponseMessage: { nativeFlowResponseMessage: { paramsJson: '{"id":"c"}' } } } }).id, 'c')
   assert.equal(unwrapMessage({ message: { ephemeralMessage: { message: { conversation: 'ciao' } } } }).conversation, 'ciao')
 })
+import { sendButtons, sendList, sendCarousel, sendPoll } from '../src/helpers.js'
+import { archiveChat, setPrivacy } from '../src/extras.js'
+test('payload interattivi mock socket', async () => {
+  const sent = []
+  const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }), sendMessage: async (jid, content) => sent.push({ jid, content }) }
+  await sendButtons(conn, '2@s.whatsapp.net', { text: 'ciao', buttons: [{ id: 'a', text: 'A' }, { text: 'Sito', url: 'https://example.com' }] })
+  assert.equal(sent[0].message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons.length, 2)
+  await sendList(conn, '2@s.whatsapp.net', { text: 'scegli', rows: [{ id: '1', title: 'Uno' }] })
+  assert.equal(sent[1].message.listMessage.sections[0].rows[0].rowId, '1')
+  await sendCarousel(conn, '2@s.whatsapp.net', { text: 'cards', cards: [{ text: 'c1', buttons: [{ id: 'x', text: 'X' }] }] })
+  assert.equal(sent[2].message.viewOnceMessage.message.interactiveMessage.carouselMessage.cards.length, 1)
+  await sendPoll(conn, '2@s.whatsapp.net', { name: 'Pizza?', options: ['Sì', 'No'], mentions: ['3@s.whatsapp.net'] })
+  assert.deepEqual(sent[3].content.mentions, ['3@s.whatsapp.net'])
+})
+test('extras privacy chat actions', async () => {
+  const calls = []
+  const conn = { updateLastSeenPrivacy: async v => calls.push(['lastSeen', v]), chatModify: async (m, jid) => calls.push([m, jid]) }
+  await setPrivacy(conn, { lastSeen: 'contacts' })
+  await archiveChat(conn, '393331234567')
+  assert.deepEqual(calls[0], ['lastSeen', 'contacts'])
+  assert.equal(calls[1][1], '393331234567@s.whatsapp.net')
+})
