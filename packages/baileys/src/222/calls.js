@@ -206,7 +206,7 @@ export class CallSuite222 {
     throw lastError || new Error('Join call-link in timeout')
   }
 
-  async startVoiceChat(groupJid, { audioFile, onEnded, timeoutMs = 45000, onPhase, requesterJid } = {}) {
+  async startVoiceChat(groupJid, { audioFile, onEnded, timeoutMs = 45000, onPhase, requesterJid, participantJids } = {}) {
     const started = Date.now()
     const totalMs = Math.max(5000, Math.min(45000, timeoutMs || 45000))
     const deadline = started + totalMs
@@ -217,70 +217,125 @@ export class CallSuite222 {
       try { onPhase?.(phase, Date.now() - started) } catch {}
     }
     const remaining = () => deadline - Date.now()
+    const bare = jid => String(jid || '').split('@')[0].split(':')[0]
+    const sanitized = (node, depth = 0) => {
+      if (!node || typeof node !== 'object' || depth > 4) return null
+      const safeAttrs = {}
+      for (const [key, value] of Object.entries(node.attrs || {})) {
+        if (['reason', 'type', 'joinable', 'lightweight', 'video', 'v'].includes(key)) safeAttrs[key] = String(value).slice(0, 32)
+        else safeAttrs[key] = '<redacted>'
+      }
+      const children = Array.isArray(node.content) ? node.content : []
+      return {
+        tag: String(node.tag || '?'),
+        attrs: safeAttrs,
+        children: children.slice(0, 40).map(child => sanitized(child, depth + 1)).filter(Boolean),
+        childCount: children.length,
+        destinationCount: children.filter(child => child?.tag === 'destination').reduce((sum, child) => sum + (Array.isArray(child.content) ? child.content.filter(item => item?.tag === 'to').length : 0), 0)
+      }
+    }
     log('avvio')
     const manager = await withTimeout(this.ready(), Math.min(8000, remaining() - fallbackReserveMs), 'ready voip')
     if (this.active) throw new Error('Chiamata già attiva')
     let nativeError = null
-    const ownUsers = new Set([this.conn.user?.id, this.conn.user?.lid].filter(Boolean).map(jid => String(jid).split('@')[0].split(':')[0]))
-    const target = requesterJid && !ownUsers.has(String(requesterJid).split('@')[0].split(':')[0]) ? String(requesterJid) : null
-    if (target && typeof this.conn.sendNode === 'function') {
-      const originalSendNode = this.conn.sendNode
-      let mutated = false
-      const vcSendNode = async node => {
-        try {
-          const offer = node?.tag === 'call' && Array.isArray(node.content)
-            ? node.content.find(child => child?.tag === 'offer' && (!child.attrs?.['group-jid'] || child.attrs['group-jid'] === groupJid))
-            : null
-          if (offer && !mutated) {
-            offer.content = Array.isArray(offer.content) ? offer.content : []
-            if (!offer.content.some(child => child?.tag === 'silence')) {
-              offer.content.push({ tag: 'silence', attrs: { reason: 'vc_init' } })
-            }
-            mutated = true
-            log('offer nativa con silence vc_init')
-          }
-        } catch (err) {
-          log(`mutazione offer fallita: ${err?.message || err}`)
-        }
-        return originalSendNode.call(this.conn, node)
-      }
+    const ownUsers = new Set([this.conn.user?.id, this.conn.user?.lid].filter(Boolean).map(bare))
+    let participants = []
+    if (Array.isArray(participantJids) && participantJids.length) {
+      participants = participantJids.map(jid => ({ id: jid }))
+    } else if (typeof this.conn.groupMetadata === 'function') {
       try {
-        this.conn.sendNode = vcSendNode
-        log('tentativo nativo vc_init su richiedente')
-        const nativeDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 9000)
-        const call = await withTimeout(manager.placeGroupCall([target], { group: groupJid, video: false }), Math.min(7000, nativeDeadline - Date.now()), 'placeGroupCall vc_init', late => late?.hangup?.().catch(() => {}))
-        if (!mutated) throw new Error('offer vc_init non intercettata')
-        let rosterSeen = false
-        let verified = false
-        while (Date.now() < nativeDeadline) {
-          const status = call?.status || call?.state?.status
-          const snapshot = call?.groupState?.snapshot
-          const participants = snapshot?.participants || []
-          if (snapshot) rosterSeen = true
-          const ringing = participants.some(participant => /ring|incoming/i.test(String(participant.state || '')))
-          if (status === this.voip.CallStatus.Ringing || ringing) throw new Error('silence vc_init ignorato: il richiedente risulta in squillo')
-          if (status === this.voip.CallStatus.Ended) throw new Error('voice chat terminata dal server')
-          const connected = participants.filter(participant => participant.state === 'connected')
-          if (status === this.voip.CallStatus.Active || (snapshot?.joinable && connected.length)) {
-            verified = true
-            break
-          }
-          await sleep(250)
-        }
-        if (call?.status === this.voip.CallStatus.Ended) throw new Error('voice chat terminata dal server')
-        this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'vc_init', onEnded })
-        if (audioFile) this.playAudio(audioFile)
-        log(`chat vocale vc_init creata roster=${rosterSeen} verificata=${verified} stato=${call?.status || 'sconosciuto'}`)
-        return { call, native: true, nativeMode: 'vc_init', nativeVerified: verified, rosterSeen, link: null }
+        const metadata = await withTimeout(this.conn.groupMetadata(groupJid), Math.min(4000, Math.max(500, remaining() - fallbackReserveMs - 8000)), 'groupMetadata vc')
+        participants = Array.isArray(metadata?.participants) ? metadata.participants : []
       } catch (err) {
-        nativeError = err
-        log(`nativo vc_init fallito: ${err?.message || err}`)
-        await this.cleanupManagerCalls(manager, null, Math.min(2000, Math.max(300, remaining() - fallbackReserveMs - 1000)))
-      } finally {
-        if (this.conn.sendNode === vcSendNode) this.conn.sendNode = originalSendNode
+        log(`metadata gruppo non disponibile: ${err?.message || err}`)
+      }
+    }
+    const forms = participant => [participant?.lid, participant?.id, participant?.jid, participant?.phoneNumber, participant?.pn].filter(Boolean).map(String)
+    const isOwn = participant => forms(participant).some(jid => ownUsers.has(bare(jid)))
+    const others = participants.filter(participant => !isOwn(participant))
+    const pick = keys => [...new Set(others.map(participant => keys.map(key => participant?.[key]).find(Boolean)).filter(Boolean).map(String))]
+    const lidTargets = pick(['lid', 'id', 'jid', 'phoneNumber', 'pn'])
+    const pnTargets = pick(['phoneNumber', 'pn', 'jid', 'id', 'lid'])
+    if (requesterJid && !lidTargets.length && !ownUsers.has(bare(requesterJid))) lidTargets.push(String(requesterJid))
+    log(`partecipanti gruppo=${participants.length} destinatari=${lidTargets.length}`)
+    const attempts = []
+    if (lidTargets.length) attempts.push({ name: 'tutti-lid', targets: lidTargets, silenceAt: 'end', attrs: {} })
+    attempts.push({ name: 'group-jid', targets: groupJid, silenceAt: 'before-destination', attrs: { joinable: '1', lightweight: '1' } })
+    if (pnTargets.length && pnTargets.join('|') !== lidTargets.join('|')) attempts.push({ name: 'tutti-pn', targets: pnTargets, silenceAt: 'before-destination', attrs: { joinable: '1' } })
+    if (typeof this.conn.sendNode === 'function') {
+      for (const attempt of attempts) {
+        if (remaining() <= fallbackReserveMs + 4000) break
+        const originalSendNode = this.conn.sendNode
+        let mutated = false
+        const vcSendNode = async node => {
+          try {
+            const offer = node?.tag === 'call' && Array.isArray(node.content)
+              ? node.content.find(child => child?.tag === 'offer' && (!child.attrs?.['group-jid'] || child.attrs['group-jid'] === groupJid))
+              : null
+            if (offer && !mutated) {
+              offer.attrs = { ...(offer.attrs || {}), ...attempt.attrs }
+              if (!offer.attrs['group-jid']) offer.attrs['group-jid'] = groupJid
+              offer.content = Array.isArray(offer.content) ? offer.content : []
+              offer.content = offer.content.filter(child => child?.tag !== 'silence')
+              const silence = { tag: 'silence', attrs: { reason: 'vc_init' } }
+              const destinationIndex = offer.content.findIndex(child => child?.tag === 'destination')
+              if (attempt.silenceAt === 'before-destination' && destinationIndex >= 0) offer.content.splice(destinationIndex, 0, silence)
+              else offer.content.push(silence)
+              mutated = true
+              log(`offer vc_init ${attempt.name} stanza=${JSON.stringify(sanitized(node))}`)
+            }
+          } catch (err) {
+            log(`mutazione offer fallita: ${err?.message || err}`)
+          }
+          return originalSendNode.call(this.conn, node)
+        }
+        let call = null
+        try {
+          this.conn.sendNode = vcSendNode
+          log(`tentativo nativo vc_init ${attempt.name} destinatari=${Array.isArray(attempt.targets) ? attempt.targets.length : 'group-jid'}`)
+          const nativeDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 9000)
+          const options = Array.isArray(attempt.targets) ? { group: groupJid, video: false } : { video: false }
+          call = await withTimeout(manager.placeGroupCall(attempt.targets, options), Math.min(7000, Math.max(500, nativeDeadline - Date.now())), 'placeGroupCall vc_init', late => late?.hangup?.().catch(() => {}))
+          if (!mutated) throw new Error('offer vc_init non intercettata')
+          let rosterSeen = false
+          let verified = false
+          while (Date.now() < nativeDeadline) {
+            const status = call?.status || call?.state?.status
+            const snapshot = call?.groupState?.snapshot
+            const roster = snapshot?.participants || []
+            if (snapshot) rosterSeen = true
+            const ringing = roster.some(participant => /ring|incoming/i.test(String(participant.state || '')))
+            if (status === this.voip.CallStatus.Ringing || ringing) {
+              await call.hangup?.().catch(() => {})
+              const err = new Error('silence vc_init ignorato: partecipanti in squillo')
+              err.noNativeRetry = true
+              throw err
+            }
+            if (status === this.voip.CallStatus.Ended) throw new Error(`voice chat terminata dal server${call?.endReason ? `: ${call.endReason}` : ''}`)
+            const connected = roster.filter(participant => participant.state === 'connected')
+            if (status === this.voip.CallStatus.Active || (snapshot?.joinable && connected.length)) {
+              verified = true
+              break
+            }
+            await sleep(250)
+          }
+          if (call?.status === this.voip.CallStatus.Ended) throw new Error('voice chat terminata dal server')
+          this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'vc_init', nativeAttempt: attempt.name, onEnded })
+          if (audioFile) this.playAudio(audioFile)
+          log(`chat vocale vc_init creata tentativo=${attempt.name} roster=${rosterSeen} verificata=${verified} stato=${call?.status || 'sconosciuto'}`)
+          return { call, native: true, nativeMode: 'vc_init', nativeAttempt: attempt.name, nativeVerified: verified, rosterSeen, link: null }
+        } catch (err) {
+          nativeError = err
+          log(`nativo vc_init ${attempt.name} fallito: ${err?.message || err}`)
+          await call?.hangup?.().catch(() => {})
+          await this.cleanupManagerCalls(manager, null, Math.min(1500, Math.max(300, remaining() - fallbackReserveMs - 1000)))
+          if (err?.noNativeRetry) break
+        } finally {
+          if (this.conn.sendNode === vcSendNode) this.conn.sendNode = originalSendNode
+        }
       }
     } else {
-      nativeError = new Error(target ? 'sendNode non disponibile per offer vc_init' : 'richiedente mancante per tentativo vc_init sicuro')
+      nativeError = new Error('sendNode non disponibile per offer vc_init')
       log(`nativo saltato: ${nativeError.message}`)
     }
     let joinError = null
