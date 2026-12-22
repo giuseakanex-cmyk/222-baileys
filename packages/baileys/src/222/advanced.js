@@ -447,13 +447,12 @@ const amount1000 = amount => {
   return value
 }
 export async function sendPayment(conn, jid, { amount, currency = 'EUR', note = '', requestFrom = null, expirySeconds = 86400, requestMessageKey = null, quoted = null, mentions = [] } = {}) {
-  const noteMessage = note ? { extendedTextMessage: { text: note } } : undefined
+  const noteMessage = note || mentions.length ? { extendedTextMessage: { text: note || '💸', contextInfo: contextInfo({ mentions }) } } : undefined
   if (requestMessageKey) {
     return relay(conn, jid, { sendPaymentMessage: proto.Message.SendPaymentMessage.create({ noteMessage, requestMessageKey }) }, { quoted })
   }
   const requestPaymentMessage = proto.Message.RequestPaymentMessage.create({
     noteMessage,
-    contextInfo: contextInfo({ mentions }),
     currencyCodeIso4217: String(currency).toUpperCase(),
     amount1000: amount1000(amount),
     requestFrom: requestFrom ? normalizeJid(requestFrom) : normalizeJid(jid),
