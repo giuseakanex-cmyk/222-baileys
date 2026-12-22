@@ -391,6 +391,8 @@ Il modulo `222-baileys/fun` raccoglie le superfici native più divertenti in gru
 
 `sendGroupStatuses(conn, gruppo, testo, { repeat: true })` ripete lo stesso stato gruppo con pausa anti-ban di 2,5-3,2 secondi finché WhatsApp rifiuta un invio; il risultato riporta conteggio pubblicato, errore e `stoppedBy`. Per non lasciare un ciclo potenzialmente infinito c'è uno stop di sicurezza alto e documentato di **100 stati** (`GROUP_STATUS_SAFETY_LIMIT`), che non è presentato come limite ufficiale WhatsApp.
 
+`sendAfterReadMessage(conn, chat, testo, { afterRead: '5m' })` resta disponibile solo come helper di libreria, con timer `5m`, `1h` e `12h` dalla prima ricevuta di lettura e scadenza nativa di 24 ore se nessuno legge. Limite importante: non è il timer nativo after-read di WhatsApp e alla scadenza usa una cancellazione per tutti, quindi WhatsApp può lasciare visibile il placeholder di messaggio eliminato. In gruppo il timer parte dalla prima lettura di chiunque e, se il processo si riavvia prima della scadenza, il timer in memoria si perde; resta solo la scadenza di 24 ore.
+
 ### Alias compatibili (una sola implementazione)
 
 | Alias | Implementazione canonica |
