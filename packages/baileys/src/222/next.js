@@ -1,7 +1,9 @@
 import { generateWAMessageFromContent } from '222-baileys/internal/Utils/messages.js'
+import { sendList } from './helpers.js'
 import { normalizeJid } from './jid.js'
 
 const clean = (value, fallback = '') => String(value ?? fallback).trim()
+const clip = (value, max = 24) => { const text = clean(value).replace(/\s+/g, ' '); const chars = [...text]; return chars.length > max ? `${chars.slice(0, max - 1).join('').trim()}…` : text }
 const params = value => Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined && item !== null && item !== ''))
 const need = (conn, name) => {
   if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
@@ -42,7 +44,7 @@ export async function sendLimitedOfferCard(conn, jid, { text = 'Offerta', footer
     mentions
   }, { quoted })
 }
-export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer = '', title = '', buttonText = 'Apri menu', sections = [], rows = [], quoted = null, mentions = [] } = {}) {
+export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer = '', title = '', buttonText = 'Apri menu', sections = [], rows = [], quoted = null, mentions = [], fallback = 'auto' } = {}) {
   const source = sections.length ? sections : [{ title: clean(title), rows }]
   const safe = source.map(section => ({
     title: clean(section.title) || undefined,
@@ -50,6 +52,20 @@ export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer =
     rows: (section.rows || []).slice(0, 10).map(row => params({ id: clean(row.id || row.rowId || row.title), title: clean(row.title), description: clean(row.description), header: clean(row.header) })).filter(row => row.id && row.title)
   })).filter(section => section.rows.length)
   if (!safe.length) throw new Error('sendBottomSheetMenu: nessuna riga')
+  const flatRows = safe.flatMap(section => section.rows)
+  if (fallback !== 'native' && flatRows.length <= 3) {
+    const details = flatRows.filter(row => row.description).map(row => `• ${row.title}: ${row.description}`)
+    return need(conn, 'sendMessage')(jid, {
+      interactive: {
+        body: [clean(text), ...details].filter(Boolean).join('\n'),
+        footer: clean(footer) || undefined,
+        header: title ? { title: clean(title) } : undefined,
+        nativeFlow: { buttons: flatRows.map(row => button({ id: row.id, text: clip(row.title) })), messageVersion: 1 }
+      },
+      mentions
+    }, { quoted })
+  }
+  if (fallback !== 'native') return sendList(conn, jid, { text, footer, title, buttonText, sections: safe, quoted, mentions })
   return need(conn, 'sendMessage')(jid, {
     interactive: {
       body: clean(text),
@@ -65,10 +81,46 @@ export async function sendRichMenu(conn, jid, { text = 'Menu', footer = '', titl
   const nativeFlow = params({ buttons: (buttons.length ? buttons : [{ id: 'menu', text: 'Ok' }]).slice(0, 10).map(button), limitedTimeOffer: offer ? params({ text: clean(offer.text || offer.title || title || text), url: clean(offer.url), copyCode: clean(offer.copyCode || offer.code), expirationTime: offer.expirationTime ? new Date(offer.expirationTime).getTime() : undefined }) : undefined, messageVersion: 1 })
   return need(conn, 'sendMessage')(jid, { interactive: { body: clean(text), footer: clean(footer) || undefined, header: title ? { title: clean(title) } : undefined, nativeFlow }, mentions }, { quoted })
 }
-export async function sendNativeScheduled(conn, jid, content, { at, quoted = null } = {}) {
+export async function sendNativeScheduled(conn, jid, content, { at, quoted = null, confirmationText = '', localFallback = false, graceMs = 2500 } = {}) {
   const when = at instanceof Date ? at : new Date(at)
   if (!Number.isFinite(when.getTime()) || when.getTime() <= Date.now()) throw new Error('sendNativeScheduled: data futura richiesta')
-  return need(conn, 'sendMessage')(jid, content, { quoted, scheduledTimestamp: when })
+  const send = need(conn, 'sendMessage')
+  const confirmation = confirmationText ? await send(jid, { text: clean(confirmationText) }, { quoted }) : null
+  let native = null
+  let nativeError = null
+  try {
+    native = await send(jid, content, { quoted, scheduledTimestamp: when })
+  } catch (error) {
+    nativeError = error
+    if (!localFallback) throw error
+  }
+  if (!localFallback) return native || confirmation
+  let delivered = false
+  let timer = null
+  let listener = null
+  const cleanup = () => {
+    if (timer) clearTimeout(timer)
+    if (listener) conn.ev?.off?.('messages.upsert', listener)
+    timer = null
+    listener = null
+  }
+  const nativeId = native?.key?.id
+  if (!nativeError && nativeId && typeof conn.ev?.on === 'function') {
+    listener = ({ messages = [] } = {}) => {
+      if (Date.now() < when.getTime() - 2000) return
+      if (!messages.some(message => message?.key?.id === nativeId && message?.key?.remoteJid === jid)) return
+      delivered = true
+      cleanup()
+    }
+    conn.ev.on('messages.upsert', listener)
+  }
+  const delay = Math.max(0, when.getTime() - Date.now() + Math.max(0, Number(graceMs) || 0))
+  timer = setTimeout(() => {
+    cleanup()
+    if (!delivered) send(jid, content, { quoted }).catch(() => {})
+  }, delay)
+  timer.unref?.()
+  return native || confirmation
 }
 export const unscheduleNative = (conn, jid, key) => need(conn, 'unscheduleMessage')(jid, key)
 export async function sendPremiumSticker(conn, jid, sticker, { quoted = null, mentions = [], accessibilityLabel = '' } = {}) {
