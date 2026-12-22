@@ -13,8 +13,9 @@ export declare class CallSuite222 {
   autoAnswer(minutes?: number, media?: any): Promise<number>
   cancelAutoAnswer(): void
   stop(): Promise<boolean>
-  playAudio(file: string): any
+  playAudio(file: string, options?: { loop?: boolean }): any
   playVideo(file: string, options?: any): any
+  playMedia(media: any, options?: { video?: boolean; loop?: boolean; audioLoop?: boolean; videoLoop?: boolean }): any
   waitActive(call: any, timeoutMs?: number): Promise<any>
 }
 export declare function getCallSuite(conn: any, options?: any): CallSuite222
