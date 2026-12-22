@@ -1,4 +1,18 @@
 const suites = new WeakMap()
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+function linkParts(input, fallbackMedia = 'audio') {
+  const raw = String(input?.url || input?.token || input || '').trim()
+  const match = raw.match(/^https:\/\/(?:call(?:\.[a-z0-9.-]+)?\.whatsapp\.com|web\.whatsapp\.com\/call)\/(voice|audio|video)\/([^/?#]+)/i)
+  const token = match ? decodeURIComponent(match[2]) : raw.replace(/^.*\//, '')
+  const media = match ? (match[1].toLowerCase() === 'video' ? 'video' : 'audio') : (input?.media || fallbackMedia)
+  if (!token) throw new Error('Token call-link mancante')
+  return { token, media, url: `https://call.whatsapp.com/${media === 'video' ? 'video' : 'voice'}/${encodeURIComponent(token)}` }
+}
+
+function admissionError(err) {
+  return /ended before admission|media offer|admission/i.test(String(err?.message || err || ''))
+}
 
 export function getCallSuite(conn, options = {}) {
   if (!conn || typeof conn !== 'object') throw new Error('Socket WhatsApp mancante')
@@ -121,39 +135,118 @@ export class CallSuite222 {
     return call
   }
 
+  async cleanupManagerCalls(manager, except = null) {
+    const calls = manager?.active ? [...manager.active.values()] : []
+    await Promise.allSettled(calls.filter(call => call !== except).map(call => call.hangup?.()))
+    if (calls.length) await sleep(1200)
+  }
+
+  async waitAdmission(call, timeoutMs = 25000) {
+    const ended = () => call?.status === this.voip.CallStatus.Ended || call?.state?.status === this.voip.CallStatus.Ended
+    if (ended()) throw new Error('call-link ended before admission')
+    let triedAdmit = false
+    const admitSelf = async () => {
+      if (triedAdmit) return
+      triedAdmit = true
+      await call.setApprovalRequired?.(false).catch(() => {})
+      for (const jid of [this.conn.user?.id, this.conn.user?.lid].filter(Boolean)) {
+        await call.admit?.(jid).catch(() => {})
+      }
+    }
+    const deadline = Date.now() + timeoutMs
+    while (Date.now() < deadline) {
+      const status = call?.status || call?.state?.status
+      if (status === this.voip.CallStatus.Active) return call
+      if (status === this.voip.CallStatus.Ended) throw new Error('call-link ended before admission')
+      if (status === this.voip.CallStatus.Waiting) await admitSelf()
+      await sleep(250)
+    }
+    if (ended()) throw new Error('call-link ended before admission')
+    return call
+  }
+
+  async joinLinkRobust(manager, link, { video = false, fps = 30 } = {}) {
+    const parts = linkParts(link, video ? 'video' : 'audio')
+    await manager.previewCallLink?.(parts.url, parts.media).catch(() => null)
+    const forms = [parts.token, parts.url]
+    let lastError = null
+    for (let i = 0; i < forms.length; i++) {
+      try {
+        const call = await manager.joinCallLink(forms[i], { media: parts.media, video, fps })
+        return await this.waitAdmission(call)
+      } catch (err) {
+        lastError = err
+        await this.cleanupManagerCalls(manager)
+        if (!admissionError(err) || i === forms.length - 1) throw err
+        await sleep(1500)
+        await manager.previewCallLink?.(parts.url, parts.media).catch(() => null)
+      }
+    }
+    throw lastError
+  }
+
   async startVoiceChat(groupJid, { audioFile, onEnded } = {}) {
     const manager = await this.ready()
     if (this.active) throw new Error('Chiamata già attiva')
+    let nativeError = null
     try {
-      const call = await manager.placeGroupCall([], { group: groupJid, video: false })
+      let timedOut = false
+      const placing = manager.placeGroupCall([], { group: groupJid, video: false })
+      placing.then(call => { if (timedOut) call.hangup?.().catch(() => {}) }).catch(() => {})
+      const call = await Promise.race([
+        placing,
+        sleep(15000).then(() => { timedOut = true; throw new Error('Avvio chat vocale nativa in timeout') })
+      ])
+      await this.waitAdmission(call, 20000)
       this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, onEnded })
       if (audioFile) this.playAudio(audioFile)
       return { call, native: true, link: null }
-    } catch (nativeError) {
-      const link = await manager.createCallLink('audio')
-      const call = await manager.joinCallLink(link.url || link.token, { video: false })
-      this.track(call, { mode: 'vc', target: groupJid, video: false, native: false, link, onEnded })
-      if (audioFile) this.playAudio(audioFile)
-      return { call, native: false, link, nativeError }
+    } catch (err) {
+      nativeError = err
+      await this.cleanupManagerCalls(manager)
     }
+    let joinError = null
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let link = null
+      try {
+        link = await this.createLink('audio')
+        const call = await this.joinLinkRobust(manager, link, { video: false })
+        this.track(call, { mode: 'vc', target: groupJid, video: false, native: false, link, onEnded })
+        if (audioFile) this.playAudio(audioFile)
+        return { call, native: false, link, nativeError }
+      } catch (err) {
+        joinError = err
+        await this.cleanupManagerCalls(manager)
+        if (attempt < 2) await sleep(2000 * (attempt + 1))
+      }
+    }
+    const link = await this.createLink('audio').catch(() => null)
+    if (link) return { call: null, native: false, link, linkOnly: true, nativeError, joinError }
+    throw joinError || nativeError || new Error('Chat vocale non avviata')
   }
 
   async createLink(media = 'audio') {
     const manager = await this.ready()
-    if (typeof manager.createCallLink === 'function') return manager.createCallLink(media)
+    if (typeof manager.createCallLink === 'function') return linkParts(await manager.createCallLink(media), media)
     if (typeof this.conn.createCallLink === 'function') {
       const token = await this.conn.createCallLink(media)
-      const segment = media === 'video' ? 'video' : 'voice'
-      return { token, media, url: `https://call.whatsapp.com/${segment}/${token}` }
+      return linkParts({ token, media }, media)
     }
     throw new Error('createCallLink non disponibile')
+  }
+
+  async previewLink(link, media) {
+    const manager = await this.ready()
+    const parts = linkParts(link, media || 'audio')
+    if (typeof manager.previewCallLink !== 'function') return null
+    return manager.previewCallLink(parts.url, parts.media)
   }
 
   async joinLink(link, { video = false, fps = 30, audioFile, videoFile, videoOptions, onEnded } = {}) {
     const manager = await this.ready()
     if (this.active) throw new Error('Chiamata già attiva')
-    const call = await manager.joinCallLink(link, { video, fps })
-    this.track(call, { mode: 'link', target: link, video, onEnded })
+    const call = await this.joinLinkRobust(manager, link, { video, fps })
+    this.track(call, { mode: 'link', target: linkParts(link, video ? 'video' : 'audio').url, video, onEnded })
     if (audioFile) this.playAudio(audioFile)
     if (video && videoFile) this.playVideo(videoFile, videoOptions)
     return call
