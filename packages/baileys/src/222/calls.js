@@ -397,6 +397,7 @@ export class CallSuite222 {
           call = await withTimeout(manager.placeGroupCall(attempt.targets, options), Math.min(2500, Math.max(500, nativeDeadline - Date.now() - 1200)), 'placeGroupCall vc_init', late => late?.hangup?.().catch(() => {}))
           if (!mutated) throw new Error('offer vc_init non intercettata')
           let rosterSeen = false
+          let bannerSeen = false
           let verified = false
           let lastFlags = 'nessun-roster'
           let normalSince = 0
@@ -405,6 +406,7 @@ export class CallSuite222 {
             const snapshot = call?.groupState?.snapshot
             const roster = snapshot?.participants || []
             if (snapshot) rosterSeen = true
+            if (snapshot && (snapshot.joinable === true || snapshot.isJoinableCall === true || roster.some(participant => participant.state === 'connected'))) bannerSeen = true
             const flags = {
               joinable: snapshot?.joinable ?? snapshot?.isJoinableCall ?? null,
               lightweight: snapshot?.lightweight ?? snapshot?.isLightweight ?? null,
@@ -434,12 +436,14 @@ export class CallSuite222 {
             await sleep(200)
           }
           if (call?.status === this.voip.CallStatus.Ended) throw new Error('voice chat terminata dal server')
-          if (!verified) {
+          const lightweightBanner = attempt.name.startsWith('lightweight-solo') && bannerSeen && call?.status !== this.voip.CallStatus.Ended
+          if (!verified && lightweightBanner) log(`chat vocale lightweight accettata senza flag roster flags=${lastFlags} stato=${call?.status || 'sconosciuto'}`)
+          if (!verified && !lightweightBanner) {
             await call?.hangup?.().catch(() => {})
             throw new Error(`banner normale o vc non verificata, chiusa flags=${lastFlags} stato=${call?.status || 'sconosciuto'}`)
           }
           this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'vc_init', nativeAttempt: attempt.name, onEnded })
-          if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: closeOnMediaEnd ?? !loop })
+          if (audioFile) { log('musica chat vocale avvio'); this.playAudio(audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: closeOnMediaEnd ?? !loop }) }
           log(`chat vocale vc_init creata tentativo=${attempt.name} roster=${rosterSeen} verificata=${verified} stato=${call?.status || 'sconosciuto'}`)
           return { call, native: true, nativeMode: 'vc_init', nativeAttempt: attempt.name, nativeVerified: verified, rosterSeen, link: null }
         } catch (err) {
