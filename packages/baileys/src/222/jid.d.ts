@@ -1,0 +1,14 @@
+export declare const LidPnMap: any
+export declare const devicePart: any
+export declare const isBroadcast: any
+export declare const isGroup: any
+export declare const isLid: any
+export declare const isNewsletter: any
+export declare const isPn: any
+export declare const mentionText: any
+export declare const mentionsFromText: any
+export declare const normalizeJid: any
+export declare const toGroupJid: any
+export declare const toNewsletterJid: any
+export declare const toPnJid: any
+export declare const userPart: any

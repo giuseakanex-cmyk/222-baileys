@@ -1,0 +1,67 @@
+import makeWASocket from '222-baileys/internal/Socket/index.js'
+const baileys = { default: makeWASocket, makeWASocket }
+import { RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect } from './queue.js'
+import * as helpers from './helpers.js'
+import * as jidTools from './jid.js'
+import * as extras from './extras.js'
+import * as advanced from './advanced.js'
+import * as toolkit from './toolkit.js'
+import * as plus from './plus.js'
+
+export * from './helpers.js'
+export * from './jid.js'
+export * from './queue.js'
+export * from './extras.js'
+export * from './advanced.js'
+export * from './toolkit.js'
+export * from './plus.js'
+export const baileysVersion = '7.3.0'
+export const version222 = '1.0.0'
+export async function loadVoip() {
+  return import('baileys-voip')
+}
+export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new jidTools.LidPnMap() } = {}) {
+  const conn = makeWASocket(options)
+  const limiter = new RateLimiter(rateLimit)
+  conn.rateLimiter = limiter
+  conn.lidPnMap = lidPnMap
+  conn.sendQueued = (jid, content, opts) => limiter.run(() => conn.sendMessage(jid, content, opts))
+  for (const [name, fn] of Object.entries({ ...helpers, ...advanced, ...toolkit, ...plus })) {
+    if (typeof fn === 'function' && name.startsWith('send')) {
+      conn[name] = (...args) => limiter.run(() => fn(conn, ...args))
+      conn[name].__222Plus = name
+    }
+  }
+  conn.pairWithCode = (number, code) => advanced.pairWithCode(conn, number, code)
+  conn.createPollTracker = options => advanced.createPollTracker(options)
+  conn.createEventRsvpTracker = options => advanced.createEventRsvpTracker(options)
+  conn.resolveNewsletter = invite => helpers.resolveNewsletter(conn, invite)
+  conn.followNewsletter = jid => helpers.followNewsletter(conn, jid)
+  conn.unfollowNewsletter = jid => helpers.unfollowNewsletter(conn, jid)
+  conn.muteNewsletter = (jid, mute) => helpers.muteNewsletter(conn, jid, mute)
+  conn.newsletterInfo = jid => helpers.newsletterInfo(conn, jid)
+  conn.reactNewsletter = (jid, id, emoji) => helpers.reactNewsletter(conn, jid, id, emoji)
+  conn.store = new toolkit.MemoryStore()
+  conn.store.bind(conn.ev)
+  conn.scheduler = new toolkit.Scheduler()
+  conn.autoReply = new toolkit.AutoReply(conn)
+  conn.antiDelete = new toolkit.AntiDelete(conn)
+  conn.healthCheck = options => toolkit.healthCheck(conn, options)
+  conn.scheduleMessage = (jid, content, when, options) => toolkit.scheduleMessage(conn, conn.scheduler, jid, content, when, options)
+  conn.scheduleCall = (when, options) => toolkit.scheduleCall(conn, conn.scheduler, when, options)
+  conn.channels = plus.channelTools(conn)
+  conn.memberLabels = new plus.MemberLabelStore()
+  conn.setMemberLabel = (groupJid, userJid, label) => plus.setMemberLabel(conn, groupJid, userJid, label)
+  conn.removeMemberLabel = (groupJid, userJid) => plus.removeMemberLabel(conn, groupJid, userJid)
+  conn.getMemberLabel = (groupJid, userJid) => plus.getMemberLabel(conn, groupJid, userJid)
+  conn.listMemberLabels = groupJid => plus.listMemberLabels(conn, groupJid)
+  conn.ev?.on?.('group-participants.update', update => {
+    lidPnMap.learnFromParticipants(update?.participants || [])
+  })
+  conn.ev?.on?.('groups.update', updates => {
+    for (const u of updates || []) lidPnMap.learnFromParticipants(u?.participants || [])
+  })
+  return conn
+}
+export default baileys.default ?? baileys
+export { baileys, helpers, extras, advanced, toolkit, plus, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }

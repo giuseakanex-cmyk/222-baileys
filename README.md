@@ -4,12 +4,12 @@
 
 ### ─── 🔹 La Baileys completa, veloce e sicura 🔹 ───
 
-**Wrapper su Baileys ufficiale 7.2.4 + baileys-voip** con bottoni veri, liste, carousel, sticker audio, newsletter, LID/PN, anteprime link e protezioni anti-ban integrate.
+**Fork completo del sorgente Baileys ufficiale 7.3.0, con moduli 222 integrati nel package principale e baileys-voip nel monorepo** con bottoni veri, liste, carousel, sticker audio, newsletter, LID/PN, anteprime link e protezioni anti-ban integrate.
 
 ![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)
-![Baileys](https://img.shields.io/badge/Baileys-7.2.4-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
+![Baileys](https://img.shields.io/badge/Baileys-7.3.0-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
 ![VoIP](https://img.shields.io/badge/VoIP-videochiamate-128C7E?style=for-the-badge)
-![License](https://img.shields.io/badge/Licenza-GPL--3.0-blue?style=for-the-badge)
+![License](https://img.shields.io/badge/Licenza-MIT-blue?style=for-the-badge)
 
 </div>
 
@@ -17,7 +17,7 @@
 
 | Funzione | Stato |
 |---|---|
-| Baileys ufficiale WhiskeySockets 7.2.4 | ✅ re-export completo |
+| Sorgente completo WhiskeySockets Baileys 7.3.0 | ✅ fork nel repository, moduli 222 in `packages/baileys/src/222/` |
 | Videochiamate e chiamate VoIP | ✅ `baileys-voip` incluso |
 | Bottoni veri quick reply, URL, chiamata, copia | ✅ `sendButtons` |
 | Liste single select con o senza immagine | ✅ `sendList` |
@@ -47,7 +47,9 @@ Nessun autofollow nascosto, nessuna telemetria, nessun segreto nel codice: ogni 
 ## Installazione
 
 ```bash
-npm install 222-baileys
+corepack enable
+pnpm install
+pnpm build
 ```
 
 Requisiti: Node.js 20 o superiore. Per le videochiamate servono anche `ffmpeg` e le dipendenze native di `baileys-voip`.
@@ -213,7 +215,7 @@ Il modulo VoIP viene caricato solo quando serve, così chi non usa le chiamate n
 ## Test
 
 ```bash
-npm test
+pnpm test:222
 ```
 
 ## Crediti
@@ -228,7 +230,7 @@ Creata da **Giuse** per **𝟐𝟐𝟐 𝐁𝚯𝐓**, sulla base di [Baileys](h
 
 ## Confronto funzioni
 
-| Area | Baileys ufficiale 7.2.4 | Fork comuni | 222 Baileys |
+| Area | Baileys ufficiale 7.3.0 | Fork comuni | 222 Baileys |
 |---|---|---|---|
 | Protocollo, sessioni, LID/PN, newsletter | Completo | Variabile | Ufficiale completo più mappa LID/PN |
 | Bottoni, liste, carousel, native flow | Presenti | Spesso helper extra | Helper e builder originali |
@@ -371,3 +373,12 @@ await sessions.broadcast(chat, 'Annuncio da tutte le sessioni')
 ```
 
 Directory, consigliati, simili e mittenti reazioni usano i metodi directory del socket quando disponibili, oppure una query MEX esplicita passata con `queryId` e `dataPath`: nessun ID inventato e nessun autofollow nascosto. Insights e follower ricadono su metadata, iscritti e conteggio admin Baileys ufficiale. HTML viene sanitizzato e convertito in messaggio interattivo, AIRich o documento `.html`, perché WhatsApp non esegue pagine HTML native in chat. Le etichette membri vengono sincronizzate se il socket espone il metodo dedicato; altrimenti restano nello store locale `conn.memberLabels` con `synced: false`.
+
+
+## Struttura fork
+
+Questo repository contiene il sorgente completo del monorepo Baileys: package principale `222-baileys` in `packages/baileys`, core Rust/WASM in `packages/core`, protobuf in `packages/proto`, Signal in `packages/libsignal` e chiamate in `packages/voip`. Le estensioni 222 vivono in `packages/baileys/src/222/` e sono riesportate da `packages/baileys/src/index.ts`, quindi sono disponibili direttamente da `222-baileys` e dai subpath `222-baileys/helpers`, `222-baileys/advanced`, `222-baileys/toolkit` e `222-baileys/plus`.
+
+## Crediti e licenza
+
+222 Baileys è un fork di [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys). Il sorgente upstream, i suoi autori e contributori restano accreditati; il README originale è conservato in `UPSTREAM-README.md`. Licenza MIT, come upstream: vedi `LICENSE` e `packages/baileys/LICENSE`. Nessun autofollow nascosto e nessun segreto o sessione nel repository.

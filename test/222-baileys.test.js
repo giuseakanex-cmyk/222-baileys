@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LidPnMap, isLid, mentionsFromText, normalizeJid } from '../src/jid.js'
-import { RateLimiter, backoffDelay, disconnectAction } from '../src/queue.js'
-import { adReplyContext, clip, linkPreviewContext, newsletterContext, parseInteractiveReply, unwrapMessage } from '../src/helpers.js'
+import { LidPnMap, isLid, mentionsFromText, normalizeJid } from '../packages/baileys/src/222/jid.js'
+import { RateLimiter, backoffDelay, disconnectAction } from '../packages/baileys/src/222/queue.js'
+import { adReplyContext, clip, linkPreviewContext, newsletterContext, parseInteractiveReply, unwrapMessage } from '../packages/baileys/src/222/helpers.js'
 
 test('jid e mappa LID/PN', () => {
   assert.equal(normalizeJid('393331234567:4@s.whatsapp.net'), '393331234567@s.whatsapp.net')
@@ -35,8 +35,8 @@ test('parse risposte interattive', () => {
   assert.equal(parseInteractiveReply({ message: { interactiveResponseMessage: { nativeFlowResponseMessage: { paramsJson: '{"id":"c"}' } } } }).id, 'c')
   assert.equal(unwrapMessage({ message: { ephemeralMessage: { message: { conversation: 'ciao' } } } }).conversation, 'ciao')
 })
-import { sendButtons, sendList, sendCarousel, sendPoll } from '../src/helpers.js'
-import { archiveChat, setPrivacy } from '../src/extras.js'
+import { sendButtons, sendList, sendCarousel, sendPoll } from '../packages/baileys/src/222/helpers.js'
+import { archiveChat, setPrivacy } from '../packages/baileys/src/222/extras.js'
 test('payload interattivi mock socket', async () => {
   const sent = []
   const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }), sendMessage: async (jid, content) => sent.push({ jid, content }) }
@@ -57,7 +57,7 @@ test('extras privacy chat actions', async () => {
   assert.deepEqual(calls[0], ['lastSeen', 'contacts'])
   assert.equal(calls[1][1], '393331234567@s.whatsapp.net')
 })
-import { AIRichBuilder, ButtonBuilder, CarouselBuilder, createEventRsvpTracker, createPollTracker, formatCodeBlock, formatTable, generatePairingCode, pairWithCode, resolveUsername, sendCodeBlock, sendEphemeral, sendGroupStatus, sendOrder, sendPayment, sendProduct, sendQuiz, sendRichMessage, sendSpoiler, sendStatusMention, sendStickerPack, sendTable, sendViewOnce, useEncryptedAuthState, validatePairingCode } from '../src/advanced.js'
+import { AIRichBuilder, ButtonBuilder, CarouselBuilder, createEventRsvpTracker, createPollTracker, formatCodeBlock, formatTable, generatePairingCode, pairWithCode, resolveUsername, sendCodeBlock, sendEphemeral, sendGroupStatus, sendOrder, sendPayment, sendProduct, sendQuiz, sendRichMessage, sendSpoiler, sendStatusMention, sendStickerPack, sendTable, sendViewOnce, useEncryptedAuthState, validatePairingCode } from '../packages/baileys/src/222/advanced.js'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -137,7 +137,7 @@ test('advanced pairing username trackers auth', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
-import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, checkUsername, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../src/toolkit.js'
+import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, checkUsername, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
 test('toolkit cache mutex queue store', async () => {
   const cache = new TTLCache({ ttlMs: 1000, max: 2 })
   cache.set('a', 1)
@@ -227,7 +227,7 @@ test('toolkit flow catalog invoice split auth database', async () => {
   const second = await useDatabaseAuthState(adapter, { session: 'test' })
   assert.equal(Buffer.from((await second.state.keys.get('session', ['abc'])).abc).toString(), 'chiave')
 })
-import { A2UIBuilder, HtmlApp, MemberLabelStore, MultiSessionManager, ai, channelFollowers, channelInsights, channelReactionSenders, lottie, mentionAll, parseHtml, raw, recommendedChannels, scheduleChannelPost, searchChannels, secureMeta, sendA2UI, sendChannelStatus, sendHtml, sendLocationButton, sendPhotoPoll, sendPrivateRelay, setMemberLabel, similarChannels, voteChannelPoll, pinChannelMessage } from '../src/plus.js'
+import { A2UIBuilder, HtmlApp, MemberLabelStore, MultiSessionManager, ai, channelFollowers, channelInsights, channelReactionSenders, lottie, mentionAll, parseHtml, raw, recommendedChannels, scheduleChannelPost, searchChannels, secureMeta, sendA2UI, sendChannelStatus, sendHtml, sendLocationButton, sendPhotoPoll, sendPrivateRelay, setMemberLabel, similarChannels, voteChannelPoll, pinChannelMessage } from '../packages/baileys/src/222/plus.js'
 test('plus channel directory insights followers reactions', async () => {
   const calls = []
   const conn = {
