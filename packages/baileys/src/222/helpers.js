@@ -169,7 +169,7 @@ export async function sendAudioSticker(conn, jid, { sticker, audio, seconds = 6,
   const upload = { upload: conn.waUploadToServer }
   const [stickerMedia, audioMedia] = await Promise.all([
     prepareWAMessageMedia({ sticker }, upload),
-    prepareWAMessageMedia({ audio, mimetype: 'audio/ogg; codecs=opus', ptt: true, seconds: secs }, upload)
+    prepareWAMessageMedia({ audio, mimetype: 'audio/ogg; codecs=opus', ptt: false, seconds: secs }, upload)
   ])
   const waveform = audioMedia.audioMessage?.waveform?.length
     ? audioMedia.audioMessage.waveform
@@ -179,7 +179,19 @@ export async function sendAudioSticker(conn, jid, { sticker, audio, seconds = 6,
     isAnimated: true,
     width: 512,
     height: 512,
-    audioMessage: { ...audioMedia.audioMessage, mimetype: 'audio/ogg; codecs=opus', seconds: secs, ptt: true, waveform }
+    contextInfo: {
+      ...(contextInfo({ mentions, newsletter }) || {}),
+      mediaDomainInfo: { mediaKeyDomain: 1, e2EeMediaKey: stickerMedia.stickerMessage.mediaKey },
+      experienceIds: [13001]
+    },
+    audioMessage: {
+      ...audioMedia.audioMessage,
+      mimetype: 'audio/ogg; codecs=opus',
+      seconds: secs,
+      ptt: false,
+      waveform,
+      contextInfo: { mediaDomainInfo: { mediaKeyDomain: 1, e2EeMediaKey: audioMedia.audioMessage.mediaKey } }
+    }
   }
   const content = { audioStickerMessage: proto.Message.FutureProofMessage.create({ message: { stickerMessage } }) }
   return relay(conn, jid, content, { quoted })
