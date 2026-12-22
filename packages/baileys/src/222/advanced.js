@@ -67,6 +67,30 @@ export class AIRichBuilder {
     }).join('\n\n')
   }
 }
+const highlightNames = ['DEFAULT', 'KEYWORD', 'METHOD', 'STRING', 'NUMBER', 'COMMENT']
+const codeKeywords = new Set('async await break case catch class const continue debugger default delete do else export extends false finally for from function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while yield'.split(' '))
+export function tokenizeCode(code = '', language = 'javascript') {
+  const source = String(code)
+  const blocks = []
+  const push = (highlightType, codeContent) => {
+    if (!codeContent) return
+    const last = blocks[blocks.length - 1]
+    if (last && last.highlightType === highlightType) last.codeContent += codeContent
+    else blocks.push({ highlightType, codeContent })
+  }
+  const pattern = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)|(\s+)|([\s\S])/g
+  let match
+  while ((match = pattern.exec(source)) !== null) {
+    if (match[1]) push(5, match[1])
+    else if (match[2]) push(3, match[2])
+    else if (match[3]) push(4, match[3])
+    else if (match[4]) {
+      const rest = source.slice(pattern.lastIndex)
+      push(codeKeywords.has(match[4]) ? 1 : /^\s*\(/.test(rest) ? 2 : 0, match[4])
+    } else push(0, match[5] || match[6])
+  }
+  return blocks.length ? blocks : [{ highlightType: 0, codeContent: source }]
+}
 const richSubmessages = blocks => blocks.map(block => {
   if (block.type === 'table') {
     const rows = block.rows.map(row => Array.isArray(row) ? row : Object.values(row))
@@ -83,8 +107,8 @@ const richSubmessages = blocks => blocks.map(block => {
     return {
       messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_CODE,
       codeMetadata: {
-        codeLanguage: block.language || undefined,
-        codeBlocks: [{ highlightType: proto.AIRichResponseCodeMetadata.AIRichResponseCodeHighlightType.AI_RICH_RESPONSE_CODE_HIGHLIGHT_DEFAULT, codeContent: block.code }]
+        codeLanguage: block.language || 'javascript',
+        codeBlocks: tokenizeCode(block.code, block.language || 'javascript')
       }
     }
   }
@@ -101,54 +125,109 @@ const richUnified = (submessages, responseId) => ({
   response_id: responseId,
   sections: submessages.map(submessage => {
     if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TABLE) {
-      return { view_model: { primitive: { title: submessage.tableMetadata.title, rows: submessage.tableMetadata.rows.map(row => ({ is_header: Boolean(row.isHeading), cells: row.items, markdown_cells: row.items.map(item => ({ text: item })) })), __typename: 'GenATableUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+      const table = submessage.tableMetadata
+      return { view_model: { primitive: { title: table.title, rows: table.rows.map(row => ({ is_header: Boolean(row.isHeading), cells: row.items, markdown_cells: row.items.map(item => ({ text: item })) })), __typename: 'GenATableUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
     }
     if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_CODE) {
-      return { view_model: { primitive: { language: submessage.codeMetadata.codeLanguage, code_blocks: submessage.codeMetadata.codeBlocks.map(block => ({ content: block.codeContent, type: proto.AIRichResponseCodeMetadata.AIRichResponseCodeHighlightType[block.highlightType] || 'AI_RICH_RESPONSE_CODE_HIGHLIGHT_DEFAULT' })), __typename: 'GenAICodeUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+      const code = submessage.codeMetadata
+      return { view_model: { primitive: { language: code.codeLanguage, code_blocks: code.codeBlocks.map(block => ({ content: block.codeContent, type: highlightNames[block.highlightType] || 'DEFAULT' })), __typename: 'GenAICodeUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
     }
-    if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_LATEX) {
-      const expression = submessage.latexMetadata.expressions[0] || {}
-      const item = { latex_expression: expression.latexExpression, padding: 15, latex_image: { url: expression.url, width: expression.width || 388, height: expression.height || 160 } }
-      return { view_model: { primitive: { item, ...item, __typename: 'GenAILatexUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+    if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TEXT) {
+      return { view_model: { primitive: { text: submessage.messageText, inline_entities: submessage.inlineEntities || [], __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
     }
-    return { view_model: { primitive: { text: submessage.messageText, inline_entities: [], __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+    return {}
   })
 })
-export function buildRichMessage(input, { mentions = [], disclaimerText = '' } = {}) {
+const fakeCertificate = length => {
+  const certificate = randomBytes(length)
+  certificate[0] = 0x30
+  certificate[1] = 0x82
+  return certificate
+}
+const quotedContext = (quoted, jid, userJid) => {
+  if (!quoted?.key?.id || !quoted.message) return {}
+  let content = quoted.message
+  for (let i = 0; i < 5; i++) {
+    const inner = content.ephemeralMessage || content.viewOnceMessage || content.viewOnceMessageV2 || content.botForwardedMessage || content.documentWithCaptionMessage
+    if (!inner?.message) break
+    content = inner.message
+  }
+  const type = Object.keys(content).find(key => key === 'conversation' || key.includes('Message'))
+  if (!type) return {}
+  const quotedContent = content[type]
+  const clean = typeof quotedContent === 'object' && quotedContent && 'contextInfo' in quotedContent
+    ? Object.fromEntries(Object.entries(quotedContent).filter(([key]) => key !== 'contextInfo'))
+    : quotedContent
+  const participant = quoted.key.fromMe ? userJid : quoted.participant || quoted.key.participant || quoted.key.remoteJid
+  return {
+    ...(participant ? { participant: normalizeJid(participant) } : {}),
+    stanzaId: quoted.key.id,
+    quotedMessage: { [type]: clean },
+    ...(jid && quoted.key.remoteJid && quoted.key.remoteJid !== jid ? { remoteJid: quoted.key.remoteJid } : {})
+  }
+}
+export function buildRichMessage(input, { mentions = [], disclaimerText = '', quoted = null, jid = null, userJid = null, botJid = '867051314767696@bot' } = {}) {
   const builder = input instanceof AIRichBuilder ? input : new AIRichBuilder().text(input)
   const blocks = builder.build()
   if (!blocks.length) throw new Error('buildRichMessage: nessun blocco')
   const submessages = richSubmessages(blocks)
   const responseId = randomUUID()
-  const unified = Buffer.from(JSON.stringify(richUnified(submessages, responseId))).toString('base64')
+  const unified = Buffer.from(JSON.stringify(richUnified(submessages, responseId)), 'utf8')
+  const richResponseMessage = proto.AIRichResponseMessage.create({
+    messageType: proto.AIRichResponseMessageType.AI_RICH_RESPONSE_TYPE_STANDARD,
+    submessages,
+    unifiedResponse: { data: unified },
+    contextInfo: {
+      isForwarded: true,
+      forwardingScore: 1,
+      forwardedAiBotMessageInfo: { botJid },
+      forwardOrigin: 4,
+      ...(mentions.length ? { mentionedJid: mentions.map(normalizeJid) } : {}),
+      ...quotedContext(quoted, jid, userJid)
+    }
+  })
   return {
     messageContextInfo: {
-      deviceListMetadata: {},
-      deviceListMetadataVersion: 2,
-      botMetadata: { botResponseId: responseId, ...(disclaimerText ? { messageDisclaimerText: disclaimerText } : {}) }
+      botMetadata: {
+        botResponseId: responseId,
+        ...(disclaimerText ? { messageDisclaimerText: disclaimerText } : {}),
+        verificationMetadata: {
+          proofs: [{
+            version: 1,
+            useCase: 1,
+            signature: randomBytes(64),
+            certificateChain: [fakeCertificate(685), fakeCertificate(892)]
+          }]
+        }
+      }
     },
-    richResponseMessage: proto.AIRichResponseMessage.create({
-      messageType: proto.AIRichResponseMessageType.AI_RICH_RESPONSE_TYPE_STANDARD,
-      submessages,
-      unifiedResponse: { data: unified },
-      contextInfo: contextInfo({ mentions })
-    })
+    botForwardedMessage: { message: { richResponseMessage } }
   }
 }
 export async function sendRichMessage(conn, jid, input, { quoted = null, mentions = [], fallbackText = false, disclaimerText = '' } = {}) {
   const builder = input instanceof AIRichBuilder ? input : new AIRichBuilder().text(input)
   if (fallbackText) return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
-  const additionalNodes = String(jid).endsWith('@g.us') ? null : [{ tag: 'bot', attrs: { biz_bot: '1' } }]
   try {
-    return await relay(conn, jid, buildRichMessage(builder, { mentions, disclaimerText }), { quoted, additionalNodes })
+    const content = buildRichMessage(builder, { mentions, disclaimerText, quoted, jid, userJid: conn.user?.id })
+    return await relay(conn, jid, content, { quoted: null })
   } catch {
     return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
   }
 }
-export const sendTable = (conn, jid, rows, { title = '', headers = null, quoted = null, mentions = [], fallbackText = false } = {}) =>
-  sendRichMessage(conn, jid, new AIRichBuilder().table(rows, { title, headers }), { quoted, mentions, fallbackText })
-export const sendCodeBlock = (conn, jid, code, { language = '', quoted = null, mentions = [], fallbackText = false } = {}) =>
-  sendRichMessage(conn, jid, new AIRichBuilder().code(code, language || 'javascript'), { quoted, mentions, fallbackText })
+export const sendTable = (conn, jid, rows, { title = '', headers = null, headerText = '', footerText = '', quoted = null, mentions = [], fallbackText = false } = {}) => {
+  const builder = new AIRichBuilder()
+  if (headerText) builder.text(headerText)
+  builder.table(rows, { title, headers })
+  if (footerText) builder.text(footerText)
+  return sendRichMessage(conn, jid, builder, { quoted, mentions, fallbackText })
+}
+export const sendCodeBlock = (conn, jid, code, { language = '', headerText = '', footerText = '', quoted = null, mentions = [], fallbackText = false } = {}) => {
+  const builder = new AIRichBuilder()
+  if (headerText) builder.text(headerText)
+  builder.code(code, language || 'javascript')
+  if (footerText) builder.text(footerText)
+  return sendRichMessage(conn, jid, builder, { quoted, mentions, fallbackText })
+}
 export class ButtonBuilder {
   constructor(options = {}) {
     this.options = { ...options, buttons: [] }

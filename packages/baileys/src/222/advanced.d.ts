@@ -27,6 +27,7 @@ export declare const sendStickerPack: any
 export declare const sendTable: any
 export declare const sendViewOnce: any
 export declare const spoiler: any
+export declare const tokenizeCode: any
 export declare const useEncryptedAuthState: any
 export declare const validatePairingCode: any
 export declare const viewOnce: any
