@@ -1,5 +1,18 @@
 const suites = new WeakMap()
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+async function withTimeout(promise, ms, label, onLate) {
+  let timer
+  const tracked = Promise.resolve(promise)
+  tracked.then(value => { if (timer === null) onLate?.(value) }).catch(() => {})
+  try {
+    return await Promise.race([
+      tracked,
+      new Promise((_, reject) => { timer = setTimeout(() => { const late = timer; timer = null; reject(new Error(`${label} timeout dopo ${ms}ms`)) }, ms) })
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
 
 function linkParts(input, fallbackMedia = 'audio') {
   const raw = String(input?.url || input?.token || input || '').trim()
@@ -135,25 +148,27 @@ export class CallSuite222 {
     return call
   }
 
-  async cleanupManagerCalls(manager, except = null) {
+  async cleanupManagerCalls(manager, except = null, timeoutMs = 2500) {
     const calls = manager?.active ? [...manager.active.values()] : []
-    await Promise.allSettled(calls.filter(call => call !== except).map(call => call.hangup?.()))
-    if (calls.length) await sleep(1200)
+    const targets = calls.filter(call => call !== except)
+    if (!targets.length) return
+    await withTimeout(Promise.allSettled(targets.map(call => call.hangup?.())), timeoutMs, 'cleanup chiamate').catch(() => {})
+    await sleep(Math.min(600, Math.max(0, timeoutMs - 500)))
   }
 
   async waitAdmission(call, timeoutMs = 25000) {
     const ended = () => call?.status === this.voip.CallStatus.Ended || call?.state?.status === this.voip.CallStatus.Ended
     if (ended()) throw new Error('call-link ended before admission')
+    const deadline = Date.now() + timeoutMs
     let triedAdmit = false
     const admitSelf = async () => {
       if (triedAdmit) return
       triedAdmit = true
-      await call.setApprovalRequired?.(false).catch(() => {})
+      await withTimeout(call.setApprovalRequired?.(false), Math.max(100, Math.min(1500, deadline - Date.now())), 'setApprovalRequired').catch(() => {})
       for (const jid of [this.conn.user?.id, this.conn.user?.lid].filter(Boolean)) {
-        await call.admit?.(jid).catch(() => {})
+        await withTimeout(call.admit?.(jid), Math.max(100, Math.min(1500, deadline - Date.now())), 'admit').catch(() => {})
       }
     }
-    const deadline = Date.now() + timeoutMs
     while (Date.now() < deadline) {
       const status = call?.status || call?.state?.status
       if (status === this.voip.CallStatus.Active) return call
@@ -165,64 +180,92 @@ export class CallSuite222 {
     return call
   }
 
-  async joinLinkRobust(manager, link, { video = false, fps = 30 } = {}) {
+  async joinLinkRobust(manager, link, { video = false, fps = 30, deadline = Date.now() + 15000, log = () => {} } = {}) {
     const parts = linkParts(link, video ? 'video' : 'audio')
-    await manager.previewCallLink?.(parts.url, parts.media).catch(() => null)
+    const remaining = () => deadline - Date.now()
+    log('preview link')
+    await withTimeout(manager.previewCallLink?.(parts.url, parts.media), Math.min(2500, Math.max(1, remaining())), 'preview call-link').catch(() => null)
     const forms = [parts.token, parts.url]
     let lastError = null
     for (let i = 0; i < forms.length; i++) {
+      if (remaining() <= 1000) break
       try {
-        const call = await manager.joinCallLink(forms[i], { media: parts.media, video, fps })
-        return await this.waitAdmission(call)
+        log(`join link forma ${i + 1}/${forms.length}`)
+        const joinMs = Math.min(7000, remaining() - 500)
+        const call = await withTimeout(manager.joinCallLink(forms[i], { media: parts.media, video, fps }), joinMs, 'join call-link', late => late?.hangup?.().catch(() => {}))
+        log('attesa admission')
+        return await this.waitAdmission(call, Math.max(500, remaining() - 300))
       } catch (err) {
         lastError = err
-        await this.cleanupManagerCalls(manager)
-        if (!admissionError(err) || i === forms.length - 1) throw err
-        await sleep(1500)
-        await manager.previewCallLink?.(parts.url, parts.media).catch(() => null)
+        log(`join fallito: ${err?.message || err}`)
+        await this.cleanupManagerCalls(manager, null, Math.min(2000, Math.max(300, remaining() - 500)))
+        if (!admissionError(err) || i === forms.length - 1 || remaining() <= 2500) throw err
+        await sleep(Math.min(700, Math.max(0, remaining() - 2000)))
       }
     }
-    throw lastError
+    throw lastError || new Error('Join call-link in timeout')
   }
 
-  async startVoiceChat(groupJid, { audioFile, onEnded } = {}) {
-    const manager = await this.ready()
+  async startVoiceChat(groupJid, { audioFile, onEnded, timeoutMs = 45000, onPhase } = {}) {
+    const started = Date.now()
+    const totalMs = Math.max(5000, Math.min(45000, timeoutMs || 45000))
+    const deadline = started + totalMs
+    const fallbackReserveMs = 6000
+    const log = phase => {
+      const line = `[call vc] ${phase} (+${Date.now() - started}ms)`
+      console.log(line)
+      try { onPhase?.(phase, Date.now() - started) } catch {}
+    }
+    const remaining = () => deadline - Date.now()
+    log('avvio')
+    const manager = await withTimeout(this.ready(), Math.min(8000, remaining() - fallbackReserveMs), 'ready voip')
     if (this.active) throw new Error('Chiamata già attiva')
     let nativeError = null
     try {
-      let timedOut = false
-      const placing = manager.placeGroupCall([], { group: groupJid, video: false })
-      placing.then(call => { if (timedOut) call.hangup?.().catch(() => {}) }).catch(() => {})
-      const call = await Promise.race([
-        placing,
-        sleep(15000).then(() => { timedOut = true; throw new Error('Avvio chat vocale nativa in timeout') })
-      ])
-      await this.waitAdmission(call, 20000)
+      log('tentativo nativo')
+      const nativeDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 10000)
+      const call = await withTimeout(manager.placeGroupCall([], { group: groupJid, video: false }), Math.min(6000, nativeDeadline - Date.now()), 'placeGroupCall nativa', late => late?.hangup?.().catch(() => {}))
+      log('nativo creato, attesa admission')
+      await this.waitAdmission(call, Math.max(500, nativeDeadline - Date.now()))
       this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, onEnded })
       if (audioFile) this.playAudio(audioFile)
+      log('chat vocale nativa attiva')
       return { call, native: true, link: null }
     } catch (err) {
       nativeError = err
-      await this.cleanupManagerCalls(manager)
+      log(`nativo fallito: ${err?.message || err}`)
+      await this.cleanupManagerCalls(manager, null, Math.min(2000, Math.max(300, remaining() - fallbackReserveMs - 1000)))
     }
     let joinError = null
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (remaining() <= fallbackReserveMs + 3000) break
       let link = null
       try {
-        link = await this.createLink('audio')
-        const call = await this.joinLinkRobust(manager, link, { video: false })
+        log(`creazione link tentativo ${attempt + 1}/2`)
+        link = await withTimeout(this.createLink('audio'), Math.min(5000, remaining() - fallbackReserveMs - 2000), 'createCallLink')
+        const joinDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 13000)
+        const call = await this.joinLinkRobust(manager, link, { video: false, deadline: joinDeadline, log })
         this.track(call, { mode: 'vc', target: groupJid, video: false, native: false, link, onEnded })
         if (audioFile) this.playAudio(audioFile)
+        log('chat vocale tramite link attiva')
         return { call, native: false, link, nativeError }
       } catch (err) {
         joinError = err
-        await this.cleanupManagerCalls(manager)
-        if (attempt < 2) await sleep(2000 * (attempt + 1))
+        log(`link tentativo ${attempt + 1} fallito: ${err?.message || err}`)
+        await this.cleanupManagerCalls(manager, null, Math.min(1800, Math.max(300, remaining() - fallbackReserveMs - 500)))
+        if (attempt === 0 && remaining() > fallbackReserveMs + 8000) await sleep(700)
       }
     }
-    const link = await this.createLink('audio').catch(() => null)
-    if (link) return { call: null, native: false, link, linkOnly: true, nativeError, joinError }
-    throw joinError || nativeError || new Error('Chat vocale non avviata')
+    log('fallback link finale')
+    const link = await withTimeout(this.createLink('audio'), Math.max(1000, remaining() - 500), 'createCallLink fallback').catch(err => {
+      log(`fallback link fallito: ${err?.message || err}`)
+      return null
+    })
+    if (link) {
+      log('fallback link pronto')
+      return { call: null, native: false, link, linkOnly: true, nativeError, joinError }
+    }
+    throw joinError || nativeError || new Error('Chat vocale non avviata entro 45 secondi')
   }
 
   async createLink(media = 'audio') {
