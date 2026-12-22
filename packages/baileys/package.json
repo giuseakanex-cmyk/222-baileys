@@ -144,6 +144,7 @@
     "./advanced": "./lib/222/advanced.js",
     "./toolkit": "./lib/222/toolkit.js",
     "./plus": "./lib/222/plus.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./frontier": "./lib/222/frontier.js"
   }
 }

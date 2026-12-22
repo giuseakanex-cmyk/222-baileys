@@ -7,6 +7,7 @@ import * as extras from './extras.js'
 import * as advanced from './advanced.js'
 import * as toolkit from './toolkit.js'
 import * as plus from './plus.js'
+import * as frontier from './frontier.js'
 
 export * from './helpers.js'
 export * from './jid.js'
@@ -15,6 +16,7 @@ export * from './extras.js'
 export * from './advanced.js'
 export * from './toolkit.js'
 export * from './plus.js'
+export * from './frontier.js'
 export const baileysVersion = '7.3.0'
 export const version222 = '1.0.0'
 export async function loadVoip() {
@@ -26,7 +28,7 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.rateLimiter = limiter
   conn.lidPnMap = lidPnMap
   conn.sendQueued = (jid, content, opts) => limiter.run(() => conn.sendMessage(jid, content, opts))
-  for (const [name, fn] of Object.entries({ ...helpers, ...advanced, ...toolkit, ...plus })) {
+  for (const [name, fn] of Object.entries({ ...helpers, ...advanced, ...toolkit, ...plus, ...frontier })) {
     if (typeof fn === 'function' && name.startsWith('send')) {
       conn[name] = (...args) => limiter.run(() => fn(conn, ...args))
       conn[name].__222Plus = name
@@ -47,6 +49,8 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.autoReply = new toolkit.AutoReply(conn)
   conn.antiDelete = new toolkit.AntiDelete(conn)
   conn.healthCheck = options => toolkit.healthCheck(conn, options)
+  conn.waitForConnection = options => frontier.waitForConnection(conn, options)
+  conn.pingConnection = options => frontier.pingConnection(conn, options)
   conn.scheduleMessage = (jid, content, when, options) => toolkit.scheduleMessage(conn, conn.scheduler, jid, content, when, options)
   conn.scheduleCall = (when, options) => toolkit.scheduleCall(conn, conn.scheduler, when, options)
   conn.channels = plus.channelTools(conn)
@@ -64,4 +68,4 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   return conn
 }
 export default baileys.default ?? baileys
-export { baileys, helpers, extras, advanced, toolkit, plus, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
+export { baileys, helpers, extras, advanced, toolkit, plus, frontier, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
