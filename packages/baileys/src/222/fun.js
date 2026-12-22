@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { sendQuiz } from './advanced.js'
+import { sendQuiz, sendStickerPack } from './advanced.js'
 import { sendPhotoPoll } from './plus.js'
 import { sendVideoNote } from './toolkit.js'
 
@@ -12,23 +12,8 @@ export async function sendRoundVideoNote(conn, jid, options = {}) {
   return sendVideoNote(conn, jid, options)
 }
 
-export async function sendNativeStickerPack(conn, jid, { name, publisher = '222 Baileys', cover = null, stickers = [], description = '', packId = null, quoted = null } = {}) {
-  const items = stickers.slice(0, 60).map(sticker => {
-    const data = sticker?.data || sticker?.buffer || sticker?.sticker || sticker
-    if (!data) throw new Error('sendNativeStickerPack: sticker senza dati')
-    return { data, emojis: (sticker?.emojis || []).slice(0, 3), accessibilityLabel: sticker?.accessibilityLabel || sticker?.label || undefined }
-  })
-  if (!name || !items.length) throw new Error('sendNativeStickerPack: nome o sticker mancanti')
-  return needSend(conn)(jid, {
-    stickerPack: {
-      name: String(name).slice(0, 80),
-      publisher: String(publisher || '222 Baileys').slice(0, 80),
-      cover: cover || items[0].data,
-      stickers: items,
-      ...(description ? { description: String(description).slice(0, 200) } : {}),
-      ...(packId ? { packId: String(packId) } : {})
-    }
-  }, { quoted })
+export async function sendNativeStickerPack(conn, jid, { packId = null, ...options } = {}) {
+  return sendStickerPack(conn, jid, { ...options, id: packId || options.id })
 }
 
 export async function sendNativePhotoPoll(conn, jid, options = {}) {

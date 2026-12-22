@@ -389,6 +389,23 @@ I rendering WhatsApp reali dipendono da account, rollout, client e permessi: hel
 
 Il modulo `222-baileys/fun` raccoglie le superfici native più divertenti in gruppo: `sendRoundVideoNote` (nota video tonda `ptv`), `sendNativeStickerPack` (pacchetto sticker unico salvabile, forma nativa `stickerPack`), `sendNativePhotoPoll` (sondaggio con foto dentro le opzioni), `sendNativeQuiz`, `sendProPoll`, `sendNativeComment`, `sendScheduledCallCard`, `sendKeepInChat`, `sendConfettiReaction` (quiz con risposta giusta che WhatsApp rivela dopo il voto), `setOwnMemberLabel` (titolo del bot nel gruppo, solo il proprio) e `sendConfettiReaction`. `funCapabilities(conn)` dice cosa espone davvero il socket collegato. Rendering reale da provare in gruppo: pack, voto foto e quiz dipendono da rollout e client.
 
+### Alias compatibili (una sola implementazione)
+
+| Alias | Implementazione canonica |
+|---|---|
+| `sendNativeQuiz` | `sendQuiz` |
+| `sendNativeStickerPack` | `sendStickerPack` |
+| `sendNativePhotoPoll` | `sendPhotoPoll` |
+| `sendRoundVideoNote` | `sendVideoNote` |
+| `sendProPoll` | `sendAdvancedPoll` |
+| `sendButtons` | `sendInteractive` |
+| `sendGroupStatus` (da `extras`) | `sendGroupStatus` (in `advanced`) |
+| `channelDirectorySearch`, `sendWidget`, `privateRelay`, `sendButtonLocation`, `createChannelTools` | `searchChannels`, `sendA2UI`, `sendPrivateRelay`, `sendLocationButton`, `channelTools` |
+| `makeInMemoryStore`, `keepMessageForAll`, `getConnectionHealth` | `createMemoryStore`, `sendKeepMessage`, `healthCheck` |
+| `wrapLottie`, `wrapAi`, `wrapSecureMeta`, `wrapMentionAll`, `wrapRaw` | `lottie`, `ai`, `secureMeta`, `mentionAll`, `raw` |
+
+Gli alias restano esportati per compatibilità, ma la logica vive solo nella funzione canonica: niente copie da mantenere in due posti.
+
 ## Next Orbit: pin, articolo, LaTeX e parser
 
 Il modulo `222-baileys/next` aggiunge helper originali sopra primitive Baileys già presenti: `pinMessage`/`unpinMessage` con durate WhatsApp valide, azioni chat `markChatRead`/`markChatUnread`, `clearChat`, `deleteChat`, `deleteMessageForMe`, `unmuteChat`, `unarchiveChat`, `unpinChat` e `starMessages`; card link `sendArticleCard` con soli URL http/https e attribuzione pubblicitaria spenta di default; `sendLatex`; parser multi-tabella `parseMarkdownTables` con pipe escapati e allineamenti più `sendMarkdownTables`; target canale con `extractChannelCode`, `parseChannelTarget` e `channelLink`; parser `getNewsletterInvite`, `getContactInfoResponse` e `getRichResponse`; inoltro sequenziale limitato `forwardMessages` e nota vocale `sendVoiceNote`.
