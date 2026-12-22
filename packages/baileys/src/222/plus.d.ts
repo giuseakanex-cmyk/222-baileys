@@ -41,6 +41,7 @@ export declare const sendLottieSticker: any
 export declare const sendMentionAll: any
 export declare const sendPhotoPoll: any
 export declare const sendPrivateRelay: any
+export declare const preparePrivateRelay: any
 export declare const sendRaw: any
 export declare const sendSecureMeta: any
 export declare const sendWidget: any

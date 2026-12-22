@@ -405,9 +405,40 @@ export async function resolvePrivateRelayTargets(conn, groupJid, { include = nul
   if (!targets.length) throw new Error('sendPrivateRelay: nessun destinatario')
   return targets
 }
-export async function sendPrivateRelay(conn, groupJid, content, { include = null, exclude = [], participants = null, quoted = null, options = {} } = {}) {
+export async function preparePrivateRelay(conn, groupJid, include, { announceText = null, pauseMs = 700 } = {}) {
+  const targets = await resolvePrivateRelayTargets(conn, groupJid, { include })
+  const users = new Set(targets.map(jid => String(jid).split('@')[0].split(':')[0].replace(/\D/g, '')).filter(Boolean))
+  const keys = conn.authState?.keys
+  let removed = []
+  if (keys?.get && keys?.set) {
+    const store = await keys.get('sender-key-memory', [groupJid]).catch(() => null)
+    const memory = store?.[groupJid]
+    if (memory && typeof memory === 'object') {
+      const next = { ...memory }
+      for (const jid of Object.keys(next)) {
+        const user = String(jid).split('@')[0].split(':')[0].replace(/\D/g, '')
+        if (users.has(user)) {
+          removed.push(jid)
+          delete next[jid]
+        }
+      }
+      if (removed.length) await keys.set({ 'sender-key-memory': { [groupJid]: next } }).catch(() => {})
+    }
+    const patch = {}
+    for (const user of users) patch[user] = null
+    if (Object.keys(patch).length) await keys.set({ 'device-list': patch }).catch(() => {})
+  }
+  globalThis.groupMetadataCache?.delete?.(groupJid)
+  if (announceText) {
+    await need(conn, 'sendMessage')(groupJid, { text: announceText })
+    if (pauseMs > 0) await new Promise(resolve => setTimeout(resolve, pauseMs))
+  }
+  return { targets, removed }
+}
+export async function sendPrivateRelay(conn, groupJid, content, { include = null, exclude = [], participants = null, quoted = null, prepare = false, announceText = null, options = {} } = {}) {
   if (!String(groupJid).endsWith('@g.us')) throw new Error('sendPrivateRelay: serve un gruppo')
   const targets = await resolvePrivateRelayTargets(conn, groupJid, { include, exclude, participants })
+  if (prepare) await preparePrivateRelay(conn, groupJid, targets, { announceText })
   const method = firstMethod(conn, ['sendPrivateRelay', 'privateRelay', 'sendSelectiveRelay'])
   if (method && method.fn !== sendPrivateRelay) return method.fn(groupJid, content, { include: targets, exclude, quoted, ...options })
   let message
