@@ -56,6 +56,26 @@ export class AIRichBuilder {
     this.blocks.push({ type: 'latex', text: String(value) })
     return this
   }
+  image(url, { text = '', alignment = 'center', tapLinkUrl = null, previewUrl = null, sourceUrl = null } = {}) {
+    this.blocks.push({ type: 'image', url: String(url || ''), text: String(text || ''), alignment, tapLinkUrl, previewUrl, sourceUrl })
+    return this
+  }
+  gridImage(urls = [], { gridUrl = null } = {}) {
+    this.blocks.push({ type: 'gridImage', urls: Array.isArray(urls) ? urls : [urls], gridUrl })
+    return this
+  }
+  dynamic(url, { gif = true, loopCount = 0, version = 1 } = {}) {
+    this.blocks.push({ type: 'dynamic', url: String(url || ''), gif: Boolean(gif), loopCount, version })
+    return this
+  }
+  map({ latitude, longitude, latitudeDelta = 0.01, longitudeDelta = 0.01, annotations = [], showInfoList = true } = {}) {
+    this.blocks.push({ type: 'map', latitude, longitude, latitudeDelta, longitudeDelta, annotations, showInfoList })
+    return this
+  }
+  reels(items = []) {
+    this.blocks.push({ type: 'reels', items: Array.isArray(items) ? items : [items] })
+    return this
+  }
   build() {
     return this.blocks.map(block => ({ ...block }))
   }
@@ -63,8 +83,13 @@ export class AIRichBuilder {
     return this.blocks.map(block => {
       if (block.type === 'table') return formatTable(block.rows, block)
       if (block.type === 'code') return formatCodeBlock(block.code, block.language)
+      if (block.type === 'image') return [block.text, block.url].filter(Boolean).join('\n')
+      if (block.type === 'gridImage') return block.urls.map(item => typeof item === 'string' ? item : item?.url || item?.imageHighResUrl || '').filter(Boolean).join('\n')
+      if (block.type === 'dynamic') return block.url
+      if (block.type === 'map') return `https://maps.google.com/?q=${block.latitude},${block.longitude}`
+      if (block.type === 'reels') return block.items.map(item => [item?.title, item?.videoUrl || item?.url].filter(Boolean).join(' ')).filter(Boolean).join('\n')
       return block.text
-    }).join('\n\n')
+    }).filter(Boolean).join('\n\n')
   }
 }
 const highlightNames = ['DEFAULT', 'KEYWORD', 'METHOD', 'STRING', 'NUMBER', 'COMMENT']
@@ -91,6 +116,20 @@ export function tokenizeCode(code = '', language = 'javascript') {
   }
   return blocks.length ? blocks : [{ highlightType: 0, codeContent: source }]
 }
+const richUrl = value => {
+  const url = String(value || '').trim()
+  if (!/^https?:\/\//i.test(url)) throw new Error('AIRich: serve un URL http/https')
+  return url
+}
+const richImageUrl = value => {
+  if (typeof value === 'string') return { imagePreviewUrl: richUrl(value), imageHighResUrl: richUrl(value) }
+  const high = richUrl(value?.imageHighResUrl || value?.highResUrl || value?.url)
+  return {
+    imagePreviewUrl: richUrl(value?.imagePreviewUrl || value?.previewUrl || high),
+    imageHighResUrl: high,
+    ...(value?.sourceUrl ? { sourceUrl: richUrl(value.sourceUrl) } : {})
+  }
+}
 const richSubmessages = blocks => blocks.map(block => {
   if (block.type === 'table') {
     const rows = block.rows.map(row => Array.isArray(row) ? row : Object.values(row))
@@ -110,6 +149,69 @@ const richSubmessages = blocks => blocks.map(block => {
         codeLanguage: block.language || 'javascript',
         codeBlocks: tokenizeCode(block.code, block.language || 'javascript')
       }
+    }
+  }
+  if (block.type === 'image') {
+    const alignments = { leading: 0, left: 0, trailing: 1, right: 1, center: 2 }
+    return {
+      messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_INLINE_IMAGE,
+      imageMetadata: {
+        imageUrl: richImageUrl({ url: block.url, previewUrl: block.previewUrl, sourceUrl: block.sourceUrl }),
+        imageText: block.text || undefined,
+        alignment: alignments[String(block.alignment || 'center').toLowerCase()] ?? 2,
+        tapLinkUrl: block.tapLinkUrl ? richUrl(block.tapLinkUrl) : undefined
+      }
+    }
+  }
+  if (block.type === 'gridImage') {
+    const urls = block.urls.map(richImageUrl).slice(0, 10)
+    if (!urls.length) throw new Error('AIRich gridImage: nessuna immagine')
+    return {
+      messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_GRID_IMAGE,
+      gridImageMetadata: { gridImageUrl: block.gridUrl ? richImageUrl(block.gridUrl) : urls[0], imageUrls: urls }
+    }
+  }
+  if (block.type === 'dynamic') {
+    return {
+      messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_DYNAMIC,
+      dynamicMetadata: { type: block.gif ? 2 : 1, version: Math.max(1, Math.floor(Number(block.version) || 1)), url: richUrl(block.url), loopCount: Math.max(0, Math.floor(Number(block.loopCount) || 0)) }
+    }
+  }
+  if (block.type === 'map') {
+    const latitude = Number(block.latitude)
+    const longitude = Number(block.longitude)
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error('AIRich map: coordinate non valide')
+    return {
+      messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_MAP,
+      mapMetadata: {
+        centerLatitude: latitude,
+        centerLongitude: longitude,
+        latitudeDelta: Math.abs(Number(block.latitudeDelta) || 0.01),
+        longitudeDelta: Math.abs(Number(block.longitudeDelta) || 0.01),
+        annotations: (block.annotations || []).slice(0, 10).map((item, index) => ({
+          annotationNumber: index + 1,
+          latitude: Number(item.latitude ?? latitude),
+          longitude: Number(item.longitude ?? longitude),
+          title: item.title ? String(item.title) : undefined,
+          body: item.body ? String(item.body) : undefined
+        })),
+        showInfoList: Boolean(block.showInfoList)
+      }
+    }
+  }
+  if (block.type === 'reels') {
+    const items = block.items.slice(0, 10).map(item => ({
+      reelItem: {
+        title: item?.title ? String(item.title) : undefined,
+        profileIconUrl: item?.profileIconUrl ? richUrl(item.profileIconUrl) : undefined,
+        thumbnailUrl: item?.thumbnailUrl ? richUrl(item.thumbnailUrl) : undefined,
+        videoUrl: richUrl(item?.videoUrl || item?.url)
+      }
+    }))
+    if (!items.length) throw new Error('AIRich reels: nessun elemento')
+    return {
+      messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_CONTENT_ITEMS,
+      contentItemsMetadata: { itemsMetadata: items, contentType: 1 }
     }
   }
   if (block.type === 'latex') {

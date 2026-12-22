@@ -33,15 +33,21 @@ export function getCallSuite(conn, options = {}) {
   if (!suite) {
     suite = new CallSuite222(conn, options)
     suites.set(conn, suite)
-  } else if (options.loadVoip) suite.loadVoip = options.loadVoip
+  } else {
+    if (options.loadVoip) suite.loadVoip = options.loadVoip
+    if (options.onIncomingAnswered) suite.onIncomingAnswered = options.onIncomingAnswered
+    if (options.onCallEvent) suite.onCallEvent = options.onCallEvent
+    if (options.onError) suite.onError = options.onError
+  }
   return suite
 }
 
 export class CallSuite222 {
-  constructor(conn, { loadVoip, onIncomingAnswered, onError } = {}) {
+  constructor(conn, { loadVoip, onIncomingAnswered, onCallEvent, onError } = {}) {
     this.conn = conn
     this.loadVoip = loadVoip || (() => import('baileys-voip'))
     this.onIncomingAnswered = onIncomingAnswered
+    this.onCallEvent = onCallEvent
     this.onError = onError || (err => console.error('[222 calls]', err?.message || err))
     this.voip = null
     this.manager = null
@@ -105,6 +111,11 @@ export class CallSuite222 {
     call.on('stateChange', (_from, state) => {
       if (state?.status === this.voip.CallStatus.Ended) finish()
     })
+    for (const event of ['rosterUpdate', 'participantJoin', 'participantLeave', 'handRaised', 'reaction', 'screenShare', 'waitingRoom', 'videoUpgradeRequest', 'peerVideo']) {
+      call.on?.(event, (...args) => {
+        try { this.onCallEvent?.({ type: event, args, call, info: this.activeInfo }) } catch (err) { this.onError(err) }
+      })
+    }
     return call
   }
 
@@ -207,6 +218,112 @@ export class CallSuite222 {
   async waitActive(call, timeoutMs = 45000) {
     await this.voip.entersState(call, this.voip.CallStatus.Active, timeoutMs)
     return call
+  }
+
+  requireActive(method) {
+    if (!this.active) throw new Error('Nessuna chiamata attiva')
+    if (method && typeof this.active[method] !== 'function') throw new Error(`Chiamata senza ${method}: aggiorna baileys-voip`)
+    return this.active
+  }
+
+  roster() {
+    const call = this.requireActive()
+    let groupState = null
+    let participants = []
+    try { groupState = call.groupState || null } catch {}
+    try { participants = Array.isArray(call.participants) ? call.participants : [] } catch {}
+    const snapshotParticipants = groupState?.snapshot?.participants || groupState?.participants || []
+    return {
+      active: true,
+      info: this.activeInfo,
+      status: call.status || null,
+      kind: call.kind || null,
+      muted: Boolean(call.muted),
+      videoEnabled: Boolean(call.videoEnabled),
+      participants,
+      roster: snapshotParticipants,
+      raisedHands: groupState?.raisedHands || groupState?.snapshot?.raisedHands || [],
+      screenShares: groupState?.screenShares || groupState?.snapshot?.screenShares || [],
+      waitingRoom: groupState?.waitingRoom || call.waitingRoom || null,
+      groupState
+    }
+  }
+
+  async raiseHand(raised = true) {
+    await this.requireActive('raiseHand').raiseHand(Boolean(raised))
+    return { raised: Boolean(raised) }
+  }
+
+  async wave() {
+    await this.raiseHand(true)
+    await sleep(1200)
+    await this.raiseHand(false)
+    return { waved: true }
+  }
+
+  react(emoji = '👋') {
+    const value = String(emoji ?? '')
+    this.requireActive('react').react(value)
+    return { emoji: value }
+  }
+
+  async setMuted(muted = true) {
+    await this.requireActive('setMuted').setMuted(Boolean(muted))
+    return { muted: Boolean(muted) }
+  }
+
+  async startScreenShare(screenShareId) {
+    await this.requireActive('startScreenShare').startScreenShare(screenShareId)
+    return { screenShare: true }
+  }
+
+  async stopScreenShare() {
+    await this.requireActive('stopScreenShare').stopScreenShare()
+    return { screenShare: false }
+  }
+
+  async invite(jid) {
+    if (!jid) throw new Error('invite: JID mancante')
+    await this.requireActive('invite').invite(jid)
+    return { invited: jid }
+  }
+
+  async ring(jid) {
+    if (!jid) throw new Error('ring: JID mancante')
+    await this.requireActive('ring').ring(jid)
+    return { ringing: jid }
+  }
+
+  async setApprovalRequired(required = true) {
+    await this.requireActive('setApprovalRequired').setApprovalRequired(Boolean(required))
+    return { approvalRequired: Boolean(required) }
+  }
+
+  async admit(jid) {
+    if (!jid) throw new Error('admit: JID mancante')
+    await this.requireActive('admit').admit(jid)
+    return { admitted: jid }
+  }
+
+  async deny(jid) {
+    if (!jid) throw new Error('deny: JID mancante')
+    await this.requireActive('deny').deny(jid)
+    return { denied: jid }
+  }
+
+  async acceptVideo(options = {}) {
+    await this.requireActive('acceptVideo').acceptVideo(options)
+    return { video: true }
+  }
+
+  async startVideo(options = {}) {
+    await this.requireActive('startVideo').startVideo(options)
+    return { video: true }
+  }
+
+  async stopVideo() {
+    await this.requireActive('stopVideo').stopVideo()
+    return { video: false }
   }
 
   async startDirect(jid, { video = false, fps = 30, audioFile, videoFile, videoOptions, onEnded, loop = false, audioLoop, videoLoop, closeOnMediaEnd } = {}) {

@@ -33,10 +33,12 @@
 | Coda anti-ban con rate limit | ✅ `RateLimiter` |
 | Riconnessione con backoff esponenziale | ✅ `withReconnect` |
 | Parsing risposte bottoni, liste e native flow | ✅ `parseInteractiveReply` |
-| Tabelle, code block e messaggi AIRich | ✅ `sendTable`, `sendCodeBlock`, `AIRichBuilder` |
+| Tabelle, code block e messaggi AIRich | ✅ `sendTable`, `sendCodeBlock`, `AIRichBuilder` con immagine, griglia, GIF, mappa e reels |
 | Builder bottoni e carousel | ✅ `ButtonBuilder`, `CarouselBuilder` |
 | Sticker pack, pagamento, prodotto, ordine, quiz | ✅ helper commerce e quiz |
-| Status mention e group status | ✅ `sendStatusMention`, `sendGroupStatus` |
+| Status mention e group status | ✅ `sendStatusMention`, `sendGroupStatus`, reazione/risposta/eliminazione/lettura |
+| Protocollo gruppo/canale/privacy | ✅ `222-baileys/protocol`: richieste, report admin, cronologia, canale, timer e richieste native |
+| Controlli chiamata | ✅ mano, wave, reazione, roster, mute, schermo, invito, sala d'attesa |
 | View once, spoiler ed ephemeral | ✅ wrapper dedicati |
 | Pairing personalizzato validato | ✅ `pairWithCode` |
 | Auth state cifrata AES-256-GCM | ✅ `useEncryptedAuthState` |
@@ -375,6 +377,14 @@ await sessions.broadcast(chat, 'Annuncio da tutte le sessioni')
 Directory, consigliati, simili e mittenti reazioni usano i metodi directory del socket quando disponibili, oppure una query MEX esplicita passata con `queryId` e `dataPath`: nessun ID inventato e nessun autofollow nascosto. Insights e follower ricadono su metadata, iscritti e conteggio admin Baileys ufficiale. HTML viene sanitizzato e convertito in messaggio interattivo, AIRich o documento `.html`, perché WhatsApp non esegue pagine HTML native in chat. Le etichette membri vengono sincronizzate se il socket espone il metodo dedicato; altrimenti restano nello store locale `conn.memberLabels` con `synced: false`.
 
 
+## Protocollo e controlli chiamata
+
+Il modulo `222-baileys/protocol` espone primitive già presenti nel socket Baileys senza inventare ID MEX: richieste di ingresso gruppo con approvazione/rifiuto a blocchi e conteggi reali, approvazione richieste, chi può aggiungere membri, report agli admin e segnalazione messaggio, modalità condivisione cronologia, stato sospensione/approvazione/report da metadata e wrapper validato per `sendGroupHistory`. Per i canali aggiunge nome, descrizione, foto, rimozione foto, conteggio admin, retrocessione, trasferimento proprietario con conferma esplicita e aggiornamenti live. Per privacy e messaggi nativi aggiunge timer predefinito nuove chat, richiesta posizione, richiesta numero, condivisione numero solo se chiamata esplicitamente, limit sharing e timer chat. Include anche reazione, risposta, eliminazione e lettura group status, parser `detectGroupStatusMessage`, tracker eventi chat lock/favoriti e `protocolCapabilities(conn)` per sapere cosa espone davvero il socket collegato.
+
+`CallSuite222` espone i controlli nativi di `baileys-voip`: `raiseHand`, `wave`, `react`, `roster`, `setMuted`, `startScreenShare`/`stopScreenShare`, `invite`, `ring`, approvazione sala d'attesa, `admit`/`deny`, video on/off e callback `onCallEvent` per roster, ingresso/uscita, mano, reazioni, schermo e waiting room. La wave è mano alzata e abbassata dopo una pausa breve; la condivisione schermo marca il video esistente come screen share, non cattura lo schermo del server.
+
+I rendering WhatsApp reali dipendono da account, rollout, client e permessi: helper e payload sono verificati localmente, ma una funzione va dichiarata provata solo dopo la prova nel gruppo, canale o chiamata reale.
+
 ## Next Orbit: pin, articolo, LaTeX e parser
 
 Il modulo `222-baileys/next` aggiunge helper originali sopra primitive Baileys già presenti: `pinMessage`/`unpinMessage` con durate WhatsApp valide, azioni chat `markChatRead`/`markChatUnread`, `clearChat`, `deleteChat`, `deleteMessageForMe`, `unmuteChat`, `unarchiveChat`, `unpinChat` e `starMessages`; card link `sendArticleCard` con soli URL http/https e attribuzione pubblicitaria spenta di default; `sendLatex`; parser multi-tabella `parseMarkdownTables` con pipe escapati e allineamenti più `sendMarkdownTables`; target canale con `extractChannelCode`, `parseChannelTarget` e `channelLink`; parser `getNewsletterInvite`, `getContactInfoResponse` e `getRichResponse`; inoltro sequenziale limitato `forwardMessages` e nota vocale `sendVoiceNote`.
@@ -388,7 +398,7 @@ await conn.sendMarkdownTables(chat, '| Nome | Punti |\n| --- | ---: |\n| Giuse |
 
 ## Struttura fork
 
-Questo repository contiene il sorgente completo del monorepo Baileys: package principale `222-baileys` in `packages/baileys`, core Rust/WASM in `packages/core`, protobuf in `packages/proto`, Signal in `packages/libsignal` e chiamate in `packages/voip`. Le estensioni 222 vivono in `packages/baileys/src/222/` e sono riesportate da `packages/baileys/src/index.ts`, quindi sono disponibili direttamente da `222-baileys` e dai subpath `222-baileys/helpers`, `222-baileys/advanced`, `222-baileys/toolkit` e `222-baileys/plus`.
+Questo repository contiene il sorgente completo del monorepo Baileys: package principale `222-baileys` in `packages/baileys`, core Rust/WASM in `packages/core`, protobuf in `packages/proto`, Signal in `packages/libsignal` e chiamate in `packages/voip`. Le estensioni 222 vivono in `packages/baileys/src/222/` e sono riesportate da `packages/baileys/src/index.ts`, quindi sono disponibili direttamente da `222-baileys` e dai subpath `222-baileys/helpers`, `222-baileys/advanced`, `222-baileys/toolkit`, `222-baileys/plus`, `222-baileys/calls` e `222-baileys/protocol`.
 
 ## Crediti e licenza
 
