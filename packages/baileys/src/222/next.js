@@ -1,3 +1,4 @@
+import { generateWAMessageFromContent } from '222-baileys/internal/Utils/messages.js'
 import { normalizeJid } from './jid.js'
 
 const clean = (value, fallback = '') => String(value ?? fallback).trim()
@@ -16,12 +17,11 @@ const button = item => {
 export async function sendPollResult(conn, jid, { name = 'Risultati sondaggio', votes = [], pollType = 0, quoted = null, mentions = [] } = {}) {
   const pollVotes = votes.map(vote => ({ optionName: clean(vote.optionName || vote.name || vote.text), optionVoteCount: Math.max(0, Math.floor(Number(vote.optionVoteCount ?? vote.count ?? vote.votes) || 0)) })).filter(vote => vote.optionName)
   if (!pollVotes.length) throw new Error('sendPollResult: nessun voto')
-  const snapshot = { name: clean(name, 'Risultati sondaggio'), pollVotes, pollType }
-  try {
-    return await need(conn, 'sendMessage')(jid, { pollResultSnapshotMessageV3: snapshot, mentions }, { quoted })
-  } catch {
-    return need(conn, 'sendMessage')(jid, { pollResultSnapshotMessage: snapshot, mentions }, { quoted })
-  }
+  const mentionedJid = mentions.map(normalizeJid).filter(Boolean)
+  const snapshot = { name: clean(name, 'Risultati sondaggio'), pollVotes, pollType, ...(mentionedJid.length ? { contextInfo: { mentionedJid } } : {}) }
+  const msg = generateWAMessageFromContent(jid, { pollResultSnapshotMessageV3: snapshot }, { quoted, userJid: conn.user?.id })
+  await need(conn, 'relayMessage')(jid, msg.message, { messageId: msg.key.id })
+  return msg
 }
 export function parsePollResult(message = {}) {
   const content = message.message || message
