@@ -25,3 +25,6 @@ export declare const sleep: any
 export declare const toolkit: any
 export declare const version222: any
 export declare const withReconnect: any
+
+declare const _default: any
+export default _default

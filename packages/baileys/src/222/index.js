@@ -30,7 +30,7 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.rateLimiter = limiter
   conn.lidPnMap = lidPnMap
   conn.sendQueued = (jid, content, opts) => limiter.run(() => conn.sendMessage(jid, content, opts))
-  for (const [name, fn] of Object.entries({ ...helpers, ...advanced, ...toolkit, ...plus, ...frontier, ...next })) {
+  for (const [name, fn] of Object.entries({ ...helpers, ...extras, ...advanced, ...toolkit, ...plus, ...frontier, ...next })) {
     if (typeof fn === 'function' && name.startsWith('send')) {
       conn[name] = (...args) => limiter.run(() => fn(conn, ...args))
       conn[name].__222Plus = name
@@ -51,6 +51,15 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.autoReply = new toolkit.AutoReply(conn)
   conn.antiDelete = new toolkit.AntiDelete(conn)
   conn.healthCheck = options => toolkit.healthCheck(conn, options)
+  conn.pinMessage = (jid, key, options) => next.pinMessage(conn, jid, key, options)
+  conn.unpinMessage = (jid, key) => next.unpinMessage(conn, jid, key)
+  conn.markChatRead = (jid, lastMessages) => next.markChatRead(conn, jid, lastMessages)
+  conn.markChatUnread = (jid, lastMessages) => next.markChatUnread(conn, jid, lastMessages)
+  conn.clearChat = (jid, options) => next.clearChat(conn, jid, options)
+  conn.deleteChat = (jid, lastMessages) => next.deleteChat(conn, jid, lastMessages)
+  conn.deleteMessageForMe = (jid, key, options) => next.deleteMessageForMe(conn, jid, key, options)
+  conn.starMessages = (jid, keys, star) => next.starMessages(conn, jid, keys, star)
+  conn.forwardMessages = (jid, messages, options) => next.forwardMessages(conn, jid, messages, options)
   conn.waitForConnection = options => frontier.waitForConnection(conn, options)
   conn.pingConnection = options => frontier.pingConnection(conn, options)
   conn.scheduleMessage = (jid, content, when, options) => toolkit.scheduleMessage(conn, conn.scheduler, jid, content, when, options)

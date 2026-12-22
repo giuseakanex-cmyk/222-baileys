@@ -375,6 +375,17 @@ await sessions.broadcast(chat, 'Annuncio da tutte le sessioni')
 Directory, consigliati, simili e mittenti reazioni usano i metodi directory del socket quando disponibili, oppure una query MEX esplicita passata con `queryId` e `dataPath`: nessun ID inventato e nessun autofollow nascosto. Insights e follower ricadono su metadata, iscritti e conteggio admin Baileys ufficiale. HTML viene sanitizzato e convertito in messaggio interattivo, AIRich o documento `.html`, perché WhatsApp non esegue pagine HTML native in chat. Le etichette membri vengono sincronizzate se il socket espone il metodo dedicato; altrimenti restano nello store locale `conn.memberLabels` con `synced: false`.
 
 
+## Next Orbit: pin, articolo, LaTeX e parser
+
+Il modulo `222-baileys/next` aggiunge helper originali sopra primitive Baileys già presenti: `pinMessage`/`unpinMessage` con durate WhatsApp valide, azioni chat `markChatRead`/`markChatUnread`, `clearChat`, `deleteChat`, `deleteMessageForMe`, `unmuteChat`, `unarchiveChat`, `unpinChat` e `starMessages`; card link `sendArticleCard` con soli URL http/https e attribuzione pubblicitaria spenta di default; `sendLatex`; parser multi-tabella `parseMarkdownTables` con pipe escapati e allineamenti più `sendMarkdownTables`; target canale con `extractChannelCode`, `parseChannelTarget` e `channelLink`; parser `getNewsletterInvite`, `getContactInfoResponse` e `getRichResponse`; inoltro sequenziale limitato `forwardMessages` e nota vocale `sendVoiceNote`.
+
+```js
+await conn.pinMessage(chat, messaggio.key, { duration: 86400 })
+await conn.sendArticleCard(chat, { text: 'Leggi', title: 'Titolo', url: 'https://example.com/articolo' })
+await conn.sendLatex(chat, 'E = mc^2', { text: 'Formula' })
+await conn.sendMarkdownTables(chat, '| Nome | Punti |\n| --- | ---: |\n| Giuse | 222 |')
+```
+
 ## Struttura fork
 
 Questo repository contiene il sorgente completo del monorepo Baileys: package principale `222-baileys` in `packages/baileys`, core Rust/WASM in `packages/core`, protobuf in `packages/proto`, Signal in `packages/libsignal` e chiamate in `packages/voip`. Le estensioni 222 vivono in `packages/baileys/src/222/` e sono riesportate da `packages/baileys/src/index.ts`, quindi sono disponibili direttamente da `222-baileys` e dai subpath `222-baileys/helpers`, `222-baileys/advanced`, `222-baileys/toolkit` e `222-baileys/plus`.

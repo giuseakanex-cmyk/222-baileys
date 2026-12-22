@@ -332,3 +332,49 @@ test('plus multisession photo poll location button', async () => {
   await sendLocationButton(conn, '2@s.whatsapp.net', { text: 'Dove sei?' })
   assert.equal(sent.at(-1).message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[0].name, 'send_location')
 })
+import { channelLink, clearChat, deleteMessageForMe, extractChannelCode, forwardMessages, getContactInfoResponse, getNewsletterInvite, getRichResponse, markChatUnread, parseChannelTarget, parseMarkdownTables, pinMessage, sendArticleCard, sendLatex, sendMarkdownTables, sendVoiceNote, starMessages, unpinMessage } from '../packages/baileys/src/222/next.js'
+test('next orbit pin chat article latex markdown parser', async () => {
+  const sent = []
+  const mods = []
+  const conn = {
+    user: { id: '1@s.whatsapp.net' },
+    relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }),
+    sendMessage: async (jid, content, opts) => { sent.push({ jid, content, opts }); return { key: { remoteJid: jid, id: `m${sent.length}` } } },
+    chatModify: async (mod, jid) => mods.push({ mod, jid })
+  }
+  await pinMessage(conn, '123@g.us', { remoteJid: '123@g.us', id: 'a', fromMe: false }, { duration: 86400 })
+  assert.deepEqual(sent[0].content, { pin: { remoteJid: '123@g.us', id: 'a', fromMe: false }, type: 1, time: 86400 })
+  await unpinMessage(conn, '123@g.us', { id: 'a' })
+  assert.equal(sent[1].content.type, 2)
+  await assert.rejects(() => pinMessage(conn, '123@g.us', { id: 'a' }, { duration: 60 }), /durata/)
+  await markChatUnread(conn, '393331234567', [{ key: { remoteJid: '393331234567@s.whatsapp.net', id: 'x', fromMe: false }, messageTimestamp: 1 }])
+  assert.equal(mods[0].mod.markRead, false)
+  await clearChat(conn, '393331234567', { keepStarred: true })
+  assert.equal(mods[1].mod.keepStarred, true)
+  await deleteMessageForMe(conn, '393331234567', { id: 'x', fromMe: false }, { timestamp: 123 })
+  assert.equal(mods[2].mod.deleteForMe.timestamp, 123)
+  await starMessages(conn, '123@g.us', [{ id: 'a', fromMe: false, participant: '2@s.whatsapp.net' }, { id: 'b', fromMe: true }])
+  assert.equal(mods.length, 5)
+  await sendArticleCard(conn, '2@s.whatsapp.net', { text: 'Leggi', title: 'Titolo', body: 'Corpo', url: 'https://example.com/articolo', thumbnailUrl: 'https://example.com/a.jpg' })
+  assert.equal(sent.at(-1).message.extendedTextMessage.contextInfo.externalAdReply.sourceUrl, 'https://example.com/articolo')
+  assert.equal(sent.at(-1).message.extendedTextMessage.contextInfo.externalAdReply.showAdAttribution, false)
+  await assert.rejects(() => sendArticleCard(conn, '2@s.whatsapp.net', { url: 'javascript:alert(1)' }), /URL/)
+  await sendLatex(conn, '2@s.whatsapp.net', 'E = mc^2', { text: 'Formula' })
+  assert.equal(sent.at(-1).message.richResponseMessage.submessages[1].latexMetadata.expressions[0].latexExpression, 'E = mc^2')
+  const tables = parseMarkdownTables('intro\n| Nome | Punti |\n| :--- | ---: |\n| Giuse \\| 222 | 10 |\n\n| A |\n| --- |\n| 1 |')
+  assert.equal(tables.length, 2)
+  assert.deepEqual(tables[0].alignments, ['left', 'right'])
+  assert.equal(tables[0].rows[0][0], 'Giuse | 222')
+  await sendMarkdownTables(conn, '2@s.whatsapp.net', '| A | B |\n| --- | --- |\n| 1 | 2 |', { title: 'Dati' })
+  assert.equal(sent.at(-1).message.richResponseMessage.submessages[0].tableMetadata.title, 'Dati')
+  assert.equal(extractChannelCode('https://whatsapp.com/channel/0029VbExample'), '0029VbExample')
+  assert.equal(channelLink('0029VbExample'), 'https://whatsapp.com/channel/0029VbExample')
+  assert.equal(parseChannelTarget('111@newsletter').kind, 'jid')
+  assert.equal(getNewsletterInvite({ message: { newsletterAdminInviteMessage: { newsletterJid: '111@newsletter', newsletterName: 'Canale', inviteExpiration: 1700000000 } } }).name, 'Canale')
+  assert.equal(getContactInfoResponse({ message: { contactMessage: { displayName: 'Giuse', vcard: 'BEGIN:VCARD\nFN:Giuse\nTEL;type=CELL;waid=393331234567:+393331234567\nEND:VCARD' } } })[0].jid, '393331234567@s.whatsapp.net')
+  assert.equal(getRichResponse({ message: { richResponseMessage: { submessages: [{ messageText: 'ciao' }, { latexMetadata: { text: 'x^2', expressions: [{ latexExpression: 'x^2' }] } }] } } }).blocks[1].type, 'latex')
+  const forwarded = await forwardMessages(conn, '2@s.whatsapp.net', [{ key: { id: 'a' } }, { key: { id: 'b' } }], { delayMs: 0 })
+  assert.equal(forwarded.length, 2)
+  await sendVoiceNote(conn, '2@s.whatsapp.net', Buffer.from('ogg'), { seconds: 3 })
+  assert.equal(sent.at(-1).content.ptt, true)
+})
