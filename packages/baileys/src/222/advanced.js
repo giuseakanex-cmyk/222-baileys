@@ -505,22 +505,22 @@ export async function sendOrder(conn, jid, { orderId, title = '', message = '', 
   return relay(conn, jid, { orderMessage }, { quoted })
 }
 export async function sendQuiz(conn, jid, { question, options = [], correctIndex = 0, endTime = null, hideParticipantName = false, quoted = null, mentions = [] } = {}) {
-  const values = options.map(option => String(option)).slice(0, 12)
+  const values = [...new Set(options.map(option => String(option).trim()).filter(Boolean))].slice(0, 12)
   if (!question || values.length < 2) throw new Error('sendQuiz: domanda o opzioni mancanti')
   if (correctIndex < 0 || correctIndex >= values.length) throw new Error('sendQuiz: correctIndex non valido')
-  const pollCreationMessageV6 = proto.Message.PollCreationMessage.create({
-    encKey: randomBytes(32),
-    name: question,
+  const secret = randomBytes(32)
+  const pollCreationMessageV5 = proto.Message.PollCreationMessage.create({
+    name: String(question),
     options: values.map(optionName => ({ optionName })),
     selectableOptionsCount: 1,
     contextInfo: contextInfo({ mentions }),
     pollContentType: proto.Message.PollContentType.TEXT,
     pollType: proto.Message.PollType.QUIZ,
     correctAnswer: { optionName: values[correctIndex] },
-    endTime: endTime ? Math.floor(new Date(endTime).getTime() / 1000) : undefined,
-    hideParticipantName
+    endTime: endTime ? new Date(endTime).getTime() : undefined,
+    hideParticipantName: hideParticipantName || undefined
   })
-  return relay(conn, jid, { pollCreationMessageV6 }, { quoted })
+  return relay(conn, jid, { pollCreationMessageV5, messageContextInfo: { messageSecret: secret } }, { quoted, additionalNodes: [{ tag: 'meta', attrs: { polltype: 'creation', contenttype: 'text' } }] })
 }
 export async function sendStatusMention(conn, content, { mentions = [], statusJidList = [] } = {}) {
   const targets = [...new Set(mentions.map(normalizeJid))].slice(0, 5)

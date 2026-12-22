@@ -46,6 +46,10 @@ export async function setOwnMemberLabel(conn, groupJid, label) {
   return conn.updateMemberLabel(groupJid, value)
 }
 
+export async function setMemberLabelFor(conn, groupJid, userJid, label) {
+  throw new Error('setMemberLabelFor: WhatsApp applica il titolo solo al mittente del protocolMessage, non a un altro utente')
+}
+
 export async function sendConfettiReaction(conn, jid, key) {
   if (!key) throw new Error('sendConfettiReaction: chiave messaggio mancante')
   return needSend(conn)(jid, { react: { text: '🎉', key } })
@@ -59,6 +63,7 @@ export function funCapabilities(conn) {
     nativeStickerPack: typeof conn?.sendMessage === 'function',
     nativePhotoPoll: typeof conn?.sendMessage === 'function',
     nativeQuiz: typeof conn?.relayMessage === 'function',
-    ownMemberLabel: typeof conn?.updateMemberLabel === 'function'
+    ownMemberLabel: typeof conn?.updateMemberLabel === 'function',
+    otherMemberLabel: false
   }
 }
