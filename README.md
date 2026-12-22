@@ -397,7 +397,13 @@ Il modulo `222-baileys/fun` raccoglie le superfici native più divertenti in gru
 | `sendNativeStickerPack` | `sendStickerPack` |
 | `sendNativePhotoPoll` | `sendPhotoPoll` |
 | `sendRoundVideoNote` | `sendVideoNote` |
-| `sendProPoll` | `sendAdvancedPoll` |
+| `sendProPoll`, `sendAdvancedPoll` | `sendPoll` (anonimo, suggerisci, scadenza inclusi) |
+| `extractText` | `messageText` |
+| `parseMarkdownTable` | `parseMarkdownTables` |
+| `forwardMessage`, `starMessage` | `forwardMessages`, `starMessages` |
+| `sendKeepInChat`, `keepMessageForAll` | `sendKeepMessage` (nativo keepInChat) |
+| `sendConfettiReaction` | `sendReaction` |
+| `sendCloseFriendsStatus` | `sendStatus` |
 | `sendButtons` | `sendInteractive` |
 | `sendGroupStatus` (da `extras`) | `sendGroupStatus` (in `advanced`) |
 | `channelDirectorySearch`, `sendWidget`, `privateRelay`, `sendButtonLocation`, `createChannelTools` | `searchChannels`, `sendA2UI`, `sendPrivateRelay`, `sendLocationButton`, `channelTools` |

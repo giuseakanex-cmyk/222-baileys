@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { sendQuiz, sendStickerPack } from './advanced.js'
 import { sendPhotoPoll } from './plus.js'
-import { sendVideoNote } from './toolkit.js'
+import { sendKeepMessage, sendVideoNote } from './toolkit.js'
+import { sendReaction } from './helpers.js'
 
 const needSend = conn => {
   if (typeof conn?.sendMessage !== 'function') throw new Error('222-baileys: socket senza sendMessage')
@@ -37,7 +38,7 @@ export async function setMemberLabelFor(conn, groupJid, userJid, label) {
 
 export async function sendConfettiReaction(conn, jid, key) {
   if (!key) throw new Error('sendConfettiReaction: chiave messaggio mancante')
-  return needSend(conn)(jid, { react: { text: '🎉', key } })
+  return sendReaction(conn, jid, key, '🎉')
 }
 
 export const photoPollHash = image => createHash('sha256').update(image).digest()
@@ -83,6 +84,5 @@ export async function sendScheduledCallCard(conn, jid, { title = 'Chiamata 𝟐�
 }
 
 export async function sendKeepInChat(conn, jid, { key, keep = true, quoted = null } = {}) {
-  if (!key?.id) throw new Error('sendKeepInChat: chiave messaggio mancante')
-  return relayNative(conn, jid, { keepInChatMessage: { key, keepType: keep ? 1 : 2, timestampMs: Date.now() } }, quoted)
+  return sendKeepMessage(conn, jid, key, keep, { quoted })
 }

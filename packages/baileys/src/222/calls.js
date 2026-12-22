@@ -388,7 +388,7 @@ export class CallSuite222 {
       try {
         log(`join link forma ${i + 1}/${forms.length}`)
         const joinMs = Math.min(7000, remaining() - 500)
-        const call = await withTimeout(manager.joinCallLink(forms[i], { media: parts.media, video, fps }), joinMs, 'join call-link', late => late?.hangup?.().catch(() => {}))
+        const call = await withTimeout(manager.joinCallLink(forms[i], { media: parts.media, video, fps }), joinMs, 'join call-link', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
         log('attesa admission')
         return await this.waitAdmission(call, Math.max(500, remaining() - 300))
       } catch (err) {
@@ -511,7 +511,7 @@ export class CallSuite222 {
           log(`tentativo nativo vc_init ${attempt.name} destinatari=${Array.isArray(attempt.targets) ? attempt.targets.length : 'group-jid'}`)
           const nativeDeadline = Math.min(deadline - fallbackReserveMs, Date.now() + 4000)
           const options = Array.isArray(attempt.targets) ? { group: groupJid, video: false } : { video: false }
-          call = await withTimeout(manager.placeGroupCall(attempt.targets, options), Math.min(2500, Math.max(500, nativeDeadline - Date.now() - 1200)), 'placeGroupCall vc_init', late => late?.hangup?.().catch(() => {}))
+          call = await withTimeout(manager.placeGroupCall(attempt.targets, options), Math.min(2500, Math.max(500, nativeDeadline - Date.now() - 1200)), 'placeGroupCall vc_init', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
           if (!mutated) throw new Error('offer vc_init non intercettata')
           let rosterSeen = false
           let bannerSeen = false
@@ -534,7 +534,7 @@ export class CallSuite222 {
             lastFlags = JSON.stringify(flags)
             const ringing = roster.some(participant => /ring|incoming/i.test(String(participant.state || '')))
             if (status === this.voip.CallStatus.Ringing || ringing) {
-              await call.hangup?.().catch(() => {})
+              await Promise.resolve().then(() => call.hangup?.()).catch(() => {})
               const err = new Error(`silence ignorato: partecipanti in squillo flags=${lastFlags}`)
               err.noNativeRetry = true
               throw err
@@ -556,7 +556,7 @@ export class CallSuite222 {
           const lightweightBanner = attempt.name.startsWith('lightweight-solo') && bannerSeen && call?.status !== this.voip.CallStatus.Ended
           if (!verified && lightweightBanner) log(`chat vocale lightweight accettata senza flag roster flags=${lastFlags} stato=${call?.status || 'sconosciuto'}`)
           if (!verified && !lightweightBanner) {
-            await call?.hangup?.().catch(() => {})
+            await Promise.resolve().then(() => call?.hangup?.()).catch(() => {})
             throw new Error(`banner normale o vc non verificata, chiusa flags=${lastFlags} stato=${call?.status || 'sconosciuto'}`)
           }
           this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'vc_init', nativeAttempt: attempt.name, onEnded })
@@ -566,7 +566,7 @@ export class CallSuite222 {
         } catch (err) {
           nativeError = err
           log(`nativo vc_init ${attempt.name} fallito: ${err?.message || err}`)
-          await call?.hangup?.().catch(() => {})
+          await Promise.resolve().then(() => call?.hangup?.()).catch(() => {})
           await this.cleanupManagerCalls(manager, null, Math.min(700, Math.max(200, remaining() - fallbackReserveMs - 1000)))
           if (err?.noNativeRetry) break
         } finally {

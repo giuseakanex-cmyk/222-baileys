@@ -1,4 +1,6 @@
-import { sendInteractive } from './helpers.js'
+import { sendInteractive, sendPoll } from './helpers.js'
+import { parseMarkdownTables } from './next.js'
+import { sendStatus } from './extras.js'
 import { normalizeJid } from './jid.js'
 
 const clean = (value, fallback = '') => String(value ?? fallback).trim()
@@ -41,11 +43,7 @@ export const sendOrderCard = (conn, jid, { order = {}, actions = ['details', 'st
   const buttons = actions.map(action => builders[action]?.(undefined, order)).filter(Boolean)
   return card(conn, jid, { ...options, text: options.text || `Ordine ${clean(order.id || order.orderId)}`, buttons })
 }
-export async function sendAdvancedPoll(conn, jid, { name, options = [], selectableCount = 1, hideParticipantName = false, allowAddOption = false, endTime = null, toAnnouncementGroup = false, quoted = null, mentions = [] } = {}) {
-  const poll = params({ name: clean(name), values: options.map(option => clean(option?.text || option)).filter(Boolean), selectableCount, hideParticipantName: hideParticipantName || undefined, allowAddOption: allowAddOption || undefined, endTime: endTime ? Math.floor(new Date(endTime).getTime() / 1000) : undefined, toAnnouncementGroup: toAnnouncementGroup || undefined })
-  if (!poll.name || poll.values.length < 2) throw new Error('sendAdvancedPoll: nome e almeno 2 opzioni')
-  return conn.sendMessage(jid, { poll, mentions }, { quoted })
-}
+export const sendAdvancedPoll = sendPoll
 export async function sendPollVote(conn, pollMessage, selectedOptions = [], { messageSecret = null } = {}) {
   const key = pollMessage?.key || pollMessage
   if (!key?.id || !key?.remoteJid) throw new Error('sendPollVote: chiave sondaggio mancante')
@@ -76,8 +74,7 @@ export async function sendEnhancedSticker(conn, jid, sticker, { isAiSticker = fa
   return conn.sendMessage(jid, params({ sticker, isAiSticker: isAiSticker || undefined, isAvatar: isAvatar || undefined, isLottie: isLottie || undefined, accessibilityLabel: clean(accessibilityLabel) || undefined, mentions }), { quoted })
 }
 export async function sendCloseFriendsStatus(conn, content, { audience = [], mentions = [] } = {}) {
-  const statusJidList = [...new Set(audience.map(normalizeJid))]
-  return conn.sendMessage('status@broadcast', { ...content, mentions }, { statusJidList, broadcast: true })
+  return sendStatus(conn, content, { statusJidList: [...new Set(audience.map(normalizeJid))], mentions })
 }
 export const addOrEditContact = (conn, jid, contact = {}) => {
   if (typeof conn.addOrEditContact !== 'function') throw new Error('addOrEditContact non supportato da questa Baileys')
@@ -111,6 +108,5 @@ export function filterOptInRecipients(recipients = [], optedIn = []) {
   return [...new Set(recipients.map(normalizeJid))].filter(jid => allowed.has(jid))
 }
 export function parseMarkdownTable(markdown = '') {
-  const rows = clean(markdown).split('\n').map(line => line.trim()).filter(line => line.startsWith('|')).map(line => line.slice(1, -1).split('|').map(cell => cell.trim())).filter(row => !row.every(cell => /^:?-{3,}:?$/.test(cell)))
-  return rows.length ? { headers: rows[0], rows: rows.slice(1) } : { headers: [], rows: [] }
+  return parseMarkdownTables(markdown)[0] || { headers: [], rows: [] }
 }

@@ -4,6 +4,7 @@ import { generateWAMessageFromContent } from '222-baileys/internal/Utils/message
 import { initAuthCreds } from '222-baileys/internal/Utils/auth-utils.js'
 import { normalizeUsername, validateUsername } from '222-baileys/internal/Utils/username.js'
 import { normalizeJid } from './jid.js'
+import { messageText } from './helpers.js'
 
 const need = (conn, name) => {
   if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
@@ -18,11 +19,7 @@ async function relay(conn, jid, content, { quoted = null, additionalNodes = null
   await need(conn, 'relayMessage')(jid, msg.message, { messageId: msg.key.id, ...(additionalNodes ? { additionalNodes } : {}) })
   return msg
 }
-export function extractText(message) {
-  const m = message?.message || message || {}
-  const inner = m.ephemeralMessage?.message || m.viewOnceMessage?.message || m.viewOnceMessageV2?.message || m.documentWithCaptionMessage?.message || m
-  return inner.conversation || inner.extendedTextMessage?.text || inner.imageMessage?.caption || inner.videoMessage?.caption || inner.documentMessage?.caption || inner.buttonsResponseMessage?.selectedDisplayText || inner.listResponseMessage?.title || ''
-}
+export const extractText = messageText
 export class TTLCache {
   constructor({ ttlMs = 60000, max = 1000 } = {}) {
     this.ttlMs = ttlMs
@@ -408,9 +405,16 @@ export async function sendBroadcast(conn, recipients = [], content, { delayMs = 
   }
   return { total: targets.length, sent: results.filter(item => item.ok).length, failed: results.filter(item => !item.ok).length, results }
 }
-export async function sendKeepMessage(conn, jid, key, keep = true) {
-  if (typeof conn?.keepMessage === 'function') return conn.keepMessage(jid, key, keep)
-  return need(conn, 'sendMessage')(jid, { keep: { key, keep } })
+export async function sendKeepMessage(conn, jid, key, keep = true, { quoted = null } = {}) {
+  const target = key?.key || key
+  if (!target?.id) throw new Error('sendKeepMessage: chiave messaggio mancante')
+  if (typeof conn?.keepMessage === 'function') return conn.keepMessage(jid, target, keep)
+  if (typeof conn?.relayMessage === 'function') {
+    const msg = generateWAMessageFromContent(jid, { keepInChatMessage: { key: target, keepType: keep ? 1 : 2, timestampMs: Date.now() } }, { quoted, userJid: conn.user?.id })
+    await conn.relayMessage(jid, msg.message, { messageId: msg.key.id })
+    return msg
+  }
+  return need(conn, 'sendMessage')(jid, { keep: { key: target, keep } })
 }
 export const keepMessageForAll = sendKeepMessage
 export async function sendMusic(conn, jid, { audio, title = '', artist = '', album = '', seconds = null, quoted = null, mentions = [] } = {}) {

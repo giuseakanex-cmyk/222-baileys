@@ -527,6 +527,8 @@ export class MemberLabelStore {
 export const createMemberLabelStore = () => new MemberLabelStore()
 export async function setMemberLabel(conn, groupJid, userJid, label, { store = conn?.memberLabels || null } = {}) {
   const value = store ? store.set(groupJid, userJid, label) : { groupJid, userJid: normalizeJid(userJid), label: cleanText(label) }
+  const self = normalizeJid(userJid) === normalizeJid(conn?.user?.id || '') || normalizeJid(userJid) === normalizeJid(conn?.user?.lid || '')
+  if (self && typeof conn?.updateMemberLabel === 'function') return { ...value, synced: true, result: await conn.updateMemberLabel(groupJid, value.label) }
   const method = firstMethod(conn, ['groupMemberLabelUpdate', 'setGroupMemberLabel', 'updateGroupMemberLabel', 'setMemberLabel'])
   if (!method) return { ...value, synced: false }
   const result = await method.fn(groupJid, normalizeJid(userJid), value.label)

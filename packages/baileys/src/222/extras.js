@@ -1,4 +1,5 @@
 import { normalizeJid, toNewsletterJid } from './jid.js'
+import { forwardMessages, starMessages } from './next.js'
 
 const need = (conn, name) => {
   if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
@@ -33,10 +34,10 @@ export const archiveChat = (conn, jid, archive = true) => need(conn, 'chatModify
 export const muteChat = (conn, jid, seconds = 0) => need(conn, 'chatModify')({ mute: seconds ? Date.now() + seconds * 1000 : null }, normalizeJid(jid))
 export const pinChat = (conn, jid, pin = true) => need(conn, 'chatModify')({ pin }, normalizeJid(jid))
 export const markRead = (conn, keys) => need(conn, 'readMessages')(Array.isArray(keys) ? keys : [keys])
-export const starMessage = (conn, jid, key, star = true) => need(conn, 'chatModify')({ star: { messages: [{ id: key.id, fromMe: key.fromMe }], star } }, normalizeJid(jid))
+export const starMessage = async (conn, jid, key, star = true) => (await starMessages(conn, jid, [key], star))[0]
 export const deleteMessage = (conn, jid, key) => need(conn, 'sendMessage')(normalizeJid(jid), { delete: key })
 export const editMessage = (conn, jid, key, text) => need(conn, 'sendMessage')(normalizeJid(jid), { text, edit: key })
-export const forwardMessage = (conn, jid, message, force = false) => need(conn, 'sendMessage')(normalizeJid(jid), { forward: message, force })
+export const forwardMessage = async (conn, jid, message, force = false) => (await forwardMessages(conn, jid, [message], { force, delayMs: 0 }))[0]
 export const blockUser = (conn, jid, block = true) => need(conn, 'updateBlockStatus')(normalizeJid(jid), block ? 'block' : 'unblock')
 export const fetchBlocklist = conn => need(conn, 'fetchBlocklist')()
 export const setProfileName = (conn, name) => need(conn, 'updateProfileName')(name)

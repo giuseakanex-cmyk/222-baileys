@@ -215,11 +215,15 @@ export async function sendAlbum(conn, jid, { items = [], caption = '', quoted = 
   }
   return sent
 }
-export async function sendPoll(conn, jid, { name, options = [], selectableCount = 1, quoted = null, mentions = [] } = {}) {
-  if (options.length < 2) throw new Error('sendPoll: servono almeno 2 opzioni')
-  return conn.sendMessage(jid, {
-    poll: { name, values: options.slice(0, 12).map(o => String(o)), selectableCount }, mentions
-  }, { quoted })
+export async function sendPoll(conn, jid, { name, options = [], selectableCount = 1, hideParticipantName = false, allowAddOption = false, endTime = null, toAnnouncementGroup = false, quoted = null, mentions = [] } = {}) {
+  const values = [...new Set(options.map(o => String(o?.text ?? o).trim()).filter(Boolean))].slice(0, 12)
+  if (!String(name || '').trim() || values.length < 2) throw new Error('sendPoll: nome e almeno 2 opzioni')
+  const poll = { name: String(name).trim(), values, selectableCount }
+  if (hideParticipantName) poll.hideParticipantName = true
+  if (allowAddOption) poll.allowAddOption = true
+  if (endTime) poll.endTime = Math.floor(new Date(endTime).getTime() / 1000)
+  if (toAnnouncementGroup) poll.toAnnouncementGroup = true
+  return conn.sendMessage(jid, { poll, mentions }, { quoted })
 }
 export async function sendEvent(conn, jid, { name, description = '', startTime, endTime = null, location = null, joinLink = null, quoted = null } = {}) {
   const start = Math.floor(new Date(startTime).getTime() / 1000)
