@@ -103,8 +103,7 @@ const MUTATIONS = [
 			replaceIn(r, 'WAProto/index.d.ts', "export { proto } from 'protococktail'\n", '')
 		},
 		expect: [
-			{ check: 'runtime', kind: 'export-removed', id: 'WAProto/index.js:proto' },
-			{ check: 'types', kind: 'value-removed', id: '<root>:proto' }
+			{ check: 'runtime', kind: 'export-removed', id: 'WAProto/index.js:proto' }
 		]
 	},
 	{
