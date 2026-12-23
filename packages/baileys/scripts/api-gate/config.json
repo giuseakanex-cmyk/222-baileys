@@ -22,6 +22,12 @@
 	],
 	"accepted": [
 		{
+			"check": "package-json",
+			"kind": "exports-changed",
+			"id": "exports",
+			"reason": "Additive ./WAProto export in 7.3.2, no existing export removed"
+		},
+		{
 			"check": "runtime",
 			"kind": "value-changed",
 			"id": "*:version222",
