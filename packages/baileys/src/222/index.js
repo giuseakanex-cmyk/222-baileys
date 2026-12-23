@@ -1,4 +1,4 @@
-import makeWASocket from '222-baileys/internal/Socket/index.js'
+import makeWASocket from '@itstheadvanced/baileys/internal/Socket/index.js'
 const baileys = { default: makeWASocket, makeWASocket }
 import { RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect } from './queue.js'
 import * as helpers from './helpers.js'

@@ -89,7 +89,7 @@ Baileys uploads the images for you. `productUpdate` takes the same fields as `pr
 When a customer sends an order, the message has an `orderMessage` with an `orderId`, a `token` and `sellerJid`. Pass them to `getOrderDetails`:
 
 ```typescript
-import { normalizeMessageContent } from 'baileys'
+import { normalizeMessageContent } from '@itstheadvanced/baileys'
 
 sock.ev.on('messages.upsert', async ({ messages }) => {
   for (const msg of messages) {

@@ -37,7 +37,7 @@ await sock.removeUsername()
 `setUsername` and `checkUsernameAvailability` run the same checks as WhatsApp Web before they send anything. You can run them yourself with `validateUsername`, which returns the first rule the username breaks, or `undefined`. It does not strip the `@`, so pass the input through `normalizeUsername` first, like the socket methods do:
 
 ```typescript
-import { normalizeUsername, validateUsername } from 'baileys'
+import { normalizeUsername, validateUsername } from '@itstheadvanced/baileys'
 
 validateUsername(normalizeUsername('@jane.doe')) // undefined
 validateUsername('my.whatsapp') // 'INVALID_WORD'
@@ -124,7 +124,7 @@ When WhatsApp refuses a request, Baileys throws a `Boom` whose `output.statusCod
 | `UsernameErrorCode.KEY_REQUESTEE_RATE_LIMITED` (42902) | Too many username key attempts for that account |
 
 ```typescript
-import { UsernameErrorCode } from 'baileys'
+import { UsernameErrorCode } from '@itstheadvanced/baileys'
 
 try {
 	await sock.setUsername('jane.doe')

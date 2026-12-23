@@ -14,7 +14,7 @@ A socket goes through the same steps every time: it opens a WebSocket, logs in (
 **`autoConnect: false`.** The socket is created idle. You call `await sock.connect()` yourself. After a disconnect the socket stays usable: it reconnects by itself following `reconnect`, and you can call `connect()` again. Keep one socket per account for the life of your process.
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState } from 'baileys'
+import makeWASocket, { useMultiFileAuthState } from '@itstheadvanced/baileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('auth')
 const sock = makeWASocket({ auth: state, autoConnect: false })
@@ -71,7 +71,7 @@ With `autoConnect: false`, the `reconnect` option decides what happens after a d
 A custom policy gets a `ReconnectContext`:
 
 ```typescript
-import makeWASocket, { defaultReconnectPolicy, DisconnectReason } from 'baileys'
+import makeWASocket, { defaultReconnectPolicy, DisconnectReason } from '@itstheadvanced/baileys'
 
 const sock = makeWASocket({
   auth: state,

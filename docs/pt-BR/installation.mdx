@@ -22,19 +22,19 @@ A versão estável é o ponto de partida recomendado para projetos novos.
 <CodeGroup>
 
 ```bash npm
-npm install baileys
+npm install @itstheadvanced/baileys
 ```
 
 ```bash yarn
-yarn add baileys
+yarn add @itstheadvanced/baileys
 ```
 
 ```bash pnpm
-pnpm add baileys
+pnpm add @itstheadvanced/baileys
 ```
 
 ```bash bun
-bun add baileys
+bun add @itstheadvanced/baileys
 ```
 
 </CodeGroup>
@@ -66,20 +66,20 @@ Depois, rode seu script usando `packages/baileys` desse checkout. O branch `mast
 Após instalar, importe a exportação padrão no seu arquivo TypeScript ou JavaScript:
 
 ```typescript
-import makeWASocket from 'baileys'
+import makeWASocket from '@itstheadvanced/baileys'
 ```
 
 Você também pode importar exports nomeados junto com o padrão:
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState, DisconnectReason } from 'baileys'
+import makeWASocket, { useMultiFileAuthState, DisconnectReason } from '@itstheadvanced/baileys'
 ```
 
 ## Use o Baileys no Bun
 
 O Baileys 7.3.0 e superior roda no Bun 1.4.4 ou mais novo. Os testes unitários rodam no Bun a cada mudança, e o pacote publicado é instalado e carregado nele.
 
-Instale com `bun add baileys` e rode seu arquivo TypeScript diretamente:
+Instale com `bun add @itstheadvanced/baileys` e rode seu arquivo TypeScript diretamente:
 
 ```bash
 bun run index.ts

@@ -64,7 +64,7 @@ Receipts for messages you sent come in two events.
 In a one-to-one chat, Baileys emits `messages.update` with the new `status`, and `message-receipt.update` with the time of the receipt:
 
 ```typescript
-import { proto } from 'baileys'
+import { proto } from '@itstheadvanced/baileys'
 
 sock.ev.on('messages.update', updates => {
   for (const { key, update } of updates) {

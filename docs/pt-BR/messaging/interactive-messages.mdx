@@ -202,7 +202,7 @@ O recebimento e a leitura de respostas de todos esses tipos continuam funcionand
 As respostas chegam em `messages.upsert` como qualquer outra mensagem. `getInteractiveResponse` converte todos os tipos de resposta para um formato só.
 
 ```typescript
-import { getInteractiveResponse } from 'baileys'
+import { getInteractiveResponse } from '@itstheadvanced/baileys'
 
 sock.ev.on('messages.upsert', ({ messages }) => {
 	for (const msg of messages) {
@@ -242,7 +242,7 @@ Nas respostas `native_flow`, `params` traz o `paramsJson` já interpretado e `id
 Você também pode responder mensagens interativas pelo Baileys.
 
 ```typescript
-import { proto } from 'baileys'
+import { proto } from '@itstheadvanced/baileys'
 
 // quick reply on an interactive message or template
 await sock.sendMessage(jid, {
@@ -312,7 +312,7 @@ Respostas de native flow levam `native_flow_name` no nó `<enc>`. O Baileys defi
 Se você monta o proto por conta própria e envia com `relayMessage`, adicione o nó com `getBizNodeForMessage`:
 
 ```typescript
-import { getBizNodeForMessage } from 'baileys'
+import { getBizNodeForMessage } from '@itstheadvanced/baileys'
 
 const bizNode = getBizNodeForMessage(message)
 await sock.relayMessage(jid, message, {

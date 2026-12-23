@@ -2,15 +2,15 @@ import { createCipheriv, createDecipheriv, randomBytes, randomUUID, scryptSync }
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { proto } from 'protococktail'
-import { BufferJSON } from '222-baileys/internal/Utils/generics.js'
-import { generateWAMessageFromContent, prepareWAMessageMedia } from '222-baileys/internal/Utils/messages.js'
-import { initAuthCreds } from '222-baileys/internal/Utils/auth-utils.js'
-import { normalizeUsername, validateUsername } from '222-baileys/internal/Utils/username.js'
+import { BufferJSON } from '@itstheadvanced/baileys/internal/Utils/generics.js'
+import { generateWAMessageFromContent, prepareWAMessageMedia } from '@itstheadvanced/baileys/internal/Utils/messages.js'
+import { initAuthCreds } from '@itstheadvanced/baileys/internal/Utils/auth-utils.js'
+import { normalizeUsername, validateUsername } from '@itstheadvanced/baileys/internal/Utils/username.js'
 import { sendButtons, sendCarousel } from './helpers.js'
 import { normalizeJid } from './jid.js'
 
 const need = (conn, name) => {
-  if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
+  if (typeof conn?.[name] !== 'function') throw new Error(`@itstheadvanced/baileys: socket senza ${name}`)
   return conn[name].bind(conn)
 }
 const textContent = content => typeof content === 'string' ? { text: content } : { ...content }

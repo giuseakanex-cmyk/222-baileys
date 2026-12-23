@@ -2,7 +2,7 @@ import { normalizeJid, toNewsletterJid } from './jid.js'
 import { forwardMessages, starMessages } from './next.js'
 
 const need = (conn, name) => {
-  if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
+  if (typeof conn?.[name] !== 'function') throw new Error(`@itstheadvanced/baileys: socket senza ${name}`)
   return conn[name].bind(conn)
 }
 export async function sendStatus(conn, content, { statusJidList = [], mentions = [] } = {}) {

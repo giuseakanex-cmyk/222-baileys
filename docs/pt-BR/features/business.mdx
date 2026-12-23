@@ -89,7 +89,7 @@ O Baileys envia as imagens por você. `productUpdate` aceita os mesmos campos qu
 Quando um cliente envia um pedido, a mensagem tem uma `orderMessage` com `orderId`, `token` e `sellerJid`. Passe-os para `getOrderDetails`:
 
 ```typescript
-import { normalizeMessageContent } from 'baileys'
+import { normalizeMessageContent } from '@itstheadvanced/baileys'
 
 sock.ev.on('messages.upsert', async ({ messages }) => {
   for (const msg of messages) {

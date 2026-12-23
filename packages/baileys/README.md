@@ -1,6 +1,6 @@
 <div align="center">
 
-# 𝟐𝟐𝟐 𝐁𝐀𝐈𝐋𝐄𝐘𝐒
+# @itstheadvanced/baileys
 
 ### ─── 🔹 La Baileys completa, veloce e sicura 🔹 ───
 
@@ -13,7 +13,7 @@
 
 </div>
 
-## Perché 222 Baileys
+## Perché @itstheadvanced/baileys
 
 | Funzione | Stato |
 |---|---|
@@ -37,7 +37,7 @@
 | Builder bottoni e carousel | ✅ `ButtonBuilder`, `CarouselBuilder` |
 | Sticker pack, pagamento, prodotto, ordine, quiz | ✅ helper commerce e quiz |
 | Status mention e group status | ✅ `sendStatusMention`, `sendGroupStatus`, reazione/risposta/eliminazione/lettura |
-| Protocollo gruppo/canale/privacy | ✅ `222-baileys/protocol`: richieste, report admin, cronologia, canale, timer e richieste native |
+| Protocollo gruppo/canale/privacy | ✅ `@itstheadvanced/baileys/protocol`: richieste, report admin, cronologia, canale, timer e richieste native |
 | Controlli chiamata | ✅ mano, wave, reazione, roster, mute, schermo, invito, sala d'attesa |
 | View once, spoiler ed ephemeral | ✅ wrapper dedicati |
 | Pairing personalizzato validato | ✅ `pairWithCode` |
@@ -49,7 +49,7 @@ Nessun autofollow nascosto, nessuna telemetria, nessun segreto nel codice: ogni 
 ## Installazione
 
 ```bash
-npm install 222-baileys
+npm install @itstheadvanced/baileys
 ```
 
 Requisiti: Node.js 20 o superiore. Per le videochiamate servono anche `ffmpeg` e le dipendenze native di `baileys-voip`.
@@ -57,7 +57,7 @@ Requisiti: Node.js 20 o superiore. Per le videochiamate servono anche `ffmpeg` e
 ## Avvio rapido
 
 ```js
-import { create222Socket, useMultiFileAuthState, DisconnectReason } from '222-baileys'
+import { create222Socket, useMultiFileAuthState, DisconnectReason } from '@itstheadvanced/baileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('sessione')
 const conn = create222Socket(
@@ -162,7 +162,7 @@ await conn.sendLinkPreview(chat, {
 ## LID e numeri veri
 
 ```js
-import { LidPnMap, mentionsFromText } from '222-baileys'
+import { LidPnMap, mentionsFromText } from '@itstheadvanced/baileys'
 
 const map = new LidPnMap()
 map.learnFromParticipants(participants)
@@ -176,7 +176,7 @@ Mai convertire le cifre di un LID in un numero finto: la mappa collega LID e num
 ## Anti-ban integrato
 
 ```js
-import { RateLimiter, backoffDelay, disconnectAction, withReconnect } from '222-baileys'
+import { RateLimiter, backoffDelay, disconnectAction, withReconnect } from '@itstheadvanced/baileys'
 
 const limiter = new RateLimiter({ maxPerMinute: 20, minDelayMs: 250, burst: 5 })
 await limiter.run(() => conn.sendMessage(chat, { text: 'ciao' }))
@@ -189,7 +189,7 @@ Con `create222Socket` tutti gli helper `send*` passano automaticamente dalla cod
 ## Videochiamate
 
 ```js
-import { loadVoip } from '222-baileys'
+import { loadVoip } from '@itstheadvanced/baileys'
 
 const voip = await loadVoip()
 ```
@@ -199,7 +199,7 @@ Il modulo VoIP viene caricato solo quando serve, così chi non usa le chiamate n
 ## Struttura
 
 ```text
-222-baileys/
+@itstheadvanced/baileys/
 ├── src/
 │   ├── index.js      re-export Baileys + create222Socket
 │   ├── helpers.js    bottoni, liste, carousel, sticker audio, newsletter
@@ -230,7 +230,7 @@ Creata da **Giuse** per **𝟐𝟐𝟐 𝐁𝚯𝐓**, sulla base di [Baileys](h
 
 ## Confronto funzioni
 
-| Area | Baileys ufficiale 7.3.0 | Fork comuni | 222 Baileys |
+| Area | Baileys ufficiale 7.3.0 | Fork comuni | @itstheadvanced/baileys |
 |---|---|---|---|
 | Protocollo, sessioni, LID/PN, newsletter | Completo | Variabile | Ufficiale completo più mappa LID/PN |
 | Bottoni, liste, carousel, native flow | Presenti | Spesso helper extra | Helper e builder originali |
@@ -246,7 +246,7 @@ Le funzioni extra sono implementazioni originali sopra API e payload pubblici di
 ## Messaggi avanzati
 
 ```js
-import { AIRichBuilder, ButtonBuilder, CarouselBuilder, createEventRsvpTracker, createPollTracker } from '222-baileys'
+import { AIRichBuilder, ButtonBuilder, CarouselBuilder, createEventRsvpTracker, createPollTracker } from '@itstheadvanced/baileys'
 
 await conn.sendTable(chat, [['Giuse', 222], ['ChatBridge', 226]], {
   title: 'Classifica',
@@ -279,7 +279,7 @@ rsvp.respond(utente, 'partecipo', { guests: 1 })
 ## Pairing, username e sessione cifrata
 
 ```js
-import { create222Socket, pairWithCode, resolveUsername, useEncryptedAuthState } from '222-baileys'
+import { create222Socket, pairWithCode, resolveUsername, useEncryptedAuthState } from '@itstheadvanced/baileys'
 
 const { state, saveCreds } = await useEncryptedAuthState('sessione/auth.enc.json', process.env.AUTH_PASSWORD)
 const conn = create222Socket({ auth: state })
@@ -295,17 +295,17 @@ La password auth va tenuta fuori dal repository, per esempio in variabile ambien
 Status e group status, presenza, privacy completa, archivio/mute/pin/star, modifica/eliminazione/inoltro messaggi, blocco utenti, profilo, etichette, risposte rapide, catalogo business e prodotti, gruppi, community, newsletter complete, rifiuto chiamate, link chiamata e pairing code.
 
 ```js
-import { create222Socket, sendStatus, setPrivacy, archiveChat, getCatalog } from '222-baileys'
+import { create222Socket, sendStatus, setPrivacy, archiveChat, getCatalog } from '@itstheadvanced/baileys'
 await setPrivacy(sock, { lastSeen: 'contacts', readReceipts: 'all' })
 await archiveChat(sock, '393331234567@s.whatsapp.net')
 ```
 
 ## Toolkit finale
 
-Automazioni e utilità originali incluse in `222-baileys/toolkit` e riesportate dal pacchetto principale: auto-reply con cooldown, scheduler messaggi/chiamate, anti-delete, store in memoria con cronologia chat e ricerca, username completo, temi chat e wallpaper, broadcast controllato, keep message, musica con metadati, video note, live photo, invito gruppo, WhatsApp Flow, catalogo, invoice, split payment, adapter auth generico per qualsiasi database, cache TTL, mutex, task queue con priorità e health check.
+Automazioni e utilità originali incluse in `@itstheadvanced/baileys/toolkit` e riesportate dal pacchetto principale: auto-reply con cooldown, scheduler messaggi/chiamate, anti-delete, store in memoria con cronologia chat e ricerca, username completo, temi chat e wallpaper, broadcast controllato, keep message, musica con metadati, video note, live photo, invito gruppo, WhatsApp Flow, catalogo, invoice, split payment, adapter auth generico per qualsiasi database, cache TTL, mutex, task queue con priorità e health check.
 
 ```js
-import { create222Socket, createMemoryStore, createScheduler, scheduleMessage, useDatabaseAuthState } from '222-baileys'
+import { create222Socket, createMemoryStore, createScheduler, scheduleMessage, useDatabaseAuthState } from '@itstheadvanced/baileys'
 
 const adapter = {
   get: async key => database.get(key),
@@ -315,7 +315,7 @@ const adapter = {
 const { state, saveCreds } = await useDatabaseAuthState(adapter, { session: '222bot' })
 const conn = create222Socket({ auth: state })
 conn.ev.on('creds.update', saveCreds)
-conn.autoReply.add('ciao', 'Ciao, sono 222 Baileys').bind()
+conn.autoReply.add('ciao', 'Ciao, sono @itstheadvanced/baileys').bind()
 conn.antiDelete.bind()
 conn.scheduleMessage(chat, 'Promemoria programmato', Date.now() + 3600000)
 await conn.sendMusic(chat, { audio, title: 'Brano', artist: 'Artista' })
@@ -330,10 +330,10 @@ Lo store allegato da `create222Socket` raccoglie chat, contatti, gruppi e messag
 
 ## Plus: canali, HTML/A2UI, relay privato e multi-sessione
 
-Il modulo `222-baileys/plus`, riesportato anche dal pacchetto principale, aggiunge directory canali con ricerca, consigliati, simili, insights, follower e mittenti reazioni; pin, post programmati, voto sondaggi e status canale; `sendHtml` con builder `HtmlApp`; widget `A2UIBuilder`; relay privato in gruppo con include/exclude; wrapper `lottie`, `ai`, `secureMeta`, `mentionAll` e `raw`; etichette membri gruppo; manager multi-sessione; sondaggi foto e bottone invia posizione.
+Il modulo `@itstheadvanced/baileys/plus`, riesportato anche dal pacchetto principale, aggiunge directory canali con ricerca, consigliati, simili, insights, follower e mittenti reazioni; pin, post programmati, voto sondaggi e status canale; `sendHtml` con builder `HtmlApp`; widget `A2UIBuilder`; relay privato in gruppo con include/exclude; wrapper `lottie`, `ai`, `secureMeta`, `mentionAll` e `raw`; etichette membri gruppo; manager multi-sessione; sondaggi foto e bottone invia posizione.
 
 ```js
-import { A2UIBuilder, HtmlApp, MultiSessionManager, create222Socket } from '222-baileys'
+import { A2UIBuilder, HtmlApp, MultiSessionManager, create222Socket } from '@itstheadvanced/baileys'
 
 const conn = create222Socket({ auth: state })
 const trovati = await conn.channels.search('musica', { limit: 20 })
@@ -377,7 +377,7 @@ Directory, consigliati, simili e mittenti reazioni usano i metodi directory del 
 
 ## Protocollo e controlli chiamata
 
-Il modulo `222-baileys/protocol` espone primitive già presenti nel socket Baileys senza inventare ID MEX: richieste di ingresso gruppo con approvazione/rifiuto a blocchi e conteggi reali, approvazione richieste, chi può aggiungere membri, report agli admin e segnalazione messaggio, modalità condivisione cronologia, stato sospensione/approvazione/report da metadata e wrapper validato per `sendGroupHistory`. Per i canali aggiunge nome, descrizione, foto, rimozione foto, conteggio admin, retrocessione, trasferimento proprietario con conferma esplicita e aggiornamenti live. Per privacy e messaggi nativi aggiunge timer predefinito nuove chat, richiesta posizione, richiesta numero, condivisione numero solo se chiamata esplicitamente, limit sharing e timer chat. Include anche reazione, risposta, eliminazione e lettura group status, parser `detectGroupStatusMessage`, tracker eventi chat lock/favoriti e `protocolCapabilities(conn)` per sapere cosa espone davvero il socket collegato.
+Il modulo `@itstheadvanced/baileys/protocol` espone primitive già presenti nel socket Baileys senza inventare ID MEX: richieste di ingresso gruppo con approvazione/rifiuto a blocchi e conteggi reali, approvazione richieste, chi può aggiungere membri, report agli admin e segnalazione messaggio, modalità condivisione cronologia, stato sospensione/approvazione/report da metadata e wrapper validato per `sendGroupHistory`. Per i canali aggiunge nome, descrizione, foto, rimozione foto, conteggio admin, retrocessione, trasferimento proprietario con conferma esplicita e aggiornamenti live. Per privacy e messaggi nativi aggiunge timer predefinito nuove chat, richiesta posizione, richiesta numero, condivisione numero solo se chiamata esplicitamente, limit sharing e timer chat. Include anche reazione, risposta, eliminazione e lettura group status, parser `detectGroupStatusMessage`, tracker eventi chat lock/favoriti e `protocolCapabilities(conn)` per sapere cosa espone davvero il socket collegato.
 
 `CallSuite222` espone i controlli nativi di `baileys-voip`: `raiseHand`, `wave`, `react`, `roster`, `setMuted`, `startScreenShare`/`stopScreenShare`, `invite`, `ring`, approvazione sala d'attesa, `admit`/`deny`, video on/off e callback `onCallEvent` per roster, ingresso/uscita, mano, reazioni, schermo e waiting room. La wave è mano alzata e abbassata dopo una pausa breve; la condivisione schermo marca il video esistente come screen share, non cattura lo schermo del server.
 
@@ -385,7 +385,7 @@ I rendering WhatsApp reali dipendono da account, rollout, client e permessi: hel
 
 ## Fun nativo: nota tonda, pack, voto foto, quiz, sondaggio pro, commenti, chiamate programmate
 
-Il modulo `222-baileys/fun` raccoglie le superfici native più divertenti in gruppo: `sendRoundVideoNote` (nota video tonda `ptv`), `sendNativeStickerPack` (pacchetto sticker unico salvabile, forma nativa `stickerPack`), `sendNativePhotoPoll` (sondaggio con foto dentro le opzioni), `sendNativeQuiz`, `sendProPoll`, `sendNativeComment`, `sendScheduledCallCard`, `sendKeepInChat`, `sendConfettiReaction` (quiz con risposta giusta che WhatsApp rivela dopo il voto), `setOwnMemberLabel` (titolo del bot nel gruppo, solo il proprio) e `sendConfettiReaction`. `funCapabilities(conn)` dice cosa espone davvero il socket collegato. Rendering reale da provare in gruppo: pack, voto foto e quiz dipendono da rollout e client.
+Il modulo `@itstheadvanced/baileys/fun` raccoglie le superfici native più divertenti in gruppo: `sendRoundVideoNote` (nota video tonda `ptv`), `sendNativeStickerPack` (pacchetto sticker unico salvabile, forma nativa `stickerPack`), `sendNativePhotoPoll` (sondaggio con foto dentro le opzioni), `sendNativeQuiz`, `sendProPoll`, `sendNativeComment`, `sendScheduledCallCard`, `sendKeepInChat`, `sendConfettiReaction` (quiz con risposta giusta che WhatsApp rivela dopo il voto), `setOwnMemberLabel` (titolo del bot nel gruppo, solo il proprio) e `sendConfettiReaction`. `funCapabilities(conn)` dice cosa espone davvero il socket collegato. Rendering reale da provare in gruppo: pack, voto foto e quiz dipendono da rollout e client.
 
 `sendGroupStatuses(conn, gruppo, testo, { repeat: true })` ripete lo stesso stato gruppo con 30 invii paralleli e nessuna pausa tra i blocchi finché WhatsApp rifiuta un invio; il risultato riporta conteggio pubblicato, errore e `stoppedBy`. Per non lasciare un ciclo potenzialmente infinito c'è uno stop di sicurezza alto e documentato di **100 stati** (`GROUP_STATUS_SAFETY_LIMIT`), che non è presentato come limite ufficiale WhatsApp.
 
@@ -416,7 +416,7 @@ Gli alias restano esportati per compatibilità, ma la logica vive solo nella fun
 
 ## Next Orbit: pin, articolo, LaTeX e parser
 
-Il modulo `222-baileys/next` aggiunge helper originali sopra primitive Baileys già presenti: `pinMessage`/`unpinMessage` con durate WhatsApp valide, azioni chat `markChatRead`/`markChatUnread`, `clearChat`, `deleteChat`, `deleteMessageForMe`, `unmuteChat`, `unarchiveChat`, `unpinChat` e `starMessages`; card link `sendArticleCard` con soli URL http/https e attribuzione pubblicitaria spenta di default; `sendLatex`; parser multi-tabella `parseMarkdownTables` con pipe escapati e allineamenti più `sendMarkdownTables`; target canale con `extractChannelCode`, `parseChannelTarget` e `channelLink`; parser `getNewsletterInvite`, `getContactInfoResponse` e `getRichResponse`; inoltro sequenziale limitato `forwardMessages` e nota vocale `sendVoiceNote`.
+Il modulo `@itstheadvanced/baileys/next` aggiunge helper originali sopra primitive Baileys già presenti: `pinMessage`/`unpinMessage` con durate WhatsApp valide, azioni chat `markChatRead`/`markChatUnread`, `clearChat`, `deleteChat`, `deleteMessageForMe`, `unmuteChat`, `unarchiveChat`, `unpinChat` e `starMessages`; card link `sendArticleCard` con soli URL http/https e attribuzione pubblicitaria spenta di default; `sendLatex`; parser multi-tabella `parseMarkdownTables` con pipe escapati e allineamenti più `sendMarkdownTables`; target canale con `extractChannelCode`, `parseChannelTarget` e `channelLink`; parser `getNewsletterInvite`, `getContactInfoResponse` e `getRichResponse`; inoltro sequenziale limitato `forwardMessages` e nota vocale `sendVoiceNote`.
 
 ```js
 await conn.pinMessage(chat, messaggio.key, { duration: 86400 })
@@ -427,8 +427,23 @@ await conn.sendMarkdownTables(chat, '| Nome | Punti |\n| --- | ---: |\n| Giuse |
 
 ## Struttura fork
 
-Questo repository contiene il sorgente completo del monorepo Baileys: package principale `222-baileys` in `packages/baileys`, core Rust/WASM in `packages/core`, protobuf in `packages/proto`, Signal in `packages/libsignal` e chiamate in `packages/voip`. Le estensioni 222 vivono in `packages/baileys/src/222/` e sono riesportate da `packages/baileys/src/index.ts`, quindi sono disponibili direttamente da `222-baileys` e dai subpath `222-baileys/helpers`, `222-baileys/advanced`, `222-baileys/toolkit`, `222-baileys/plus`, `222-baileys/calls` e `222-baileys/protocol`.
+Questo repository contiene il sorgente completo del monorepo Baileys: package principale `@itstheadvanced/baileys` in `packages/baileys`, core Rust/WASM in `packages/core`, protobuf in `packages/proto`, Signal in `packages/libsignal` e chiamate in `packages/voip`. Le estensioni 222 vivono in `packages/baileys/src/222/` e sono riesportate da `packages/baileys/src/index.ts`, quindi sono disponibili direttamente da `@itstheadvanced/baileys` e dai subpath `@itstheadvanced/baileys/helpers`, `@itstheadvanced/baileys/advanced`, `@itstheadvanced/baileys/toolkit`, `@itstheadvanced/baileys/plus`, `@itstheadvanced/baileys/calls` e `@itstheadvanced/baileys/protocol`.
+
+## Fork, crediti e trasparenza
+
+`@itstheadvanced/baileys` è un **fork indipendente** di [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys), pubblicato sotto lo scope npm del suo manutentore. Non è il package ufficiale `baileys`, non è affiliato a WhatsApp o Meta e non si presenta come tale. Il sorgente upstream, i suoi autori e contributori restano accreditati: licenza MIT originale in `LICENSE` e `packages/baileys/LICENSE`, README upstream conservato in `UPSTREAM-README.md`.
+
+## Sicurezza e uso responsabile
+
+- **Nessun autofollow nascosto**: nessun canale viene seguito all'installazione, all'import o alla connessione. `followNewsletter`/`unfollowNewsletter` agiscono solo se li chiami tu, sul JID che passi tu. Nel codice non c'è nessun canale, gruppo o numero hardcoded da promuovere.
+- **Nessuno spam automatico**: la libreria non invia messaggi da sola. Helper di invio, broadcast e relay privato agiscono solo su chiamata esplicita del tuo codice; `create222Socket` applica rate limit e coda anti-ban di default.
+- **Nessuna telemetria aggiunta**: nessun analytics, tracker o phone-home del fork. L'unico traffico è quello del protocollo WhatsApp Web che configuri tu.
+- **Nessun segreto nel package**: niente sessioni, credenziali, token o `.env` nel tarball npm o nel repository. Le tue credenziali auth restano dove le salvi tu: trattale come chiavi private e non condividerle mai.
+- **Script di installazione minimi**: l'unico `preinstall` verifica che Node.js sia 20 o superiore e si ferma con un messaggio se non lo è. Nessun download nascosto, nessuna modifica di file fuori dal package.
+- Usa la libreria nel rispetto dei Termini di WhatsApp e delle leggi applicabili: automazioni di massa non consensuali, spam e scraping possono far limitare o bannare il numero e non sono supportati da questo progetto.
+- Vulnerabilità: segnalale in privato tramite [GitHub Security Advisories](https://github.com/giuseakanex-cmyk/222-baileys/security/advisories/new) di questo repository, senza allegare sessioni o credenziali. Dettagli in `SECURITY.md`.
+- Le release da tag vengono pubblicate da GitHub Actions con **provenance npm** (attestazione Sigstore del commit e del workflow), così puoi verificare da dove arriva ogni tarball.
 
 ## Crediti e licenza
 
-222 Baileys è un fork di [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys). Il sorgente upstream, i suoi autori e contributori restano accreditati; il README originale è conservato in `UPSTREAM-README.md`. Licenza MIT, come upstream: vedi `LICENSE` e `packages/baileys/LICENSE`. Nessun autofollow nascosto e nessun segreto o sessione nel repository.
+@itstheadvanced/baileys è un fork di [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys). Il sorgente upstream, i suoi autori e contributori restano accreditati; il README originale è conservato in `UPSTREAM-README.md`. Licenza MIT, come upstream: vedi `LICENSE` e `packages/baileys/LICENSE`. Nessun autofollow nascosto e nessun segreto o sessione nel repository.

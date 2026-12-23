@@ -8,7 +8,7 @@ import {
 	proto,
 	type SignalDataTypeMap,
 	type WASocket
-} from '222-baileys'
+} from '@itstheadvanced/baileys'
 import { type CallStanzaAck, createVoipHost, tapCallStanzas } from '../src/baileys-host.js'
 
 const peer = '1234@lid'

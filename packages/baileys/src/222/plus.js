@@ -1,12 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { proto } from 'protococktail'
-import { generateWAMessage, generateWAMessageFromContent, prepareWAMessageMedia } from '222-baileys/internal/Utils/messages.js'
+import { generateWAMessage, generateWAMessageFromContent, prepareWAMessageMedia } from '@itstheadvanced/baileys/internal/Utils/messages.js'
 import { normalizeJid, toNewsletterJid } from './jid.js'
 import { sendButtons, sendList } from './helpers.js'
 import { AIRichBuilder, sendRichMessage } from './advanced.js'
 
 const need = (conn, name) => {
-  if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
+  if (typeof conn?.[name] !== 'function') throw new Error(`@itstheadvanced/baileys: socket senza ${name}`)
   return conn[name].bind(conn)
 }
 const firstMethod = (conn, names) => {
@@ -73,7 +73,7 @@ async function channelQuery(conn, names, args, { queryId = null, dataPath = null
   if (queryId && dataPath && typeof conn?.executeWMexQuery === 'function') {
     return conn.executeWMexQuery(variables || args[0] || {}, queryId, dataPath)
   }
-  throw new Error(`222-baileys: funzione canale non esposta dal socket (${names.join('/')}); passa queryId/dataPath MEX o usa un socket con supporto directory`)
+  throw new Error(`@itstheadvanced/baileys: funzione canale non esposta dal socket (${names.join('/')}); passa queryId/dataPath MEX o usa un socket con supporto directory`)
 }
 export async function searchChannels(conn, query = '', { categories = [], limit = 20, cursor = null, country = null, language = null, queryId = null, dataPath = null } = {}) {
   const options = { query: String(query), categories: asArray(categories), limit, cursor, country, language }
@@ -114,7 +114,7 @@ export async function channelFollowers(conn, channel, { limit = 100, cursor = nu
   if (method) result = await method.fn(jid, { limit, cursor })
   else if (queryId && dataPath && typeof conn?.executeWMexQuery === 'function') result = await conn.executeWMexQuery({ newsletter_id: jid, limit, cursor }, queryId, dataPath)
   else if (typeof conn?.newsletterSubscribers === 'function') result = await conn.newsletterSubscribers(jid)
-  else throw new Error('222-baileys: socket senza newsletterFollowers/newsletterSubscribers')
+  else throw new Error('@itstheadvanced/baileys: socket senza newsletterFollowers/newsletterSubscribers')
   const list = result?.followers || result?.subscribers || result?.users || result?.items || result
   const followers = asArray(list).map(user => typeof user === 'string' ? { jid: normalizeJid(user) } : { ...user, jid: user.jid || user.id ? normalizeJid(user.jid || user.id) : null })
   return { jid, followers: followers.slice(0, limit), total: result?.total || result?.count || followers.length, cursor: result?.cursor || result?.nextCursor || null, raw: result }
@@ -156,7 +156,7 @@ export async function channelReactionSenders(conn, channel, serverMessageId, { l
   } else if (typeof conn?.newsletterFetchMessages === 'function') {
     result = await conn.newsletterFetchMessages(jid, limit)
   } else {
-    throw new Error('222-baileys: socket senza channelReactionSenders/newsletterFetchMessages')
+    throw new Error('@itstheadvanced/baileys: socket senza channelReactionSenders/newsletterFetchMessages')
   }
   const reactions = []
   const visit = value => {

@@ -6,7 +6,7 @@ name: Bun
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
 
 permissions:
@@ -40,12 +40,12 @@ jobs:
         run: pnpm build
 
       - name: Install and load the packed packages
-        run: pnpm --filter baileys test:bun-smoke
+        run: pnpm --filter @itstheadvanced/baileys test:bun-smoke
 
       - name: Run the Bun specs
-        run: pnpm --filter baileys exec bun test --isolate .spec.ts
+        run: pnpm --filter @itstheadvanced/baileys exec bun test --isolate .spec.ts
 
       # Bun 1.4.4 lacks the async fake timers that parts of the Jest suite use.
       - name: Run the unit suite
         if: matrix.bun == 'latest'
-        run: pnpm --filter baileys test:bun
+        run: pnpm --filter @itstheadvanced/baileys test:bun

@@ -1,8 +1,8 @@
 {
-  "name": "222-baileys",
+  "name": "@itstheadvanced/baileys",
   "type": "module",
   "version": "7.3.0",
-  "description": "222 Baileys: fork completo WhatsApp Web con interattivi, AIRich, commerce, automazioni, store, scheduler, auth database e protezioni anti-ban",
+  "description": "@itstheadvanced/baileys: fork completo WhatsApp Web con interattivi, AIRich, commerce, automazioni, store, scheduler, auth database e protezioni anti-ban",
   "keywords": [
     "baileys",
     "whatsapp",
@@ -19,10 +19,12 @@
     "directory": "packages/baileys"
   },
   "license": "MIT",
-  "author": "Giuse",
+  "author": "itstheadvanced",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "files": [
+    "LICENSE",
+    "README.md",
     "lib/**/*.js",
     "lib/**/*.d.ts",
     "WAProto/index.js",

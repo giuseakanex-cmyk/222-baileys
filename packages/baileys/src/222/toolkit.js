@@ -1,18 +1,18 @@
 import { proto } from 'protococktail'
-import { BufferJSON } from '222-baileys/internal/Utils/generics.js'
-import { generateWAMessageFromContent } from '222-baileys/internal/Utils/messages.js'
-import { initAuthCreds } from '222-baileys/internal/Utils/auth-utils.js'
-import { normalizeUsername, validateUsername } from '222-baileys/internal/Utils/username.js'
+import { BufferJSON } from '@itstheadvanced/baileys/internal/Utils/generics.js'
+import { generateWAMessageFromContent } from '@itstheadvanced/baileys/internal/Utils/messages.js'
+import { initAuthCreds } from '@itstheadvanced/baileys/internal/Utils/auth-utils.js'
+import { normalizeUsername, validateUsername } from '@itstheadvanced/baileys/internal/Utils/username.js'
 import { normalizeJid } from './jid.js'
 import { messageText } from './helpers.js'
 
 const need = (conn, name) => {
-  if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
+  if (typeof conn?.[name] !== 'function') throw new Error(`@itstheadvanced/baileys: socket senza ${name}`)
   return conn[name].bind(conn)
 }
 const firstMethod = (conn, names) => {
   for (const name of names) if (typeof conn?.[name] === 'function') return conn[name].bind(conn)
-  throw new Error(`222-baileys: socket senza ${names.join('/')}`)
+  throw new Error(`@itstheadvanced/baileys: socket senza ${names.join('/')}`)
 }
 async function relay(conn, jid, content, { quoted = null, additionalNodes = null } = {}) {
   const msg = generateWAMessageFromContent(jid, content, { quoted, userJid: conn.user?.id })
@@ -524,7 +524,7 @@ const serialize = value => JSON.parse(JSON.stringify(value, BufferJSON.replacer)
 const deserialize = value => value === undefined || value === null ? value : JSON.parse(JSON.stringify(value), BufferJSON.reviver)
 export async function useDatabaseAuthState(adapter, { session = 'default' } = {}) {
   if (!adapter || typeof adapter.get !== 'function' || typeof adapter.set !== 'function') throw new Error('useDatabaseAuthState: adapter con get/set richiesto')
-  const prefix = `222-baileys:${session}:`
+  const prefix = `@itstheadvanced/baileys:${session}:`
   const storedCreds = deserialize(await adapter.get(`${prefix}creds`))
   const data = { creds: storedCreds || initAuthCreds(), keys: {} }
   const saveCreds = async () => adapter.set(`${prefix}creds`, serialize(data.creds))

@@ -1,4 +1,4 @@
-import { generateWAMessageFromContent } from '222-baileys/internal/Utils/messages.js'
+import { generateWAMessageFromContent } from '@itstheadvanced/baileys/internal/Utils/messages.js'
 import { adReplyContext, sendList, sendText, unwrapMessage } from './helpers.js'
 import { AIRichBuilder, sendRichMessage } from './advanced.js'
 import { normalizeJid, toNewsletterJid } from './jid.js'
@@ -7,7 +7,7 @@ const clean = (value, fallback = '') => String(value ?? fallback).trim()
 const clip = (value, max = 24) => { const text = clean(value).replace(/\s+/g, ' '); const chars = [...text]; return chars.length > max ? `${chars.slice(0, max - 1).join('').trim()}…` : text }
 const params = value => Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined && item !== null && item !== ''))
 const need = (conn, name) => {
-  if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name}`)
+  if (typeof conn?.[name] !== 'function') throw new Error(`@itstheadvanced/baileys: socket senza ${name}`)
   return conn[name].bind(conn)
 }
 const button = item => {

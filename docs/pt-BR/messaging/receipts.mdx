@@ -64,7 +64,7 @@ Os recibos das mensagens que você enviou chegam em dois eventos.
 Em uma conversa individual, o Baileys emite `messages.update` com o novo `status`, e `message-receipt.update` com o horário do recibo:
 
 ```typescript
-import { proto } from 'baileys'
+import { proto } from '@itstheadvanced/baileys'
 
 sock.ev.on('messages.update', updates => {
   for (const { key, update } of updates) {

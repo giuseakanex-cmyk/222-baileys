@@ -15,7 +15,7 @@
 import { createWriteStream } from 'node:fs'
 // @ts-expect-error no types
 import qrcode from 'qrcode-terminal'
-import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '222-baileys'
+import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@itstheadvanced/baileys'
 import {
 	type Call,
 	CallStatus,

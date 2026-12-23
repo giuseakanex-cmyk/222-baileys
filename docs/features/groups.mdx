@@ -131,7 +131,7 @@ When a user's privacy settings prevent you from adding them directly, `groupPart
 Read that child with `getBinaryNodeChild` and send a `groupInvite` message to the user's JID:
 
 ```typescript
-import { getBinaryNodeChild } from 'baileys'
+import { getBinaryNodeChild } from '@itstheadvanced/baileys'
 
 const results = await sock.groupParticipantsUpdate(groupJid, [userJid], 'add')
 const { subject } = await sock.groupMetadata(groupJid)

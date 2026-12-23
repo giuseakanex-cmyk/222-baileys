@@ -17,7 +17,7 @@ npm i baileys-voip node-datachannel
 ## Answer calls
 
 ```ts
-import makeWASocket from 'baileys'
+import makeWASocket from '@itstheadvanced/baileys'
 import { createAudioPlayer, createAudioResource, createCallManager, entersState, CallStatus } from 'baileys-voip'
 
 const sock = makeWASocket({ auth })

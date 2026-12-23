@@ -22,19 +22,19 @@ The stable release is the recommended starting point for new projects.
 <CodeGroup>
 
 ```bash npm
-npm install baileys
+npm install @itstheadvanced/baileys
 ```
 
 ```bash yarn
-yarn add baileys
+yarn add @itstheadvanced/baileys
 ```
 
 ```bash pnpm
-pnpm add baileys
+pnpm add @itstheadvanced/baileys
 ```
 
 ```bash bun
-bun add baileys
+bun add @itstheadvanced/baileys
 ```
 
 </CodeGroup>
@@ -66,20 +66,20 @@ Then run your script against `packages/baileys` in that checkout. The `master` b
 After installing, import the default export in your TypeScript or JavaScript file:
 
 ```typescript
-import makeWASocket from 'baileys'
+import makeWASocket from '@itstheadvanced/baileys'
 ```
 
 You can also import named exports alongside the default:
 
 ```typescript
-import makeWASocket, { useMultiFileAuthState, DisconnectReason } from 'baileys'
+import makeWASocket, { useMultiFileAuthState, DisconnectReason } from '@itstheadvanced/baileys'
 ```
 
 ## Use Baileys on Bun
 
 Baileys 7.3.0 and later runs on Bun 1.4.4 or newer. The unit tests run on Bun for every change, and the published package is installed and loaded there.
 
-Install it with `bun add baileys` and run your TypeScript file directly:
+Install it with `bun add @itstheadvanced/baileys` and run your TypeScript file directly:
 
 ```bash
 bun run index.ts

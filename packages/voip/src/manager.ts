@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import type { WASocket } from '222-baileys'
+import type { WASocket } from '@itstheadvanced/baileys'
 import { type CallStanzaAck, createVoipHost, tapCallStanzas } from './baileys-host.js'
 import { Call, type CallKind } from './call.js'
 import type { RelayDialer, VoipHost } from './host.js'

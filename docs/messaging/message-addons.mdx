@@ -38,7 +38,7 @@ While Baileys buffers events, for example during the offline catch-up after conn
 You can tell an addon apart with `getMessageAddonKind`, which returns `'messageEdit'`, `'pollVote'`, `'encReaction'` and so on, or `undefined` for anything else:
 
 ```typescript
-import { getMessageAddonKind } from 'baileys'
+import { getMessageAddonKind } from '@itstheadvanced/baileys'
 
 sock.ev.on('messages.upsert', ({ messages }) => {
   for (const msg of messages) {
@@ -99,7 +99,7 @@ Each vote arrives as `messages.update` on the poll's key. `update.pollUpdates` h
 A voter's new vote replaces their old one. Keep the poll's updates with `updateMessageWithPollUpdate`, then count them with `getAggregateVotesInPollMessage`, which matches the hashes to the poll's options:
 
 ```typescript
-import { getAggregateVotesInPollMessage, updateMessageWithPollUpdate, type WAMessage } from 'baileys'
+import { getAggregateVotesInPollMessage, updateMessageWithPollUpdate, type WAMessage } from '@itstheadvanced/baileys'
 
 // your stored poll messages, by message id
 const polls = new Map<string, WAMessage>()
@@ -134,7 +134,7 @@ import {
   updateMessageWithPollAddOption,
   updateMessageWithPollUpdate,
   type WAMessage
-} from 'baileys'
+} from '@itstheadvanced/baileys'
 
 const polls = new Map<string, WAMessage>()
 
@@ -166,7 +166,7 @@ When `getMessage` returns the parent message, Baileys drops the addition if the 
 A response to an event message arrives as `messages.update` on the event's key. Each entry of `update.eventResponses` holds the responder's key, the time, and `response`, the decrypted `EventResponseMessage`:
 
 ```typescript
-import { getKeyAuthor, proto } from 'baileys'
+import { getKeyAuthor, proto } from '@itstheadvanced/baileys'
 
 sock.ev.on('messages.update', updates => {
   for (const { key, update } of updates) {
@@ -188,7 +188,7 @@ sock.ev.on('messages.update', updates => {
 Reactions come as `messages.reaction`, whether they were sent plain (`reactionMessage`) or encrypted (`encReactionMessage`). `key` is the message that was reacted to. `reaction.key` is the reaction's own key, which tells you who reacted. An empty `reaction.text` means the reaction was removed.
 
 ```typescript
-import { getKeyAuthor } from 'baileys'
+import { getKeyAuthor } from '@itstheadvanced/baileys'
 
 sock.ev.on('messages.reaction', reactions => {
   for (const { key, reaction } of reactions) {

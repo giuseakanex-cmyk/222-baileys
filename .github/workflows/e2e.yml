@@ -3,7 +3,7 @@ name: E2E Tests
 on:
   push:
     branches:
-      - master
+      - main
       - develop
 
 permissions:
@@ -64,4 +64,4 @@ jobs:
         env:
           SOCKET_URL: "wss://127.0.0.1:8080/ws/chat"
           ADV_SECRET_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-        run: pnpm --filter baileys test:bun-e2e
+        run: pnpm --filter @itstheadvanced/baileys test:bun-e2e

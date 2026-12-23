@@ -5,7 +5,7 @@ import { sendKeepMessage, sendVideoNote } from './toolkit.js'
 import { sendReaction } from './helpers.js'
 
 const needSend = conn => {
-  if (typeof conn?.sendMessage !== 'function') throw new Error('222-baileys: socket senza sendMessage')
+  if (typeof conn?.sendMessage !== 'function') throw new Error('@itstheadvanced/baileys: socket senza sendMessage')
   return conn.sendMessage.bind(conn)
 }
 
@@ -61,11 +61,11 @@ export function funCapabilities(conn) {
   }
 }
 
-import { generateWAMessageFromContent } from '222-baileys/internal/Utils/messages.js'
+import { generateWAMessageFromContent } from '@itstheadvanced/baileys/internal/Utils/messages.js'
 import { sendAdvancedPoll } from './frontier.js'
 
 async function relayNative(conn, jid, content, quoted = null) {
-  if (typeof conn?.relayMessage !== 'function') throw new Error('222-baileys: socket senza relayMessage')
+  if (typeof conn?.relayMessage !== 'function') throw new Error('@itstheadvanced/baileys: socket senza relayMessage')
   const msg = generateWAMessageFromContent(jid, content, { quoted, userJid: conn.user?.id })
   await conn.relayMessage(jid, msg.message, { messageId: msg.key.id })
   return msg

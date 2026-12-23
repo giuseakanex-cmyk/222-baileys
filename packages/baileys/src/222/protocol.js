@@ -1,23 +1,23 @@
 import { isGroup, isNewsletter, normalizeJid, toNewsletterJid } from './jid.js'
 
 const need = (conn, name) => {
-  if (typeof conn?.[name] !== 'function') throw new Error(`222-baileys: socket senza ${name} (serve una versione Baileys che lo esponga)`)
+  if (typeof conn?.[name] !== 'function') throw new Error(`@itstheadvanced/baileys: socket senza ${name} (serve una versione Baileys che lo esponga)`)
   return conn[name].bind(conn)
 }
 const asArray = value => Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]
 const cleanJids = values => [...new Set(asArray(values).map(value => normalizeJid(value?.jid || value?.id || value)).filter(Boolean))]
 const groupJid = jid => {
   const value = normalizeJid(jid)
-  if (!isGroup(value)) throw new Error('222-baileys: serve un JID gruppo @g.us')
+  if (!isGroup(value)) throw new Error('@itstheadvanced/baileys: serve un JID gruppo @g.us')
   return value
 }
 const channelJid = jid => {
   const value = toNewsletterJid(jid?.jid || jid?.id || jid)
-  if (!isNewsletter(value)) throw new Error('222-baileys: serve un JID canale @newsletter')
+  if (!isNewsletter(value)) throw new Error('@itstheadvanced/baileys: serve un JID canale @newsletter')
   return value
 }
 const messageKey = (key, jid) => {
-  if (!key?.id) throw new Error('222-baileys: chiave messaggio mancante')
+  if (!key?.id) throw new Error('@itstheadvanced/baileys: chiave messaggio mancante')
   return { ...key, remoteJid: key.remoteJid || jid }
 }
 const chunks = (values, size) => {

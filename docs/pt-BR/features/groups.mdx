@@ -101,7 +101,7 @@ Quando as configurações de privacidade de um usuário impedem que você o adic
 Leia esse filho com `getBinaryNodeChild` e envie uma mensagem `groupInvite` para o JID do usuário:
 
 ```typescript
-import { getBinaryNodeChild } from 'baileys'
+import { getBinaryNodeChild } from '@itstheadvanced/baileys'
 
 const results = await sock.groupParticipantsUpdate(groupJid, [userJid], 'add')
 const { subject } = await sock.groupMetadata(groupJid)

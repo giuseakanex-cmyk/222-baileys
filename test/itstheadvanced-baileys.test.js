@@ -125,7 +125,7 @@ test('advanced pairing username trackers auth', async () => {
   const rsvp = createEventRsvpTracker({ name: 'Live', capacity: 3 })
   rsvp.respond('393331234567', 'partecipo', { guests: 1 })
   assert.equal(rsvp.snapshot().attending, 2)
-  const dir = await mkdtemp(join(tmpdir(), '222-baileys-'))
+  const dir = await mkdtemp(join(tmpdir(), 'itstheadvanced-baileys-'))
   const file = join(dir, 'auth.enc.json')
   try {
     const first = await useEncryptedAuthState(file, 'password-test')

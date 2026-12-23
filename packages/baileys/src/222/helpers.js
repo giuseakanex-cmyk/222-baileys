@@ -1,5 +1,5 @@
 import { proto } from 'protococktail'
-import { generateWAMessageFromContent, prepareWAMessageMedia } from '222-baileys/internal/Utils/messages.js'
+import { generateWAMessageFromContent, prepareWAMessageMedia } from '@itstheadvanced/baileys/internal/Utils/messages.js'
 import { normalizeJid, toNewsletterJid } from './jid.js'
 
 export const clip = (s = '', max = 24) => {

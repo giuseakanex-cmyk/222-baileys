@@ -27,7 +27,7 @@ Envolva qualquer um dos dois em `makeCacheableSignalKeyStore` para economizar le
 
 ```typescript
 import P from 'pino'
-import makeWASocket, { makeCacheableSignalKeyStore, useSqliteAuthState } from 'baileys'
+import makeWASocket, { makeCacheableSignalKeyStore, useSqliteAuthState } from '@itstheadvanced/baileys'
 
 const logger = P({ level: 'warn' })
 const { state, saveCreds } = await useSqliteAuthState({ dbPath: './session.db' })
