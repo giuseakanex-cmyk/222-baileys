@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
@@ -52,20 +52,11 @@ jobs:
           grep -E '^changed=(true|false)$' sync.log >> "$GITHUB_OUTPUT"
           rm sync.log
 
-      - name: Create Pull Request
+      - name: Commit synced reference
         if: steps.sync.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v8
-        with:
-          commit-message: 'docs: sync the API reference from packages/baileys and packages/voip'
-          title: 'docs: sync the API reference'
-          branch: 'docs/sync-api-reference'
-          delete-branch: true
-          # The glob matches api-reference-source.json, and voip-reference-source.json
-          # once packages/voip exists.
-          add-paths: |
-            docs/api-reference
-            docs/voip-reference
-            docs/docs.json
-            docs/scripts/*-reference-source.json
-          body: |
-            Automated: the generated API reference in `docs/` is out of date with `packages/baileys` or `packages/voip`.
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/api-reference docs/voip-reference docs/docs.json docs/scripts/*-reference-source.json
+          git commit -m 'docs: sync the API reference from packages/baileys and packages/voip'
+          git push origin HEAD:main

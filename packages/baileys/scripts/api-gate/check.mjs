@@ -157,9 +157,14 @@ const installTarball = (tgz, projectDir, localDeps = []) => {
 		],
 		{ cwd: projectDir }
 	)
-	// ESM entry that resolves `baileys` exactly like a consumer's `import ... from 'baileys'`
-	writeFileSync(join(projectDir, 'root-entry.mjs'), "export * from 'baileys'\nexport { default } from 'baileys'\n")
-	return join(projectDir, 'node_modules', 'baileys')
+	const pkgName = existsSync(join(projectDir, 'node_modules', '@itstheadvanced', 'baileys'))
+		? '@itstheadvanced/baileys'
+		: 'baileys'
+	writeFileSync(
+		join(projectDir, 'root-entry.mjs'),
+		`export * from '${pkgName}'\nexport { default } from '${pkgName}'\n`
+	)
+	return join(projectDir, 'node_modules', ...pkgName.split('/'))
 }
 
 const globToRegExp = glob => new RegExp(`^${glob.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`)
