@@ -24,6 +24,9 @@ jobs:
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
 
+      - name: Build (222 modules self-import the built lib)
+        run: pnpm build
+
       - name: Run tests
         run: pnpm test
 

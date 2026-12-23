@@ -45,7 +45,9 @@ export const stripNonPublic = ({ ts, pkgDir, outDir }) => {
 			const dst = join(outDir, rel)
 			if (rel === 'package.json') {
 				mkdirSync(dirname(dst), { recursive: true })
-				copyFileSync(full, dst)
+				const manifest = JSON.parse(readFileSync(full, 'utf8'))
+				delete manifest.exports
+				writeFileSync(dst, JSON.stringify(manifest, null, 2))
 				continue
 			}
 
