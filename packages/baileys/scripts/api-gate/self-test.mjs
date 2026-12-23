@@ -52,7 +52,7 @@ const MUTATIONS = [
 		expect: { check: 'tarball', kind: 'file-removed', id: 'lib/Utils/lt-hash.d.ts' }
 	},
 	{
-		name: 'exports map added',
+		name: 'exports map changed',
 		run: 'package',
 		apply: r => {
 			const pj = JSON.parse(readFileSync(join(r, 'package.json'), 'utf8'))
@@ -61,7 +61,7 @@ const MUTATIONS = [
 			writeFileSync(join(r, 'package.json'), JSON.stringify(pj, null, 2))
 		},
 		expect: [
-			{ check: 'package-json', kind: 'exports-added' },
+			{ check: 'package-json', kind: 'exports-changed' },
 			{ check: 'package-json', kind: 'engines-narrowed', id: 'engines.node' }
 		]
 	},
@@ -97,14 +97,15 @@ const MUTATIONS = [
 		]
 	},
 	{
-		name: 'protobuf enum member removed',
-		apply: r => replaceIn(r, 'WAProto/index.js', 'values[valuesById[1] = "HOSTED"] = 1;', ''),
-		expect: { check: 'runtime', kind: 'export-removed', id: 'WAProto/index.js:proto.ADVEncryptionType.HOSTED' }
-	},
-	{
-		name: 'protobuf interface field removed (types)',
-		apply: r => replaceIn(r, 'WAProto/index.d.ts', '        keyIndex?: (number|null);\n', ''),
-		expect: { check: 'types', kind: 'type-members-removed', id: '<root>:proto.IADVDeviceIdentity' }
+		name: 'WAProto proto export removed (runtime + types)',
+		apply: r => {
+			replaceIn(r, 'WAProto/index.js', 'export { default, proto }', 'export { default }')
+			replaceIn(r, 'WAProto/index.d.ts', "export { proto } from 'protococktail'\n", '')
+		},
+		expect: [
+			{ check: 'runtime', kind: 'export-removed', id: 'WAProto/index.js:proto' },
+			{ check: 'types', kind: 'value-removed', id: '<root>:proto' }
+		]
 	},
 	{
 		name: 'socket method removed (runtime socket + types)',
@@ -167,7 +168,7 @@ const MUTATIONS = [
 			replaceIn(
 				r,
 				'lib/Defaults/index.js',
-				'const version = [2, 3000, 1056491763];',
+				'const version = [2, 3000, 1060042243];',
 				'const version = [2, 3000, 1999999999];'
 			),
 		expect: {
