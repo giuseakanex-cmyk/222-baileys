@@ -37,8 +37,10 @@ export declare const sendLocationRequest: any
 export declare const sendOrderCard: any
 export declare const sendOtpCard: any
 export declare const sendWebviewCard: any
+export declare const sendUrlCard: any
 export declare const sendPollVote: any
 export declare const sendReminderCard: any
 export declare const trackOrderButton: any
 export declare const waitForConnection: any
 export declare const webviewButton: any
+export declare const urlButton: any
