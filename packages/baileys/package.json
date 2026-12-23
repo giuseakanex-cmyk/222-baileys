@@ -53,7 +53,8 @@
     "test:e2e": "NODE_TLS_REJECT_UNAUTHORIZED=0 node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --forceExit --testMatch '**/*.test-e2e.ts'",
     "update:version": "tsx ./scripts/update-version.ts",
     "build:222": "node scripts/copy-222.mjs",
-    "test:222": "node --test ../../test/*.test.js"
+    "test:222": "node --test ../../test/*.test.js",
+    "prepublishOnly": "npm run build && npm run test:222"
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",
@@ -136,19 +137,65 @@
       "default": "./lib/index.js"
     },
     "./internal/*": "./lib/*",
-    "./222": "./lib/222/index.js",
-    "./helpers": "./lib/222/helpers.js",
-    "./queue": "./lib/222/queue.js",
-    "./extras": "./lib/222/extras.js",
-    "./jid": "./lib/222/jid.js",
-    "./advanced": "./lib/222/advanced.js",
-    "./toolkit": "./lib/222/toolkit.js",
-    "./plus": "./lib/222/plus.js",
+    "./222": {
+      "types": "./lib/222/index.d.ts",
+      "default": "./lib/222/index.js"
+    },
+    "./helpers": {
+      "types": "./lib/222/helpers.d.ts",
+      "default": "./lib/222/helpers.js"
+    },
+    "./queue": {
+      "types": "./lib/222/queue.d.ts",
+      "default": "./lib/222/queue.js"
+    },
+    "./extras": {
+      "types": "./lib/222/extras.d.ts",
+      "default": "./lib/222/extras.js"
+    },
+    "./jid": {
+      "types": "./lib/222/jid.d.ts",
+      "default": "./lib/222/jid.js"
+    },
+    "./advanced": {
+      "types": "./lib/222/advanced.d.ts",
+      "default": "./lib/222/advanced.js"
+    },
+    "./toolkit": {
+      "types": "./lib/222/toolkit.d.ts",
+      "default": "./lib/222/toolkit.js"
+    },
+    "./plus": {
+      "types": "./lib/222/plus.d.ts",
+      "default": "./lib/222/plus.js"
+    },
     "./package.json": "./package.json",
-    "./frontier": "./lib/222/frontier.js",
-    "./next": "./lib/222/next.js",
-		"./calls": "./lib/222/calls.js",
-		"./protocol": "./lib/222/protocol.js",
-		"./fun": "./lib/222/fun.js"
-  }
+    "./frontier": {
+      "types": "./lib/222/frontier.d.ts",
+      "default": "./lib/222/frontier.js"
+    },
+    "./next": {
+      "types": "./lib/222/next.d.ts",
+      "default": "./lib/222/next.js"
+    },
+    "./calls": {
+      "types": "./lib/222/calls.d.ts",
+      "default": "./lib/222/calls.js"
+    },
+    "./protocol": {
+      "types": "./lib/222/protocol.d.ts",
+      "default": "./lib/222/protocol.js"
+    },
+    "./fun": {
+      "types": "./lib/222/fun.d.ts",
+      "default": "./lib/222/fun.js"
+    }
+  },
+  "bugs": {
+    "url": "https://github.com/giuseakanex-cmyk/222-baileys/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false
 }

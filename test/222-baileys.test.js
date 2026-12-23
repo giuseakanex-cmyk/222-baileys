@@ -68,11 +68,11 @@ test('advanced rich builders payload mock', async () => {
   assert.match(formatTable([['A', 1]], { headers: ['Nome', 'Punti'] }), /Nome/)
   assert.match(formatCodeBlock('const x = 1', 'js'), /```js/)
   await sendTable(conn, '2@s.whatsapp.net', [['Giuse', 222]], { headers: ['Nome', 'Punti'] })
-  assert.equal(sent[0].message.richResponseMessage.submessages[0].tableMetadata.rows[1].items[0], 'Giuse')
+  assert.equal(sent[0].message.botForwardedMessage.message.richResponseMessage.submessages[0].tableMetadata.rows[1].items[0], 'Giuse')
   await sendCodeBlock(conn, '2@s.whatsapp.net', 'console.log(222)', { language: 'js' })
-  assert.equal(sent[1].message.richResponseMessage.submessages[0].codeMetadata.codeLanguage, 'js')
+  assert.equal(sent[1].message.botForwardedMessage.message.richResponseMessage.submessages[0].codeMetadata.codeLanguage, 'js')
   await sendRichMessage(conn, '2@s.whatsapp.net', new AIRichBuilder().text('ciao').latex('x^2'))
-  assert.equal(sent[2].message.richResponseMessage.submessages.length, 2)
+  assert.equal(sent[2].message.botForwardedMessage.message.richResponseMessage.submessages.length, 2)
   const buttons = new ButtonBuilder().text('Scegli').quick('a', 'A').url('Sito', 'https://example.com').build()
   assert.equal(buttons.buttons.length, 2)
   const carousel = new CarouselBuilder().text('Cards').card({ text: 'Uno', buttons: [{ id: '1', text: 'Apri' }] }).build()
@@ -80,9 +80,10 @@ test('advanced rich builders payload mock', async () => {
 })
 test('advanced commerce quiz sticker payload mock', async () => {
   const sent = []
-  const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }) }
+  const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }), sendMessage: async (jid, content, opts) => sent.push({ jid, content, opts }) }
   await sendStickerPack(conn, '2@s.whatsapp.net', { name: 'Pack', publisher: 'Giuse', stickers: [{ fileName: 'a.webp', emojis: ['🔥'] }] })
-  assert.equal(sent[0].message.stickerPackMessage.stickers[0].fileName, 'a.webp')
+  assert.equal(sent[0].content.stickerPack.name, 'Pack')
+  assert.deepEqual(sent[0].content.stickerPack.stickers[0].emojis, ['🔥'])
   await sendPayment(conn, '2@s.whatsapp.net', { amount: 12.5, currency: 'eur', note: 'Grazie' })
   assert.equal(sent[1].message.requestPaymentMessage.amount1000, 12500)
   await sendProduct(conn, '2@s.whatsapp.net', { product: { id: 'p1', title: 'Prodotto', currency: 'eur' } })
@@ -90,7 +91,7 @@ test('advanced commerce quiz sticker payload mock', async () => {
   await sendOrder(conn, '2@s.whatsapp.net', { orderId: 'o1', title: 'Ordine', total: 20 })
   assert.equal(sent[3].message.orderMessage.totalAmount1000, 20000)
   await sendQuiz(conn, '2@s.whatsapp.net', { question: '2+2?', options: ['3', '4'], correctIndex: 1 })
-  assert.equal(sent[4].message.pollCreationMessageV6.correctAnswer.optionName, '4')
+  assert.equal(sent[4].message.pollCreationMessageV5.correctAnswer.optionName, '4')
 })
 test('advanced status wrappers payload mock', async () => {
   const sent = []
@@ -360,13 +361,13 @@ test('next orbit pin chat article latex markdown parser', async () => {
   assert.equal(sent.at(-1).message.extendedTextMessage.contextInfo.externalAdReply.showAdAttribution, false)
   await assert.rejects(() => sendArticleCard(conn, '2@s.whatsapp.net', { url: 'javascript:alert(1)' }), /URL/)
   await sendLatex(conn, '2@s.whatsapp.net', 'E = mc^2', { text: 'Formula' })
-  assert.equal(sent.at(-1).message.richResponseMessage.submessages[1].latexMetadata.expressions[0].latexExpression, 'E = mc^2')
+  assert.equal(sent.at(-1).message.botForwardedMessage.message.richResponseMessage.submessages[1].latexMetadata.expressions[0].latexExpression, 'E = mc^2')
   const tables = parseMarkdownTables('intro\n| Nome | Punti |\n| :--- | ---: |\n| Giuse \\| 222 | 10 |\n\n| A |\n| --- |\n| 1 |')
   assert.equal(tables.length, 2)
   assert.deepEqual(tables[0].alignments, ['left', 'right'])
   assert.equal(tables[0].rows[0][0], 'Giuse | 222')
   await sendMarkdownTables(conn, '2@s.whatsapp.net', '| A | B |\n| --- | --- |\n| 1 | 2 |', { title: 'Dati' })
-  assert.equal(sent.at(-1).message.richResponseMessage.submessages[0].tableMetadata.title, 'Dati')
+  assert.equal(sent.at(-1).message.botForwardedMessage.message.richResponseMessage.submessages[0].tableMetadata.title, 'Dati')
   assert.equal(extractChannelCode('https://whatsapp.com/channel/0029VbExample'), '0029VbExample')
   assert.equal(channelLink('0029VbExample'), 'https://whatsapp.com/channel/0029VbExample')
   assert.equal(parseChannelTarget('111@newsletter').kind, 'jid')

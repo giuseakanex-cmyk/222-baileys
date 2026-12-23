@@ -61,7 +61,7 @@ export function funCapabilities(conn) {
   }
 }
 
-import { generateWAMessageFromContent } from 'baileys'
+import { generateWAMessageFromContent } from '222-baileys/internal/Utils/messages.js'
 import { sendAdvancedPoll } from './frontier.js'
 
 async function relayNative(conn, jid, content, quoted = null) {
