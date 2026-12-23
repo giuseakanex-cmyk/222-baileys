@@ -525,7 +525,9 @@ const deserialize = value => value === undefined || value === null ? value : JSO
 export async function useDatabaseAuthState(adapter, { session = 'default' } = {}) {
   if (!adapter || typeof adapter.get !== 'function' || typeof adapter.set !== 'function') throw new Error('useDatabaseAuthState: adapter con get/set richiesto')
   const prefix = `@itstheadvanced/baileys:${session}:`
-  const storedCreds = deserialize(await adapter.get(`${prefix}creds`))
+  const prefixes = [prefix, `222-baileys:${session}:`]
+  const readKey = async key => { for (const item of prefixes) { const value = await adapter.get(`${item}${key}`); if (value !== undefined && value !== null) return value } }
+  const storedCreds = deserialize(await readKey('creds'))
   const data = { creds: storedCreds || initAuthCreds(), keys: {} }
   const saveCreds = async () => adapter.set(`${prefix}creds`, serialize(data.creds))
   if (!storedCreds) await saveCreds()
@@ -535,7 +537,7 @@ export async function useDatabaseAuthState(adapter, { session = 'default' } = {}
       get: async (type, ids) => {
         const entries = {}
         for (const id of ids) {
-          const value = deserialize(await adapter.get(`${prefix}${type}:${id}`))
+          const value = deserialize(await readKey(`${type}:${id}`))
           if (value !== undefined && value !== null) entries[id] = value
         }
         return entries
@@ -545,7 +547,7 @@ export async function useDatabaseAuthState(adapter, { session = 'default' } = {}
           for (const [id, value] of Object.entries(entries || {})) {
             const key = `${prefix}${type}:${id}`
             if (value === null || value === undefined) {
-              if (typeof adapter.delete === 'function') await adapter.delete(key)
+              if (typeof adapter.delete === 'function') for (const item of prefixes) await adapter.delete(`${item}${type}:${id}`)
               else await adapter.set(key, null)
             } else await adapter.set(key, serialize(value))
           }

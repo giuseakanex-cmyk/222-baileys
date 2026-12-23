@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "description": "@itstheadvanced/baileys: fork completo di Baileys con moduli 222 integrati",
-  "homepage": "https://github.com/WhiskeySockets/Baileys/",
+  "homepage": "https://github.com/giuseakanex-cmyk/222-baileys",
   "repository": {
-    "url": "git@github.com:WhiskeySockets/Baileys.git"
+    "type": "git",
+    "url": "git+https://github.com/giuseakanex-cmyk/222-baileys.git"
   },
   "license": "MIT",
   "scripts": {

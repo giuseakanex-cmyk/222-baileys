@@ -7,7 +7,7 @@
 **Fork completo del sorgente Baileys ufficiale 7.3.0, con moduli 222 integrati nel package principale e baileys-voip nel monorepo** con bottoni veri, liste, carousel, sticker audio, newsletter, LID/PN, anteprime link e protezioni anti-ban integrate.
 
 ![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)
-![Baileys](https://img.shields.io/badge/Baileys-7.3.0-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
+![Baileys](https://img.shields.io/badge/Baileys-7.3.2-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
 ![VoIP](https://img.shields.io/badge/VoIP-videochiamate-128C7E?style=for-the-badge)
 ![License](https://img.shields.io/badge/Licenza-MIT-blue?style=for-the-badge)
 
@@ -195,6 +195,10 @@ disconnectAction(403)
 Con `create222Socket` tutti gli helper `send*` passano automaticamente dalla coda con rate limit. Alla connessione riuscita stampa in console una riga colorata `222 baileys online!` (solo console, nessun messaggio WhatsApp e nessuna promozione); disattivabile con `create222Socket(options, { banner: false })`, oppure richiamabile con `print222Banner()`.
 
 ## Videochiamate
+
+```bash
+npm install baileys-voip
+```
 
 ```js
 import { loadVoip } from '@itstheadvanced/baileys'

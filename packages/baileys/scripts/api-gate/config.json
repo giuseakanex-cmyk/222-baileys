@@ -1,5 +1,5 @@
 {
-	"baseline": "@itstheadvanced/baileys@7.3.0",
+	"baseline": "@itstheadvanced/baileys@7.3.1",
 	"inputTypes": [
 		"UserFacingSocketConfig",
 		"SocketConfig",
@@ -25,7 +25,13 @@
 			"check": "runtime",
 			"kind": "value-changed",
 			"id": "*:version222",
-			"reason": "222 modules version, bumped with the 7.3.1 release"
+			"reason": "222 modules version, bumped with the 7.3.2 release"
+		},
+		{
+			"check": "runtime",
+			"kind": "value-changed",
+			"id": "*:baileysVersion",
+			"reason": "Package version constant, bumped with the 7.3.2 release"
 		},
 		{
 			"check": "tarball",
