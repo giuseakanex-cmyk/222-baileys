@@ -5,7 +5,7 @@ description: "Type Alias BaileysEventMap in the Baileys API."
 
 > **BaileysEventMap**: [`BusinessEventMap`](/api-reference/type-aliases/BusinessEventMap) & `object`
 
-Defined in: [baileys/src/Types/Events.ts:26](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Events.ts#L26)
+Defined in: [baileys/src/Types/Events.ts:27](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Events.ts#L27)
 
 ## Type declaration
 
@@ -86,6 +86,12 @@ connection state has been updated -- WS closed, opened, connecting etc.
 > **update**: `Partial`\<[`AuthenticationCreds`](/api-reference/type-aliases/AuthenticationCreds)\>
 
 credentials updated -- some metadata, keys or something
+
+#### event.notification
+
+> **notification**: [`SharableEventNotification`](/api-reference/type-aliases/SharableEventNotification)
+
+Server notifications for sharable events (invite, update, RSVP, reminder, delete, invite removal)
 
 #### group-participants.update
 

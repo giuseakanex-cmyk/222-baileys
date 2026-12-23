@@ -1,0 +1,115 @@
+---
+title: "SharableEventNotification"
+description: "Server notifications for sharable events (WAWebSharableEventNotificationHandler,"
+---
+
+> **SharableEventNotification**: `object` & [`SharableEventMetadata`](/api-reference/type-aliases/SharableEventMetadata) \| `object` & [`SharableEventMetadata`](/api-reference/type-aliases/SharableEventMetadata) \| \{ `creatorLid?`: `string`; `eventId`: `string`; `inviteeLid?`: `string`; `name?`: `string`; `rsvpStatus?`: [`SharableEventRsvpStatus`](/api-reference/type-aliases/SharableEventRsvpStatus); `type`: `"rsvp"`; \} \| \{ `creatorLid?`: `string`; `deleteReason?`: [`SharableEventDeleteReason`](/api-reference/type-aliases/SharableEventDeleteReason); `eventId`: `string`; `name?`: `string`; `type`: `"delete"`; \} \| \{ `eventId`: `string`; `name?`: `string`; `reminderType?`: [`SharableEventReminderType`](/api-reference/type-aliases/SharableEventReminderType); `startTimestamp?`: `number`; `status?`: [`SharableEventStatus`](/api-reference/type-aliases/SharableEventStatus); `type`: `"reminder"`; \} \| \{ `actorLid?`: `string`; `eventId`: `string`; `name?`: `string`; `removedLid?`: `string`; `type`: `"invite-remove"`; \}
+
+Defined in: [baileys/src/Types/EventNotification.ts:56](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/EventNotification.ts#L56)
+
+Server notifications for sharable events (WAWebSharableEventNotificationHandler,
+WAWebSharableEventMexNotificationHandlers).
+
+## Type declaration
+
+`object` & [`SharableEventMetadata`](/api-reference/type-aliases/SharableEventMetadata)
+
+`object` & [`SharableEventMetadata`](/api-reference/type-aliases/SharableEventMetadata)
+
+\{ `creatorLid?`: `string`; `eventId`: `string`; `inviteeLid?`: `string`; `name?`: `string`; `rsvpStatus?`: [`SharableEventRsvpStatus`](/api-reference/type-aliases/SharableEventRsvpStatus); `type`: `"rsvp"`; \}
+
+### creatorLid?
+
+> `optional` **creatorLid**: `string`
+
+### eventId
+
+> **eventId**: `string`
+
+### inviteeLid?
+
+> `optional` **inviteeLid**: `string`
+
+### name?
+
+> `optional` **name**: `string`
+
+### rsvpStatus?
+
+> `optional` **rsvpStatus**: [`SharableEventRsvpStatus`](/api-reference/type-aliases/SharableEventRsvpStatus)
+
+### type
+
+> **type**: `"rsvp"`
+
+\{ `creatorLid?`: `string`; `deleteReason?`: [`SharableEventDeleteReason`](/api-reference/type-aliases/SharableEventDeleteReason); `eventId`: `string`; `name?`: `string`; `type`: `"delete"`; \}
+
+### creatorLid?
+
+> `optional` **creatorLid**: `string`
+
+### deleteReason?
+
+> `optional` **deleteReason**: [`SharableEventDeleteReason`](/api-reference/type-aliases/SharableEventDeleteReason)
+
+### eventId
+
+> **eventId**: `string`
+
+### name?
+
+> `optional` **name**: `string`
+
+### type
+
+> **type**: `"delete"`
+
+\{ `eventId`: `string`; `name?`: `string`; `reminderType?`: [`SharableEventReminderType`](/api-reference/type-aliases/SharableEventReminderType); `startTimestamp?`: `number`; `status?`: [`SharableEventStatus`](/api-reference/type-aliases/SharableEventStatus); `type`: `"reminder"`; \}
+
+### eventId
+
+> **eventId**: `string`
+
+### name?
+
+> `optional` **name**: `string`
+
+### reminderType?
+
+> `optional` **reminderType**: [`SharableEventReminderType`](/api-reference/type-aliases/SharableEventReminderType)
+
+### startTimestamp?
+
+> `optional` **startTimestamp**: `number`
+
+Event start time in unix seconds
+
+### status?
+
+> `optional` **status**: [`SharableEventStatus`](/api-reference/type-aliases/SharableEventStatus)
+
+### type
+
+> **type**: `"reminder"`
+
+\{ `actorLid?`: `string`; `eventId`: `string`; `name?`: `string`; `removedLid?`: `string`; `type`: `"invite-remove"`; \}
+
+### actorLid?
+
+> `optional` **actorLid**: `string`
+
+### eventId
+
+> **eventId**: `string`
+
+### name?
+
+> `optional` **name**: `string`
+
+### removedLid?
+
+> `optional` **removedLid**: `string`
+
+### type
+
+> **type**: `"invite-remove"`

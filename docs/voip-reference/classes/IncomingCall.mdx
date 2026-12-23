@@ -3,7 +3,7 @@ title: "IncomingCall"
 description: "A call ringing on this device."
 ---
 
-Defined in: [voip/src/manager.ts:53](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L53)
+Defined in: [voip/src/manager.ts:53](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L53)
 
 A call ringing on this device. Answer it with `accept()` or decline it with `reject()`.
 
@@ -15,7 +15,7 @@ A call ringing on this device. Answer it with `accept()` or decline it with `rej
 
 > **get** **caller**(): `string`
 
-Defined in: [voip/src/manager.ts:70](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L70)
+Defined in: [voip/src/manager.ts:70](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L70)
 
 The caller's user jid (LID or PN); for a group call, who started it.
 
@@ -31,7 +31,7 @@ The caller's user jid (LID or PN); for a group call, who started it.
 
 > **get** **callerPn**(): `undefined` \| `string`
 
-Defined in: [voip/src/manager.ts:75](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L75)
+Defined in: [voip/src/manager.ts:75](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L75)
 
 The caller's phone number jid, when WhatsApp shared it.
 
@@ -47,7 +47,7 @@ The caller's phone number jid, when WhatsApp shared it.
 
 > **get** **from**(): `string`
 
-Defined in: [voip/src/manager.ts:65](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L65)
+Defined in: [voip/src/manager.ts:65](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L65)
 
 The caller's device jid (for a group invitation, the inviting device).
 
@@ -63,7 +63,7 @@ The caller's device jid (for a group invitation, the inviting device).
 
 > **get** **groupJid**(): `undefined` \| `string`
 
-Defined in: [voip/src/manager.ts:95](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L95)
+Defined in: [voip/src/manager.ts:95](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L95)
 
 The WhatsApp group the call belongs to, if any.
 
@@ -79,7 +79,7 @@ The WhatsApp group the call belongs to, if any.
 
 > **get** **id**(): `string`
 
-Defined in: [voip/src/manager.ts:60](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L60)
+Defined in: [voip/src/manager.ts:60](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L60)
 
 ##### Returns
 
@@ -93,7 +93,7 @@ Defined in: [voip/src/manager.ts:60](https://github.com/WhiskeySockets/Baileys/b
 
 > **get** **isGroup**(): `boolean`
 
-Defined in: [voip/src/manager.ts:90](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L90)
+Defined in: [voip/src/manager.ts:90](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L90)
 
 True for a group call or an invitation into one.
 
@@ -109,7 +109,7 @@ True for a group call or an invitation into one.
 
 > **get** **isVideo**(): `boolean`
 
-Defined in: [voip/src/manager.ts:85](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L85)
+Defined in: [voip/src/manager.ts:85](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L85)
 
 True for a video call. Answer with `accept({ video: true })` to send video back.
 
@@ -125,7 +125,7 @@ True for a video call. Answer with `accept({ video: true })` to send video back.
 
 > **get** **name**(): `undefined` \| `string`
 
-Defined in: [voip/src/manager.ts:80](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L80)
+Defined in: [voip/src/manager.ts:80](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L80)
 
 The caller's push name, when present.
 
@@ -141,7 +141,7 @@ The caller's push name, when present.
 
 > **get** **participants**(): [`GroupCallParticipant`](/voip-reference/interfaces/GroupCallParticipant)[]
 
-Defined in: [voip/src/manager.ts:100](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L100)
+Defined in: [voip/src/manager.ts:100](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L100)
 
 Who is in the group call already, from the roster the offer carried.
 
@@ -155,7 +155,7 @@ Who is in the group call already, from the roster the offer carried.
 
 > **accept**(`options`): `Promise`\<[`Call`](/voip-reference/classes/Call)\>
 
-Defined in: [voip/src/manager.ts:108](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L108)
+Defined in: [voip/src/manager.ts:108](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L108)
 
 Answers and resolves with the call, in `Connecting` and then `Active`. With `video` a video
 call is answered with video; it fails for a voice call.
@@ -176,7 +176,7 @@ call is answered with video; it fails for a voice call.
 
 > **reject**(): `Promise`\<`void`\>
 
-Defined in: [voip/src/manager.ts:113](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L113)
+Defined in: [voip/src/manager.ts:113](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L113)
 
 Declines the call on every device.
 

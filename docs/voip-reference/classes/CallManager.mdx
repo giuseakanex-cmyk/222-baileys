@@ -3,7 +3,7 @@ title: "CallManager"
 description: "Calls on one Baileys socket."
 ---
 
-Defined in: [voip/src/manager.ts:161](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L161)
+Defined in: [voip/src/manager.ts:161](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L161)
 
 Calls on one Baileys socket.
 
@@ -28,7 +28,7 @@ Events:
 
 > **get** **active**(): `ReadonlyMap`\<`string`, [`Call`](/voip-reference/classes/Call)\>
 
-Defined in: [voip/src/manager.ts:225](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L225)
+Defined in: [voip/src/manager.ts:225](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L225)
 
 Calls currently set up or in progress, by call id.
 
@@ -44,7 +44,7 @@ Calls currently set up or in progress, by call id.
 
 > **get** **ringing**(): `ReadonlyMap`\<`string`, [`IncomingCall`](/voip-reference/classes/IncomingCall)\>
 
-Defined in: [voip/src/manager.ts:230](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L230)
+Defined in: [voip/src/manager.ts:230](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L230)
 
 Calls ringing on this device, by call id.
 
@@ -58,7 +58,7 @@ Calls ringing on this device, by call id.
 
 > **createCallLink**(`media`): `Promise`\<[`CallLink`](/voip-reference/interfaces/CallLink)\>
 
-Defined in: [voip/src/manager.ts:272](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L272)
+Defined in: [voip/src/manager.ts:272](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L272)
 
 Creates a reusable call link.
 
@@ -78,7 +78,7 @@ Creates a reusable call link.
 
 > **destroy**(): `Promise`\<`void`\>
 
-Defined in: [voip/src/manager.ts:328](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L328)
+Defined in: [voip/src/manager.ts:328](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L328)
 
 Hangs up every call and stops listening to the socket.
 
@@ -92,7 +92,7 @@ Hangs up every call and stops listening to the socket.
 
 > **get**(`callId`): `undefined` \| [`Call`](/voip-reference/classes/Call)
 
-Defined in: [voip/src/manager.ts:234](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L234)
+Defined in: [voip/src/manager.ts:234](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L234)
 
 #### Parameters
 
@@ -110,7 +110,7 @@ Defined in: [voip/src/manager.ts:234](https://github.com/WhiskeySockets/Baileys/
 
 > **joinCallLink**(`link`, `options`): `Promise`\<[`Call`](/voip-reference/classes/Call)\>
 
-Defined in: [voip/src/manager.ts:265](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L265)
+Defined in: [voip/src/manager.ts:265](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L265)
 
 Joins a call link (`https://call.whatsapp.com/<media>/<token>` or the bare token). Resolves
 once WhatsApp accepted the join, in `Waiting` while an admin has to admit you, then `Active`.
@@ -135,7 +135,7 @@ once WhatsApp accepted the join, in `Waiting` while an admin has to admit you, t
 
 > **place**(`jid`, `options`): `Promise`\<[`Call`](/voip-reference/classes/Call)\>
 
-Defined in: [voip/src/manager.ts:242](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L242)
+Defined in: [voip/src/manager.ts:242](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L242)
 
 Calls `jid` (a PN or LID user jid). Resolves once the offer was sent, with the call in
 `Offering`; wait for `Active` with `entersState(call, CallStatus.Active, 30_000)`.
@@ -160,7 +160,7 @@ Calls `jid` (a PN or LID user jid). Resolves once the offer was sent, with the c
 
 > **placeGroupCall**(`targets`, `options`): `Promise`\<[`Call`](/voip-reference/classes/Call)\>
 
-Defined in: [voip/src/manager.ts:251](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L251)
+Defined in: [voip/src/manager.ts:251](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L251)
 
 Starts a group call. `targets` is either a list of user jids (two or more, or one with
 `options.group`) or a group jid (`...@g.us`), which rings every member of that group.
@@ -185,7 +185,7 @@ Starts a group call. `targets` is either a list of user jids (two or more, or on
 
 > **previewCallLink**(`link`, `media`?): `Promise`\<[`CallLinkPreview`](/voip-reference/interfaces/CallLinkPreview)\>
 
-Defined in: [voip/src/manager.ts:278](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/manager.ts#L278)
+Defined in: [voip/src/manager.ts:278](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/manager.ts#L278)
 
 Looks a call link up without joining it: who made it and whether it has a waiting room.
 

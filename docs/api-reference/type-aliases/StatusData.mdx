@@ -5,9 +5,21 @@ description: "Type Alias StatusData in the Baileys API."
 
 > **StatusData**: `object`
 
-Defined in: [baileys/src/WAUSync/Protocols/USyncStatusProtocol.ts:4](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/Protocols/USyncStatusProtocol.ts#L4)
+Defined in: [baileys/src/WAUSync/Protocols/USyncStatusProtocol.ts:4](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/Protocols/USyncStatusProtocol.ts#L4)
 
 ## Type declaration
+
+### duration?
+
+> `optional` **duration**: `number`
+
+seconds the About lasts after `setAt`, missing when it doesn't expire or WhatsApp didn't say
+
+### emoji?
+
+> `optional` **emoji**: `string`
+
+only from `fetchStatus`, when the user picked one
 
 ### setAt?
 

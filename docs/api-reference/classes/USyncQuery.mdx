@@ -3,7 +3,7 @@ title: "USyncQuery"
 description: "Class USyncQuery in the Baileys API."
 ---
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:21](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L21)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:34](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L34)
 
 ## Constructors
 
@@ -11,7 +11,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:21](https://github.com/WhiskeySoc
 
 > **new USyncQuery**(): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:27](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L27)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:40](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L40)
 
 #### Returns
 
@@ -23,7 +23,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:27](https://github.com/WhiskeySoc
 
 > **context**: `string`
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:24](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L24)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:37](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L37)
 
 ***
 
@@ -31,7 +31,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:24](https://github.com/WhiskeySoc
 
 > **mode**: `string`
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:25](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L25)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:38](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L38)
 
 ***
 
@@ -39,7 +39,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:25](https://github.com/WhiskeySoc
 
 > **protocols**: `USyncQueryProtocol`[]
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:22](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L22)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:35](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L35)
 
 ***
 
@@ -47,7 +47,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:22](https://github.com/WhiskeySoc
 
 > **users**: [`USyncUser`](/api-reference/classes/USyncUser)[]
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:23](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L23)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:36](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L36)
 
 ## Methods
 
@@ -55,7 +55,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:23](https://github.com/WhiskeySoc
 
 > **parseUSyncQueryResult**(`result`): `undefined` \| [`USyncQueryResult`](/api-reference/type-aliases/USyncQueryResult)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:49](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L49)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:62](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L62)
 
 #### Parameters
 
@@ -73,7 +73,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:49](https://github.com/WhiskeySoc
 
 > **withBotProfileProtocol**(): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:125](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L125)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:152](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L152)
 
 #### Returns
 
@@ -83,9 +83,15 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:125](https://github.com/WhiskeySo
 
 ### withContactProtocol()
 
-> **withContactProtocol**(): [`USyncQuery`](/api-reference/classes/USyncQuery)
+> **withContactProtocol**(`addressingMode`?): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:110](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L110)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:137](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L137)
+
+#### Parameters
+
+##### addressingMode?
+
+[`USyncAddressingMode`](/api-reference/type-aliases/USyncAddressingMode)
 
 #### Returns
 
@@ -97,7 +103,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:110](https://github.com/WhiskeySo
 
 > **withContext**(`context`): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:39](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L39)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:52](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L52)
 
 #### Parameters
 
@@ -115,7 +121,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:39](https://github.com/WhiskeySoc
 
 > **withDeviceProtocol**(): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:105](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L105)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:132](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L132)
 
 #### Returns
 
@@ -127,7 +133,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:105](https://github.com/WhiskeySo
 
 > **withDisappearingModeProtocol**(): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:120](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L120)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:147](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L147)
 
 #### Returns
 
@@ -139,7 +145,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:120](https://github.com/WhiskeySo
 
 > **withLIDProtocol**(): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:130](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L130)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:157](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L157)
 
 #### Returns
 
@@ -151,7 +157,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:130](https://github.com/WhiskeySo
 
 > **withMode**(`mode`): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:34](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L34)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:47](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L47)
 
 #### Parameters
 
@@ -169,7 +175,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:34](https://github.com/WhiskeySoc
 
 > **withStatusProtocol**(): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:115](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L115)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:142](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L142)
 
 #### Returns
 
@@ -181,7 +187,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:115](https://github.com/WhiskeySo
 
 > **withUser**(`user`): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:44](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L44)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:57](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L57)
 
 #### Parameters
 
@@ -199,7 +205,7 @@ Defined in: [baileys/src/WAUSync/USyncQuery.ts:44](https://github.com/WhiskeySoc
 
 > **withUsernameProtocol**(): [`USyncQuery`](/api-reference/classes/USyncQuery)
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:135](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L135)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:162](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L162)
 
 #### Returns
 

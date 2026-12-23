@@ -3,9 +3,9 @@ title: "readTcToken"
 description: "Read the unexpired trusted-contact token for a peer in its storage namespace."
 ---
 
-> **readTcToken**(`sock`, `jid`, `logger`?): `Promise`\<`undefined` \| `Uint8Array`\<`ArrayBufferLike`\>\>
+> **readTcToken**(`sock`, `jid`, `logger`?, `options`?): `Promise`\<`undefined` \| `Uint8Array`\<`ArrayBufferLike`\>\>
 
-Defined in: [baileys/src/Utils/tc-token-utils.ts:285](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Utils/tc-token-utils.ts#L285)
+Defined in: [baileys/src/Utils/tc-token-utils.ts:285](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/tc-token-utils.ts#L285)
 
 Read the unexpired trusted-contact token for a peer in its storage namespace.
 
@@ -22,6 +22,14 @@ Read the unexpired trusted-contact token for a peer in its storage namespace.
 ### logger?
 
 `ILogger`
+
+### options?
+
+`useUSync: false` only uses the LIDs already known, instead of asking WhatsApp for a missing one
+
+#### useUSync?
+
+`boolean`
 
 ## Returns
 

@@ -1,0 +1,29 @@
+---
+title: "buildPollVoteMessage"
+description: "Build an encrypted poll vote."
+---
+
+> **buildPollVoteMessage**(`__namedParameters`, `messageSecret`, `jids`): `IMessage`
+
+Defined in: [baileys/src/Utils/message-addon-send.ts:54](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-addon-send.ts#L54)
+
+Build an encrypted poll vote. `sendMessage` with `pollVote` does this for you, and
+finds the poll's secret and the JIDs.
+
+## Parameters
+
+### \_\_namedParameters
+
+`Pick`\<[`PollVoteOptions`](/api-reference/type-aliases/PollVoteOptions), `"key"` \| `"selectedOptions"`\>
+
+### messageSecret
+
+`Uint8Array`
+
+### jids
+
+[`AddonJidPair`](/api-reference/type-aliases/AddonJidPair)
+
+## Returns
+
+`IMessage`

@@ -3,9 +3,9 @@ title: "CoreEventMap"
 description: "Events that helpers taking an emitter can rely on."
 ---
 
-> **CoreEventMap**: `Omit`\<[`BaileysEventMap`](/api-reference/type-aliases/BaileysEventMap), keyof [`BusinessEventMap`](/api-reference/type-aliases/BusinessEventMap)\>
+> **CoreEventMap**: `Omit`\<[`BaileysEventMap`](/api-reference/type-aliases/BaileysEventMap), keyof [`BusinessEventMap`](/api-reference/type-aliases/BusinessEventMap) \| `"event.notification"`\>
 
-Defined in: [baileys/src/Types/Events.ts:192](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Events.ts#L192)
+Defined in: [baileys/src/Types/Events.ts:196](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Events.ts#L196)
 
 Events that helpers taking an emitter can rely on. Code written for an earlier release
-may pass an emitter typed without the business events.
+may pass an emitter typed without events added in later minor releases.

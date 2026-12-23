@@ -1,0 +1,30 @@
+---
+title: "buildEventEditMessage"
+description: "Build an encrypted edit or cancellation for an event (WAWebCreateEncryptedEventEditMsgData,"
+---
+
+> **buildEventEditMessage**(`options`, `messageSecret`, `jids`): `IMessage`
+
+Defined in: [baileys/src/Utils/message-addon-send.ts:120](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-addon-send.ts#L120)
+
+Build an encrypted edit or cancellation for an event (WAWebCreateEncryptedEventEditMsgData,
+WAWebEventsGenerateEventEditMessageProto). `sendMessage` with `eventEdit` does this for you,
+and finds the event's secret and sender JIDs.
+
+## Parameters
+
+### options
+
+`Pick`\<[`EventEditOptions`](/api-reference/type-aliases/EventEditOptions), `"location"` \| `"name"` \| `"key"` \| `"description"` \| `"joinLink"` \| `"extraGuestsAllowed"` \| `"isScheduleCall"` \| `"reminderOffsetSec"` \| `"startDate"` \| `"endDate"` \| `"isCancelled"`\>
+
+### messageSecret
+
+`Uint8Array`
+
+### jids
+
+[`AddonJidPair`](/api-reference/type-aliases/AddonJidPair)
+
+## Returns
+
+`IMessage`

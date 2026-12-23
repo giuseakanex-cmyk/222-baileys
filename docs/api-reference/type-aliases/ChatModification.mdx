@@ -3,9 +3,9 @@ title: "ChatModification"
 description: "Type Alias ChatModification in the Baileys API."
 ---
 
-> **ChatModification**: \{ `archive`: `boolean`; `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); \} \| \{ `pushNameSetting`: `string`; \} \| \{ `pin`: `boolean`; \} \| \{ `mute`: `number` \| `null`; \} \| \{ `clear`: `boolean`; `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); \} \| \{ `deleteForMe`: \{ `deleteMedia`: `boolean`; `key`: [`WAMessageKey`](/api-reference/type-aliases/WAMessageKey); `timestamp`: `number`; \}; \} \| \{ `star`: \{ `messages`: `object`[]; `star`: `boolean`; \}; \} \| \{ `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); `markRead`: `boolean`; \} \| \{ `delete`: `true`; `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); \} \| \{ `contact`: `proto.SyncActionValue.IContactAction` \| `null`; \} \| \{ `disableLinkPreviews`: `proto.SyncActionValue.IPrivacySettingDisableLinkPreviewsAction`; \} \| \{ `chatAssignment`: \{ `agentId`: `string`; \}; \} \| \{ `addLabel`: [`LabelActionBody`](/api-reference/interfaces/LabelActionBody); \} \| \{ `addChatLabel`: [`ChatLabelAssociationActionBody`](/api-reference/interfaces/ChatLabelAssociationActionBody); \} \| \{ `removeChatLabel`: [`ChatLabelAssociationActionBody`](/api-reference/interfaces/ChatLabelAssociationActionBody); \} \| \{ `addMessageLabel`: [`MessageLabelAssociationActionBody`](/api-reference/interfaces/MessageLabelAssociationActionBody); \} \| \{ `removeMessageLabel`: [`MessageLabelAssociationActionBody`](/api-reference/interfaces/MessageLabelAssociationActionBody); \} \| \{ `quickReply`: `QuickReplyAction`; \} \| \{ `groupHistoryToggle`: `boolean`; \}
+> **ChatModification**: \{ `archive`: `boolean`; `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); \} \| \{ `pushNameSetting`: `string`; \} \| \{ `pin`: `boolean`; \} \| \{ `mute`: `number` \| `null`; \} \| \{ `clear`: `boolean`; `keepStarred?`: `boolean`; `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); \} \| \{ `deleteForMe`: \{ `deleteMedia`: `boolean`; `key`: [`WAMessageKey`](/api-reference/type-aliases/WAMessageKey); `timestamp`: `number`; \}; \} \| \{ `star`: \{ `messages`: `object`[]; `star`: `boolean`; \}; \} \| \{ `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); `markRead`: `boolean`; \} \| \{ `delete`: `true`; `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); \} \| \{ `contact`: `proto.SyncActionValue.IContactAction` \| `null`; \} \| \{ `disableLinkPreviews`: `proto.SyncActionValue.IPrivacySettingDisableLinkPreviewsAction`; \} \| \{ `chatAssignment`: \{ `agentId`: `string`; \}; \} \| \{ `addLabel`: [`LabelActionBody`](/api-reference/interfaces/LabelActionBody); \} \| \{ `addChatLabel`: [`ChatLabelAssociationActionBody`](/api-reference/interfaces/ChatLabelAssociationActionBody); \} \| \{ `removeChatLabel`: [`ChatLabelAssociationActionBody`](/api-reference/interfaces/ChatLabelAssociationActionBody); \} \| \{ `addMessageLabel`: [`MessageLabelAssociationActionBody`](/api-reference/interfaces/MessageLabelAssociationActionBody); \} \| \{ `removeMessageLabel`: [`MessageLabelAssociationActionBody`](/api-reference/interfaces/MessageLabelAssociationActionBody); \} \| \{ `quickReply`: `QuickReplyAction`; \} \| \{ `groupHistoryToggle`: `boolean`; \}
 
-Defined in: [baileys/src/Types/Chat.ts:94](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Chat.ts#L94)
+Defined in: [baileys/src/Types/Chat.ts:94](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Chat.ts#L94)
 
 ## Type declaration
 
@@ -39,11 +39,17 @@ Defined in: [baileys/src/Types/Chat.ts:94](https://github.com/WhiskeySockets/Bai
 
 mute for duration, or provide timestamp of mute to remove
 
-\{ `clear`: `boolean`; `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); \}
+\{ `clear`: `boolean`; `keepStarred?`: `boolean`; `lastMessages`: [`LastMessageList`](/api-reference/type-aliases/LastMessageList); \}
 
 ### clear
 
 > **clear**: `boolean`
+
+### keepStarred?
+
+> `optional` **keepStarred**: `boolean`
+
+Keep starred messages when clearing the chat (default: false)
 
 ### lastMessages
 
@@ -76,6 +82,8 @@ mute for duration, or provide timestamp of mute to remove
 #### star.messages
 
 > **messages**: `object`[]
+
+`participant` is needed for someone else's message in a group
 
 #### star.star
 

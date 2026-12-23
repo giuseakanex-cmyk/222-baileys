@@ -3,7 +3,7 @@ title: "VideoResource<T>"
 description: "Video that a VideoPlayer can play: H.264 Constrained Baseline access units pulled one per frame."
 ---
 
-Defined in: [voip/src/video.ts:175](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L175)
+Defined in: [voip/src/video.ts:175](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L175)
 
 Video that a VideoPlayer can play: H.264 Constrained Baseline access units pulled one per frame.
 
@@ -23,7 +23,7 @@ lost, and with at most 4 units queued the IDR is out within 6 frames of the requ
 
 > **error**: `undefined` \| `Error`
 
-Defined in: [voip/src/video.ts:183](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L183)
+Defined in: [voip/src/video.ts:183](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L183)
 
 Why the input stopped early, when it did (for example FFmpeg missing or a bad file).
 
@@ -33,7 +33,7 @@ Why the input stopped early, when it did (for example FFmpeg missing or a bad fi
 
 > `readonly` **fps**: `number`
 
-Defined in: [voip/src/video.ts:179](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L179)
+Defined in: [voip/src/video.ts:179](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L179)
 
 ***
 
@@ -41,7 +41,7 @@ Defined in: [voip/src/video.ts:179](https://github.com/WhiskeySockets/Baileys/bl
 
 > `readonly` **height**: `number`
 
-Defined in: [voip/src/video.ts:178](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L178)
+Defined in: [voip/src/video.ts:178](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L178)
 
 ***
 
@@ -49,7 +49,7 @@ Defined in: [voip/src/video.ts:178](https://github.com/WhiskeySockets/Baileys/bl
 
 > `readonly` **metadata**: `T`
 
-Defined in: [voip/src/video.ts:176](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L176)
+Defined in: [voip/src/video.ts:176](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L176)
 
 ***
 
@@ -57,7 +57,7 @@ Defined in: [voip/src/video.ts:176](https://github.com/WhiskeySockets/Baileys/bl
 
 > **playbackDuration**: `number` = `0`
 
-Defined in: [voip/src/video.ts:181](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L181)
+Defined in: [voip/src/video.ts:181](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L181)
 
 Milliseconds played so far.
 
@@ -67,7 +67,7 @@ Milliseconds played so far.
 
 > `readonly` **width**: `number`
 
-Defined in: [voip/src/video.ts:177](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L177)
+Defined in: [voip/src/video.ts:177](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L177)
 
 ## Accessors
 
@@ -77,7 +77,7 @@ Defined in: [voip/src/video.ts:177](https://github.com/WhiskeySockets/Baileys/bl
 
 > **get** **ended**(): `boolean`
 
-Defined in: [voip/src/video.ts:230](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L230)
+Defined in: [voip/src/video.ts:230](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L230)
 
 True once every frame was read.
 
@@ -93,7 +93,7 @@ True once every frame was read.
 
 > **get** **readable**(): `boolean`
 
-Defined in: [voip/src/video.ts:235](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L235)
+Defined in: [voip/src/video.ts:235](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L235)
 
 True when at least one frame is ready.
 
@@ -107,7 +107,7 @@ True when at least one frame is ready.
 
 > **requestKeyframe**(): `boolean`
 
-Defined in: [voip/src/video.ts:243](https://github.com/WhiskeySockets/Baileys/blob/master/packages/voip/src/video.ts#L243)
+Defined in: [voip/src/video.ts:243](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/voip/src/video.ts#L243)
 
 Asks for an IDR as soon as possible (the engine's `VideoKeyframeNeeded`). Returns false when
 the resource cannot produce one on demand (`H264` input) or has ended.

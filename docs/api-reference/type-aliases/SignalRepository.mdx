@@ -5,7 +5,7 @@ description: "Type Alias SignalRepository in the Baileys API."
 
 > **SignalRepository**: `object`
 
-Defined in: [baileys/src/Types/Signal.ts:60](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Signal.ts#L60)
+Defined in: [baileys/src/Types/Signal.ts:60](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L60)
 
 ## Type declaration
 
@@ -156,6 +156,20 @@ Omitted scope clears both stores; an explicit scope clears only that store. Impl
 #### Returns
 
 `Promise`\<\{ `migrated`: `number`; `skipped`: `number`; `total`: `number`; \}\>
+
+### pnsWithSession()?
+
+Which of these phone numbers may have a session `migrateSession` can move. Without it, every new pair is tried.
+
+#### Parameters
+
+##### pns
+
+`string`[]
+
+#### Returns
+
+`Promise`\<`string`[]\>
 
 ### processSenderKeyDistributionMessage()
 

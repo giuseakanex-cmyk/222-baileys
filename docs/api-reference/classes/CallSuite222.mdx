@@ -1,0 +1,618 @@
+---
+title: "CallSuite222"
+description: "Class CallSuite222 in the Baileys API."
+---
+
+Defined in: [baileys/src/222/calls.d.ts:1](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L1)
+
+## Constructors
+
+### new CallSuite222()
+
+> **new CallSuite222**(`conn`, `options`?): [`CallSuite222`](/api-reference/classes/CallSuite222)
+
+Defined in: [baileys/src/222/calls.d.ts:2](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L2)
+
+#### Parameters
+
+##### conn
+
+`any`
+
+##### options?
+
+`any`
+
+#### Returns
+
+[`CallSuite222`](/api-reference/classes/CallSuite222)
+
+## Properties
+
+### active
+
+> **active**: `any`
+
+Defined in: [baileys/src/222/calls.d.ts:4](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L4)
+
+***
+
+### activeInfo
+
+> **activeInfo**: `any`
+
+Defined in: [baileys/src/222/calls.d.ts:5](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L5)
+
+***
+
+### busy
+
+> `readonly` **busy**: `boolean`
+
+Defined in: [baileys/src/222/calls.d.ts:3](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L3)
+
+## Methods
+
+### acceptVideo()
+
+> **acceptVideo**(`options`?): `Promise`\<\{ `video`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:33](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L33)
+
+#### Parameters
+
+##### options?
+
+`any`
+
+#### Returns
+
+`Promise`\<\{ `video`: `boolean`; \}\>
+
+***
+
+### admit()
+
+> **admit**(`jid`): `Promise`\<\{ `admitted`: `string`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:31](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L31)
+
+#### Parameters
+
+##### jid
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `admitted`: `string`; \}\>
+
+***
+
+### autoAnswer()
+
+> **autoAnswer**(`minutes`?, `media`?): `Promise`\<`number`\>
+
+Defined in: [baileys/src/222/calls.d.ts:13](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L13)
+
+#### Parameters
+
+##### minutes?
+
+`number`
+
+##### media?
+
+`any`
+
+#### Returns
+
+`Promise`\<`number`\>
+
+***
+
+### cancelAutoAnswer()
+
+> **cancelAutoAnswer**(): `void`
+
+Defined in: [baileys/src/222/calls.d.ts:14](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L14)
+
+#### Returns
+
+`void`
+
+***
+
+### createLink()
+
+> **createLink**(`media`?): `Promise`\<\{ `media`: `string`; `token`: `string`; `url`: `string`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:10](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L10)
+
+#### Parameters
+
+##### media?
+
+`"video"` | `"audio"`
+
+#### Returns
+
+`Promise`\<\{ `media`: `string`; `token`: `string`; `url`: `string`; \}\>
+
+***
+
+### deny()
+
+> **deny**(`jid`): `Promise`\<\{ `denied`: `string`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:32](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L32)
+
+#### Parameters
+
+##### jid
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `denied`: `string`; \}\>
+
+***
+
+### invite()
+
+> **invite**(`jid`): `Promise`\<\{ `invited`: `string`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:28](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L28)
+
+#### Parameters
+
+##### jid
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `invited`: `string`; \}\>
+
+***
+
+### joinLink()
+
+> **joinLink**(`link`, `options`?): `Promise`\<`any`\>
+
+Defined in: [baileys/src/222/calls.d.ts:12](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L12)
+
+#### Parameters
+
+##### link
+
+`string`
+
+##### options?
+
+`any`
+
+#### Returns
+
+`Promise`\<`any`\>
+
+***
+
+### playAudio()
+
+> **playAudio**(`file`, `options`?): `any`
+
+Defined in: [baileys/src/222/calls.d.ts:16](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L16)
+
+#### Parameters
+
+##### file
+
+`string`
+
+##### options?
+
+###### closeOnMediaEnd?
+
+`boolean`
+
+###### loop?
+
+`boolean`
+
+#### Returns
+
+`any`
+
+***
+
+### playMedia()
+
+> **playMedia**(`media`, `options`?): `any`
+
+Defined in: [baileys/src/222/calls.d.ts:18](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L18)
+
+#### Parameters
+
+##### media
+
+`any`
+
+##### options?
+
+###### audioLoop?
+
+`boolean`
+
+###### closeOnMediaEnd?
+
+`boolean`
+
+###### loop?
+
+`boolean`
+
+###### video?
+
+`boolean`
+
+###### videoLoop?
+
+`boolean`
+
+#### Returns
+
+`any`
+
+***
+
+### playVideo()
+
+> **playVideo**(`file`, `options`?): `any`
+
+Defined in: [baileys/src/222/calls.d.ts:17](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L17)
+
+#### Parameters
+
+##### file
+
+`string`
+
+##### options?
+
+`any`
+
+#### Returns
+
+`any`
+
+***
+
+### previewLink()
+
+> **previewLink**(`link`, `media`?): `Promise`\<`any`\>
+
+Defined in: [baileys/src/222/calls.d.ts:11](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L11)
+
+#### Parameters
+
+##### link
+
+`string`
+
+##### media?
+
+`"video"` | `"audio"`
+
+#### Returns
+
+`Promise`\<`any`\>
+
+***
+
+### raiseHand()
+
+> **raiseHand**(`raised`?): `Promise`\<\{ `raised`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:22](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L22)
+
+#### Parameters
+
+##### raised?
+
+`boolean`
+
+#### Returns
+
+`Promise`\<\{ `raised`: `boolean`; \}\>
+
+***
+
+### react()
+
+> **react**(`emoji`?): `object`
+
+Defined in: [baileys/src/222/calls.d.ts:24](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L24)
+
+#### Parameters
+
+##### emoji?
+
+`string`
+
+#### Returns
+
+`object`
+
+##### emoji
+
+> **emoji**: `string`
+
+***
+
+### ready()
+
+> **ready**(): `Promise`\<`any`\>
+
+Defined in: [baileys/src/222/calls.d.ts:6](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L6)
+
+#### Returns
+
+`Promise`\<`any`\>
+
+***
+
+### requireActive()
+
+> **requireActive**(`method`?): `any`
+
+Defined in: [baileys/src/222/calls.d.ts:20](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L20)
+
+#### Parameters
+
+##### method?
+
+`string`
+
+#### Returns
+
+`any`
+
+***
+
+### ring()
+
+> **ring**(`jid`): `Promise`\<\{ `ringing`: `string`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:29](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L29)
+
+#### Parameters
+
+##### jid
+
+`string`
+
+#### Returns
+
+`Promise`\<\{ `ringing`: `string`; \}\>
+
+***
+
+### roster()
+
+> **roster**(): `any`
+
+Defined in: [baileys/src/222/calls.d.ts:21](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L21)
+
+#### Returns
+
+`any`
+
+***
+
+### setApprovalRequired()
+
+> **setApprovalRequired**(`required`?): `Promise`\<\{ `approvalRequired`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:30](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L30)
+
+#### Parameters
+
+##### required?
+
+`boolean`
+
+#### Returns
+
+`Promise`\<\{ `approvalRequired`: `boolean`; \}\>
+
+***
+
+### setMuted()
+
+> **setMuted**(`muted`?): `Promise`\<\{ `muted`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:25](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L25)
+
+#### Parameters
+
+##### muted?
+
+`boolean`
+
+#### Returns
+
+`Promise`\<\{ `muted`: `boolean`; \}\>
+
+***
+
+### startDirect()
+
+> **startDirect**(`jid`, `options`?): `Promise`\<`any`\>
+
+Defined in: [baileys/src/222/calls.d.ts:7](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L7)
+
+#### Parameters
+
+##### jid
+
+`string`
+
+##### options?
+
+`any`
+
+#### Returns
+
+`Promise`\<`any`\>
+
+***
+
+### startGroupRing()
+
+> **startGroupRing**(`groupJid`, `options`?): `Promise`\<`any`\>
+
+Defined in: [baileys/src/222/calls.d.ts:8](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L8)
+
+#### Parameters
+
+##### groupJid
+
+`string`
+
+##### options?
+
+`any`
+
+#### Returns
+
+`Promise`\<`any`\>
+
+***
+
+### startScreenShare()
+
+> **startScreenShare**(`screenShareId`?): `Promise`\<\{ `screenShare`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:26](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L26)
+
+#### Parameters
+
+##### screenShareId?
+
+`number`
+
+#### Returns
+
+`Promise`\<\{ `screenShare`: `boolean`; \}\>
+
+***
+
+### startVideo()
+
+> **startVideo**(`options`?): `Promise`\<\{ `video`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:34](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L34)
+
+#### Parameters
+
+##### options?
+
+`any`
+
+#### Returns
+
+`Promise`\<\{ `video`: `boolean`; \}\>
+
+***
+
+### startVoiceChat()
+
+> **startVoiceChat**(`groupJid`, `options`?): `Promise`\<\{ `call`: `any`; `joinError?`: `any`; `link`: `any`; `linkOnly?`: `boolean`; `native`: `boolean`; `nativeAttempt?`: `string`; `nativeError?`: `any`; `nativeMode?`: `string`; `nativeVerified?`: `boolean`; `rosterSeen?`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:9](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L9)
+
+#### Parameters
+
+##### groupJid
+
+`string`
+
+##### options?
+
+`any`
+
+#### Returns
+
+`Promise`\<\{ `call`: `any`; `joinError?`: `any`; `link`: `any`; `linkOnly?`: `boolean`; `native`: `boolean`; `nativeAttempt?`: `string`; `nativeError?`: `any`; `nativeMode?`: `string`; `nativeVerified?`: `boolean`; `rosterSeen?`: `boolean`; \}\>
+
+***
+
+### stop()
+
+> **stop**(): `Promise`\<`boolean`\>
+
+Defined in: [baileys/src/222/calls.d.ts:15](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L15)
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+***
+
+### stopScreenShare()
+
+> **stopScreenShare**(): `Promise`\<\{ `screenShare`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:27](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L27)
+
+#### Returns
+
+`Promise`\<\{ `screenShare`: `boolean`; \}\>
+
+***
+
+### stopVideo()
+
+> **stopVideo**(): `Promise`\<\{ `video`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:35](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L35)
+
+#### Returns
+
+`Promise`\<\{ `video`: `boolean`; \}\>
+
+***
+
+### waitActive()
+
+> **waitActive**(`call`, `timeoutMs`?): `Promise`\<`any`\>
+
+Defined in: [baileys/src/222/calls.d.ts:19](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L19)
+
+#### Parameters
+
+##### call
+
+`any`
+
+##### timeoutMs?
+
+`number`
+
+#### Returns
+
+`Promise`\<`any`\>
+
+***
+
+### wave()
+
+> **wave**(): `Promise`\<\{ `waved`: `boolean`; \}\>
+
+Defined in: [baileys/src/222/calls.d.ts:23](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/calls.d.ts#L23)
+
+#### Returns
+
+`Promise`\<\{ `waved`: `boolean`; \}\>

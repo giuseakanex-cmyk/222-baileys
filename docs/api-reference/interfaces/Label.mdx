@@ -3,7 +3,7 @@ title: "Label"
 description: "Interface Label in the Baileys API."
 ---
 
-Defined in: [baileys/src/Types/Label.ts:1](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Label.ts#L1)
+Defined in: [baileys/src/Types/Label.ts:3](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L3)
 
 ## Properties
 
@@ -11,7 +11,7 @@ Defined in: [baileys/src/Types/Label.ts:1](https://github.com/WhiskeySockets/Bai
 
 > **color**: `number`
 
-Defined in: [baileys/src/Types/Label.ts:7](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Label.ts#L7)
+Defined in: [baileys/src/Types/Label.ts:9](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L9)
 
 Label color ID
 
@@ -21,7 +21,7 @@ Label color ID
 
 > **deleted**: `boolean`
 
-Defined in: [baileys/src/Types/Label.ts:9](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Label.ts#L9)
+Defined in: [baileys/src/Types/Label.ts:11](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L11)
 
 Is label has been deleted
 
@@ -31,9 +31,29 @@ Is label has been deleted
 
 > **id**: `string`
 
-Defined in: [baileys/src/Types/Label.ts:3](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Label.ts#L3)
+Defined in: [baileys/src/Types/Label.ts:5](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L5)
 
 Label uniq ID
+
+***
+
+### isActive?
+
+> `optional` **isActive**: `boolean`
+
+Defined in: [baileys/src/Types/Label.ts:17](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L17)
+
+Whether the list is turned on
+
+***
+
+### isImmutable?
+
+> `optional` **isImmutable**: `boolean`
+
+Defined in: [baileys/src/Types/Label.ts:19](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L19)
+
+Whether WhatsApp manages the label, so it can't be edited
 
 ***
 
@@ -41,9 +61,19 @@ Label uniq ID
 
 > **name**: `string`
 
-Defined in: [baileys/src/Types/Label.ts:5](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Label.ts#L5)
+Defined in: [baileys/src/Types/Label.ts:7](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L7)
 
 Label name
+
+***
+
+### orderIndex?
+
+> `optional` **orderIndex**: `number`
+
+Defined in: [baileys/src/Types/Label.ts:21](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L21)
+
+Position of the label in the list order
 
 ***
 
@@ -51,6 +81,16 @@ Label name
 
 > `optional` **predefinedId**: `string`
 
-Defined in: [baileys/src/Types/Label.ts:11](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Label.ts#L11)
+Defined in: [baileys/src/Types/Label.ts:13](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L13)
 
 WhatsApp has 5 predefined labels (New customer, New order & etc)
+
+***
+
+### type?
+
+> `optional` **type**: `ListType`
+
+Defined in: [baileys/src/Types/Label.ts:15](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Label.ts#L15)
+
+Kind of list the label is, such as a custom label, favorites or unread

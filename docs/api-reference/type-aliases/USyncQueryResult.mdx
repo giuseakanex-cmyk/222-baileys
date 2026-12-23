@@ -5,13 +5,33 @@ description: "Type Alias USyncQueryResult in the Baileys API."
 
 > **USyncQueryResult**: `object`
 
-Defined in: [baileys/src/WAUSync/USyncQuery.ts:16](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L16)
+Defined in: [baileys/src/WAUSync/USyncQuery.ts:25](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/WAUSync/USyncQuery.ts#L25)
 
 ## Type declaration
+
+### errors?
+
+> `optional` **errors**: `object`
+
+protocols the server refused, by name; their data is missing from `list`
+
+#### Index Signature
+
+\[`protocol`: `string`\]: [`USyncProtocolError`](/api-reference/type-aliases/USyncProtocolError)
 
 ### list
 
 > **list**: [`USyncQueryResultList`](/api-reference/type-aliases/USyncQueryResultList)[]
+
+### refresh?
+
+> `optional` **refresh**: `object`
+
+seconds after which the server wants a protocol's data refreshed, by name
+
+#### Index Signature
+
+\[`protocol`: `string`\]: `number`
 
 ### sideList
 

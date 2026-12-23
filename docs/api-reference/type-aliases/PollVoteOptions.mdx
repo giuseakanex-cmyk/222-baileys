@@ -1,0 +1,29 @@
+---
+title: "PollVoteOptions"
+description: "Type Alias PollVoteOptions in the Baileys API."
+---
+
+> **PollVoteOptions**: `object`
+
+Defined in: [baileys/src/Types/Message.ts:204](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Message.ts#L204)
+
+## Type declaration
+
+### key
+
+> **key**: [`WAMessageKey`](/api-reference/type-aliases/WAMessageKey)
+
+Key of the poll creation message
+
+### messageSecret?
+
+> `optional` **messageSecret**: `Uint8Array`
+
+32 byte poll message secret; looked up from the stored poll when omitted
+
+### selectedOptions
+
+> **selectedOptions**: (`string` \| `Uint8Array`)[]
+
+Names of the chosen options, exactly as in the poll. This replaces your earlier vote; an empty
+array removes it. Image poll options go by the `optionHash` bytes from the poll instead.

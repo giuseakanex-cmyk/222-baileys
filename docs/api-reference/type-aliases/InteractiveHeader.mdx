@@ -5,7 +5,7 @@ description: "Header of an interactive message or carousel card."
 
 > **InteractiveHeader**: `object`
 
-Defined in: [baileys/src/Types/Interactive.ts:8](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Interactive.ts#L8)
+Defined in: [baileys/src/Types/Interactive.ts:8](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Interactive.ts#L8)
 
 Header of an interactive message or carousel card.
 Set at most one of `image`, `video`, `document` or `location`.
@@ -42,7 +42,7 @@ WA Web ignores location headers; the phone apps show them
 
 > `optional` **mimetype**: `string`
 
-MIME type of `document`
+MIME type of `document`. Required with `document`: sending fails with a 400 error without it.
 
 ### subtitle?
 

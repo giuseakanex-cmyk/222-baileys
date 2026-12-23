@@ -1,0 +1,32 @@
+---
+title: "buildInteractiveContent"
+description: "Builds the message content for interactive."
+---
+
+> **buildInteractiveContent**(`options`, `prepareMedia`, `logger`?): `Promise`\<`IMessage`\>
+
+Defined in: [baileys/src/Utils/interactive-messages.ts:719](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/interactive-messages.ts#L719)
+
+Builds the message content for `interactive`.
+
+With the default `copyButtonFormat: 'auto'`, this returns `{ interactiveMessage }` and 1:1 sends apply
+[patchInteractiveMessageForDevice](/api-reference/functions/patchInteractiveMessageForDevice) per device. Explicit `'offer'`, `'wrapped'` and `'interactive'`
+modes send one uniform payload to every device instead.
+
+## Parameters
+
+### options
+
+[`InteractiveMessageOptions`](/api-reference/type-aliases/InteractiveMessageOptions)
+
+### prepareMedia
+
+[`InteractiveMediaPreparer`](/api-reference/type-aliases/InteractiveMediaPreparer)
+
+### logger?
+
+`ILogger`
+
+## Returns
+
+`Promise`\<`IMessage`\>

@@ -5,7 +5,7 @@ description: "Type Alias SocketConfig in the Baileys API."
 
 > **SocketConfig**: `object`
 
-Defined in: [baileys/src/Types/Socket.ts:59](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Types/Socket.ts#L59)
+Defined in: [baileys/src/Types/Socket.ts:73](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Socket.ts#L73)
 
 ## Type declaration
 
@@ -108,11 +108,42 @@ custom upload hosts to upload media to
 
 Default timeout for queries, undefined for no timeout
 
+### dropNonAdminMessages?
+
+> `optional` **dropNonAdminMessages**: `boolean`
+
+Drop messages from members who aren't admins in groups where only admins can send messages.
+
+The group setting and the admins come from `cachedGroupMetadata`, and Baileys never asks WhatsApp for them,
+so keep that cache up to date. A message stays when the group isn't in the cache.
+Reactions, votes, event responses and deletions stay too.
+
+#### Default
+
+```ts
+false
+```
+
 ### emitOwnEvents
 
 > **emitOwnEvents**: `boolean`
 
 should events be emitted for actions done by this socket connection
+
+### enableAutoPlaceholderResend?
+
+> `optional` **enableAutoPlaceholderResend**: `boolean`
+
+Ask the phone for messages that can't be decrypted or that the server says are only on the phone.
+
+An iPhone can show a "Finished syncing" notification for each request. With `false`, senders are still
+asked to send again, and `sock.requestPlaceholderResend(key, { key })` asks the phone for one message.
+
+#### Default
+
+```ts
+true
+```
 
 ### enableAutoSessionRecreation
 
@@ -211,7 +242,7 @@ logger
 
 ### makeSignalRepository()
 
-> **makeSignalRepository**: (`auth`, `logger`, `pnToLIDFunc`?) => [`SignalRepositoryWithLIDStore`](/api-reference/interfaces/SignalRepositoryWithLIDStore)
+> **makeSignalRepository**: (`auth`, `logger`, `pnToLIDFunc`?, `onMappingUpdate`?) => [`SignalRepositoryWithLIDStore`](/api-reference/interfaces/SignalRepositoryWithLIDStore)
 
 #### Parameters
 
@@ -226,6 +257,10 @@ logger
 ##### pnToLIDFunc?
 
 (`jids`) => `Promise`\<[`LIDMapping`](/api-reference/type-aliases/LIDMapping)[] \| `undefined`\>
+
+##### onMappingUpdate?
+
+(`mapping`) => `void`
 
 #### Returns
 
@@ -275,9 +310,10 @@ Leave unset to trust only WhatsApp's own root. Set it only for a mock or test se
 
 ### options
 
-> **options**: `RequestInit`
+> **options**: [`HttpRequestOptions`](/api-reference/type-aliases/HttpRequestOptions)
 
-options for HTTP fetch requests
+options for HTTP fetch requests. `options.agent` is a Node http(s) Agent for every request, including
+link previews, media sent by URL and group invite pictures. `fetchAgent` wins where both apply.
 
 ### patchMessageBeforeSending()
 
@@ -331,8 +367,8 @@ time to wait for the generation of the next QR in ms
 
 > `optional` **recentMessageCache**: [`RecentMessageCacheOptions`](/api-reference/type-aliases/RecentMessageCacheOptions)
 
-Size of the in-memory cache of sent messages that answers retry receipts.
-Used only while `enableRecentMessageCache` is `true`.
+Size and reconnect retention of the in-memory cache of sent messages that
+answers retry receipts. Used only while `enableRecentMessageCache` is `true`.
 
 When a recipient cannot decrypt a message you sent, Baileys resends it
 from this cache and asks `getMessage` only on a miss.
@@ -342,11 +378,17 @@ from this cache and asks `getMessage` only on a miss.
 - `ttlMs`: how long a message stays, in milliseconds. Defaults to no time
   limit: `0`, `Infinity` or unset keeps messages until newer ones push
   them out.
+- `groupReconnectScope`: optional object reused across reconnects of one
+  linked account so recent group messages and group-status markers stay
+  available after recreating the socket. Use one object per account and
+  discard it on logout or re-pairing. Direct messages and retry counters
+  stay per socket. `maxMessages` then applies to the shared group
+  messages and to the direct messages separately.
 
 Memory cost: each entry holds the full `proto.IMessage` you sent. Text
 messages take a few hundred bytes; media messages hold their keys, hashes
 and thumbnails, usually a few KB to tens of KB. 256 entries normally stay
-within a few MB. The cache is per socket and is not persisted.
+within a few MB. The cache is in memory and is not persisted.
 
 ### reconnect?
 

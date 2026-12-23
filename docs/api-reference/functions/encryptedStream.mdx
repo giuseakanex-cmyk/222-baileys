@@ -3,9 +3,9 @@ title: "encryptedStream"
 description: "Function encryptedStream in the Baileys API."
 ---
 
-> **encryptedStream**(`media`, `mediaType`, `__namedParameters`): `Promise`\<\{ `encFilePath`: `string`; `fileEncSha256`: `NonSharedBuffer`; `fileLength`: `number`; `fileSha256`: `NonSharedBuffer`; `mac`: `Buffer`\<`ArrayBuffer`\>; `mediaKey`: `Buffer`\<`ArrayBuffer`\>; `originalFilePath`: `undefined` \| `string`; `streamingSidecar`: `undefined` \| `Buffer`\<`ArrayBuffer`\>; \}\>
+> **encryptedStream**(`media`, `mediaType`, `__namedParameters`): `Promise`\<\{ `encFilePath`: `string`; `fileEncSha256`: `NonSharedBuffer`; `fileLength`: `number`; `fileSha256`: `NonSharedBuffer`; `firstFrameLength`: `undefined` \| `number`; `firstFrameSidecar`: `undefined` \| `Buffer`\<`ArrayBufferLike`\>; `mac`: `Buffer`\<`ArrayBuffer`\>; `mediaKey`: `Buffer`\<`ArrayBuffer`\>; `originalFilePath`: `undefined` \| `string`; `scanLengths`: `undefined` \| `number`[]; `scansSidecar`: `undefined` \| `Buffer`\<`ArrayBufferLike`\>; `streamingSidecar`: `undefined` \| `Buffer`\<`ArrayBuffer`\>; \}\>
 
-Defined in: [baileys/src/Utils/messages-media.ts:702](https://github.com/WhiskeySockets/Baileys/blob/master/packages/baileys/src/Utils/messages-media.ts#L702)
+Defined in: [baileys/src/Utils/messages-media.ts:672](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/messages-media.ts#L672)
 
 ## Parameters
 
@@ -23,4 +23,4 @@ Defined in: [baileys/src/Utils/messages-media.ts:702](https://github.com/Whiskey
 
 ## Returns
 
-`Promise`\<\{ `encFilePath`: `string`; `fileEncSha256`: `NonSharedBuffer`; `fileLength`: `number`; `fileSha256`: `NonSharedBuffer`; `mac`: `Buffer`\<`ArrayBuffer`\>; `mediaKey`: `Buffer`\<`ArrayBuffer`\>; `originalFilePath`: `undefined` \| `string`; `streamingSidecar`: `undefined` \| `Buffer`\<`ArrayBuffer`\>; \}\>
+`Promise`\<\{ `encFilePath`: `string`; `fileEncSha256`: `NonSharedBuffer`; `fileLength`: `number`; `fileSha256`: `NonSharedBuffer`; `firstFrameLength`: `undefined` \| `number`; `firstFrameSidecar`: `undefined` \| `Buffer`\<`ArrayBufferLike`\>; `mac`: `Buffer`\<`ArrayBuffer`\>; `mediaKey`: `Buffer`\<`ArrayBuffer`\>; `originalFilePath`: `undefined` \| `string`; `scanLengths`: `undefined` \| `number`[]; `scansSidecar`: `undefined` \| `Buffer`\<`ArrayBufferLike`\>; `streamingSidecar`: `undefined` \| `Buffer`\<`ArrayBuffer`\>; \}\>

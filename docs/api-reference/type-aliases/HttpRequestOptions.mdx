@@ -1,0 +1,24 @@
+---
+title: "HttpRequestOptions"
+description: "Options for the HTTP requests Baileys makes"
+---
+
+> **HttpRequestOptions**: `RequestInit` & `object`
+
+Defined in: [baileys/src/Types/Socket.ts:66](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Socket.ts#L66)
+
+Options for the HTTP requests Baileys makes
+
+## Type declaration
+
+### agent?
+
+> `optional` **agent**: `Agent`
+
+Node http(s) Agent, for example an HttpsProxyAgent or SocksProxyAgent. Works on every runtime.
+
+### dispatcher?
+
+> `optional` **dispatcher**: `any`
+
+undici dispatcher, for example a ProxyAgent. Bun's built-in undici cannot use one; pass `agent` there.
