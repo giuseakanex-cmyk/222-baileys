@@ -14,7 +14,7 @@ export const contactRequestButton = (text = 'Invia contatto', id = 'contact') =>
 export const otpButton = (text = 'Copia codice', code = '') => nativeButton('cta_copy', text, { copy_code: clean(code) })
 export const authenticationButton = (text = 'Autenticati', token = '') => nativeButton('authentication_button', text, { token: clean(token) })
 export const urlButton = (text = 'Apri', url = '') => nativeButton('cta_url', text, { url: clean(url), merchant_url: clean(url) })
-export const webviewButton = urlButton
+export const webviewButton = (text = 'Apri sito', url = '') => nativeButton('cta_url', text, { url: clean(url), merchant_url: clean(url), canonical_url: clean(url), landing_page_url: clean(url), webview_interaction: true, use_webview: true, use_webview_presentation: 'full' })
 export const openChatButton = (text, jid) => nativeButton('cta_open_chat', text, { target_jid: normalizeJid(jid), phone_number: normalizeJid(jid).split('@')[0] })
 export const scheduleButton = (text = 'Programma', id = 'schedule') => nativeButton('cta_schedule', text, { id })
 export const copyAddressButton = (text = 'Copia indirizzo', address = '') => nativeButton('cta_copy_address', text, { copy_code: clean(address), address: clean(address) })
@@ -39,7 +39,7 @@ export const sendLocationRequest = (conn, jid, options = {}) => card(conn, jid, 
 export const sendContactInfoRequest = (conn, jid, options = {}) => card(conn, jid, { ...options, text: options.text || 'Inviami il tuo contatto', buttons: [contactRequestButton(options.buttonText, options.id)] })
 export const sendOtpCard = (conn, jid, { code, ...options } = {}) => card(conn, jid, { ...options, text: options.text || `Codice: ${clean(code)}`, buttons: [otpButton(options.buttonText, code)] })
 export const sendUrlCard = (conn, jid, { url, buttonText = 'Apri sito', ...options } = {}) => card(conn, jid, { ...options, text: options.text || clean(url), buttons: [urlButton(buttonText, url), ...(options.buttons || [])] })
-export const sendWebviewCard = sendUrlCard
+export const sendWebviewCard = (conn, jid, { url, buttonText = 'Apri sito', ...options } = {}) => card(conn, jid, { ...options, text: options.text || clean(url), buttons: [webviewButton(buttonText, url), ...(options.buttons || [])] })
 export const sendOrderCard = (conn, jid, { order = {}, actions = ['details', 'status', 'track'], ...options } = {}) => {
   const builders = { details: orderDetailsButton, status: orderStatusButton, track: trackOrderButton, reorder: reorderButton, cancel: cancelOrderButton, pay: reviewAndPayButton, method: paymentMethodButton, paymentStatus: paymentStatusButton }
   const buttons = actions.map(action => builders[action]?.(undefined, order)).filter(Boolean)
