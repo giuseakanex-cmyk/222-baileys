@@ -192,7 +192,7 @@ backoffDelay(3)
 disconnectAction(403)
 ```
 
-Con `create222Socket` tutti gli helper `send*` passano automaticamente dalla coda con rate limit.
+Con `create222Socket` tutti gli helper `send*` passano automaticamente dalla coda con rate limit. Alla connessione riuscita stampa in console una riga colorata `222 baileys online!` (solo console, nessun messaggio WhatsApp e nessuna promozione); disattivabile con `create222Socket(options, { banner: false })`, oppure richiamabile con `print222Banner()`.
 
 ## Videochiamate
 

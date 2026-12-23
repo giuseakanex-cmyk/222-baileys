@@ -21,6 +21,7 @@ export declare const extras: any
 export declare const helpers: any
 export declare const jidTools: any
 export declare const loadVoip: any
+export declare const print222Banner: any
 export declare const frontier: any
 export declare const calls: any
 export declare const protocol: any

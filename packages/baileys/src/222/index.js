@@ -26,12 +26,26 @@ export * from './calls.js'
 export * from './protocol.js'
 export * from './fun.js'
 export const baileysVersion = '7.3.0'
-export const version222 = '1.0.0'
+export const version222 = '1.0.1'
+export function print222Banner(stream = process.stdout) {
+  const text = '222 baileys online!'
+  const colors = [31, 33, 32, 36, 34, 35]
+  const colored = stream?.isTTY && !process.env.NO_COLOR
+    ? [...text].map((ch, i) => ch === ' ' ? ch : `\x1b[1;${colors[i % colors.length]}m${ch}\x1b[0m`).join('')
+    : text
+  stream?.write?.(colored + '\n')
+  return text
+}
+
 export async function loadVoip() {
   return import('baileys-voip')
 }
-export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new jidTools.LidPnMap() } = {}) {
+export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new jidTools.LidPnMap(), banner = true } = {}) {
   const conn = makeWASocket(options)
+  let bannerShown = false
+  if (banner) conn.ev?.on?.('connection.update', update => {
+    if (update?.connection === 'open' && !bannerShown) { bannerShown = true; print222Banner() }
+  })
   const limiter = new RateLimiter(rateLimit)
   conn.rateLimiter = limiter
   conn.lidPnMap = lidPnMap
