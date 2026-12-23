@@ -345,7 +345,8 @@ const checkPackageJson = (base, cand) => {
 			'an "exports" map was added; it closes every deep import not listed in it'
 		)
 	} else if (JSON.stringify(a.exports) !== JSON.stringify(b.exports)) {
-		f('exports-changed', 'exports', 'breaking', `"exports" changed`)
+		const additive = a.exports && b.exports && Object.entries(a.exports).every(([key, value]) => JSON.stringify(b.exports[key]) === JSON.stringify(value))
+		f('exports-changed', 'exports', additive ? 'info' : 'breaking', additive ? '"exports" only gained entries' : '"exports" changed')
 	}
 
 	for (const engine of new Set([...Object.keys(a.engines ?? {}), ...Object.keys(b.engines ?? {})])) {
