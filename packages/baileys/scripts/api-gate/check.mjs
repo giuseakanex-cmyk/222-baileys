@@ -291,7 +291,7 @@ const prepareCandidate = () => {
 	}
 
 	const projectDir = join(dir, 'project')
-	const pkgDir = join(projectDir, 'node_modules', 'baileys')
+	const pkgDir = join(projectDir, 'node_modules', '@itstheadvanced', 'baileys')
 	// the file-list and manifest checks read the tarball directly
 	if (['runtime', 'socket', 'types'].some(c => only.has(c))) {
 		log(`  installing candidate into ${projectDir}`)
