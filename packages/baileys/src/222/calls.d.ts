@@ -6,6 +6,9 @@ export declare class CallSuite222 {
   ready(): Promise<any>
   startDirect(jid: string, options?: any): Promise<any>
   startGroupRing(groupJid: string, options?: any): Promise<any>
+  ongoingGroupCall(groupJid: string): any
+  pendingGroupOffer(groupJid: string): any
+  joinExistingGroupCall(groupJid: string, options?: any): Promise<any>
   startVoiceChat(groupJid: string, options?: any): Promise<{ call: any | null; native: boolean; link: any; linkOnly?: boolean; nativeMode?: string; nativeAttempt?: string; nativeVerified?: boolean; rosterSeen?: boolean; nativeError?: any; joinError?: any }>
   createLink(media?: 'audio' | 'video'): Promise<{ token: string; media: string; url: string }>
   previewLink(link: string, media?: 'audio' | 'video'): Promise<any>

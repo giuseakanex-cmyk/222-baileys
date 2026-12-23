@@ -58,6 +58,79 @@ export class CallSuite222 {
     this.cleanupFiles = []
     this.players = new Set()
     this.mediaGeneration = 0
+    this.pendingOffers = new Map()
+    this.ongoingGroupCalls = new Map()
+    this.rawCallListener = node => this.noteRawCallNode(node)
+    try { this.conn.ws?.on?.('CB:call', this.rawCallListener) } catch {}
+  }
+
+  noteRawCallNode(node) {
+    try {
+      const child = Array.isArray(node?.content) ? node.content[0] : null
+      if (!child?.tag) return
+      const attrs = child.attrs || {}
+      const groupJid = attrs['group-jid'] || (String(node.attrs?.from || '').endsWith('@g.us') ? node.attrs.from : null)
+      if (!groupJid) return
+      const callId = String(attrs['call-id'] || '')
+      const creator = attrs['call-creator'] || node.attrs?.participant || node.attrs?.from || null
+      const users = []
+      const walk = item => {
+        if (!item || typeof item !== 'object') return
+        if (['user', 'participant', 'bot'].includes(item.tag) && item.attrs?.jid) users.push(item.attrs)
+        for (const sub of Array.isArray(item.content) ? item.content : []) walk(sub)
+      }
+      walk(child)
+      const connected = users.filter(user => ['connected', '1', 'creating', 'active'].includes(String(user.state ?? '').toLowerCase().replace(/[\s_-]/g, '')) || !user.state)
+      const silence = Array.isArray(child.content) ? child.content.find(item => item.tag === 'silence')?.attrs?.reason : null
+      if (['offer', 'offer_notice', 'group_update'].includes(child.tag)) {
+        const previous = this.ongoingGroupCalls.get(groupJid)
+        if (child.tag === 'group_update' && users.length && !connected.length) {
+          this.ongoingGroupCalls.delete(groupJid)
+          return
+        }
+        this.ongoingGroupCalls.set(groupJid, {
+          groupJid,
+          callId: callId || previous?.callId || null,
+          creator: creator || previous?.creator || null,
+          connected: connected.map(user => user.user_pn || user.jid),
+          connectedCount: connected.length || previous?.connectedCount || 0,
+          silence: silence || previous?.silence || null,
+          lightweight: attrs.lightweight === '1' || previous?.lightweight || false,
+          joinable: attrs.joinable === '1' || previous?.joinable || false,
+          isVideo: Boolean(previous?.isVideo || (Array.isArray(child.content) && child.content.some(item => item.tag === 'video'))),
+          lastSeen: Date.now()
+        })
+      } else if (child.tag === 'terminate' || child.tag === 'reject') {
+        const current = this.ongoingGroupCalls.get(groupJid)
+        if (current && callId && current.callId === callId && creator && current.creator && String(creator).split('@')[0].split(':')[0] === String(current.creator).split('@')[0].split(':')[0]) {
+          this.ongoingGroupCalls.delete(groupJid)
+        }
+        if (callId) this.pendingOffers.delete(callId)
+      }
+    } catch {}
+  }
+
+  ongoingGroupCall(groupJid) {
+    const current = this.ongoingGroupCalls.get(groupJid)
+    if (!current) return null
+    if (Date.now() - current.lastSeen > 2 * 60 * 60 * 1000) {
+      this.ongoingGroupCalls.delete(groupJid)
+      return null
+    }
+    return current
+  }
+
+  pendingGroupOffer(groupJid) {
+    const now = Date.now()
+    let found = null
+    for (const [id, entry] of this.pendingOffers) {
+      if (now - entry.at > 2 * 60 * 60 * 1000) {
+        this.pendingOffers.delete(id)
+        continue
+      }
+      if (entry.offer?.isGroup && entry.offer?.groupJid === groupJid && (!found || entry.at > found.at)) found = entry
+    }
+    return found?.offer || null
   }
 
   async ready() {
@@ -76,6 +149,9 @@ export class CallSuite222 {
         this.lastGroupNotice = notice
         this.onGroupCallNotice?.(notice)
       })
+      const forget = callId => { if (callId) this.pendingOffers.delete(String(callId)) }
+      this.manager.on('missed', forget)
+      this.manager.on('endedElsewhere', forget)
     }
     return this.manager
   }
@@ -85,7 +161,24 @@ export class CallSuite222 {
   }
 
   async handleIncoming(offer) {
+    if (offer?.id) this.pendingOffers.set(String(offer.id), { offer, at: Date.now() })
+    if (offer?.isGroup && offer?.groupJid) {
+      const previous = this.ongoingGroupCalls.get(offer.groupJid)
+      this.ongoingGroupCalls.set(offer.groupJid, {
+        groupJid: offer.groupJid,
+        callId: String(offer.id || previous?.callId || '') || null,
+        creator: offer.caller || previous?.creator || null,
+        connected: (offer.participants || []).filter(participant => !participant.state || participant.state === 'connected').map(participant => participant.jid),
+        connectedCount: (offer.participants || []).filter(participant => !participant.state || participant.state === 'connected').length || previous?.connectedCount || 0,
+        silence: previous?.silence || null,
+        lightweight: previous?.lightweight || false,
+        joinable: previous?.joinable || false,
+        isVideo: !!offer.isVideo,
+        lastSeen: Date.now()
+      })
+    }
     if (Date.now() > this.autoAnswerUntil || this.active) return
+    this.pendingOffers.delete(String(offer.id))
     const call = await offer.accept({ video: !!offer.isVideo })
     this.track(call, { mode: 'attendi', from: offer.callerPn || offer.caller, video: !!offer.isVideo, onEnded: this.autoAnswerMedia?.onEnded })
     this.playMedia(this.autoAnswerMedia, { video: !!offer.isVideo, loop: !!this.autoAnswerMedia?.loop })
@@ -402,6 +495,31 @@ export class CallSuite222 {
     throw lastError || new Error('Join call-link in timeout')
   }
 
+  async joinExistingGroupCall(groupJid, { audioFile, onEnded, timeoutMs = 30000, waitOfferMs = 3000, loop = false, audioLoop, closeOnMediaEnd, log = () => {} } = {}) {
+    const manager = await this.ready()
+    if (this.active) throw new Error('Chiamata già attiva')
+    let offer = this.pendingGroupOffer(groupJid)
+    const deadline = Date.now() + Math.max(0, waitOfferMs)
+    while (!offer && this.ongoingGroupCall(groupJid) && Date.now() < deadline) {
+      await sleep(250)
+      offer = this.pendingGroupOffer(groupJid)
+    }
+    if (!offer) {
+      const ringing = manager.ringing ? [...manager.ringing.values()].filter(item => item?.isGroup && item?.groupJid === groupJid) : []
+      offer = ringing.at(-1) || null
+      if (offer?.id) this.pendingOffers.set(String(offer.id), { offer, at: Date.now() })
+    }
+    if (!offer) return null
+    log(`ingresso chiamata gruppo già in corso partecipanti=${offer.participants?.length || this.ongoingGroupCall(groupJid)?.connectedCount || 0}`)
+    this.pendingOffers.delete(String(offer.id))
+    const call = await withTimeout(offer.accept({ video: false }), Math.max(5000, timeoutMs), 'ingresso chiamata gruppo in corso', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
+    this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'join_existing', joinedExisting: true, onEnded })
+    if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: closeOnMediaEnd ?? !loop })
+    await this.waitActive(call, Math.min(25000, Math.max(5000, timeoutMs))).catch(err => log(`ingresso in corso: attesa active ${err?.message || err}`))
+    if (call?.status === this.voip.CallStatus.Ended) throw new Error('chiamata gruppo in corso terminata durante ingresso')
+    return { call, native: true, nativeMode: 'join_existing', nativeVerified: true, joinedExisting: true, rosterSeen: true, link: null }
+  }
+
   async startVoiceChat(groupJid, { audioFile, onEnded, timeoutMs = 45000, onPhase, requesterJid, participantJids, loop = false, audioLoop, closeOnMediaEnd } = {}) {
     const started = Date.now()
     const totalMs = Math.max(5000, Math.min(45000, timeoutMs || 45000))
@@ -433,6 +551,18 @@ export class CallSuite222 {
     log('avvio')
     const manager = await withTimeout(this.ready(), Math.min(8000, remaining() - fallbackReserveMs), 'ready voip')
     if (this.active) throw new Error('Chiamata già attiva')
+    try {
+      const joined = await this.joinExistingGroupCall(groupJid, { audioFile, onEnded, loop, audioLoop, closeOnMediaEnd, timeoutMs: Math.min(30000, remaining() - fallbackReserveMs), waitOfferMs: this.ongoingGroupCall(groupJid) ? 3000 : 0, log })
+      if (joined) {
+        log('entrato in chiamata gruppo già in corso')
+        return joined
+      }
+      if (this.ongoingGroupCall(groupJid)) log('chiamata gruppo in corso rilevata senza offer trattenuta: provo avvio nativo')
+    } catch (err) {
+      log(`ingresso chiamata in corso fallito: ${err?.message || err}`)
+      await this.cleanupManagerCalls(manager, null, 1200).catch(() => {})
+      if (this.active) throw err
+    }
     let nativeError = null
     const ownUsers = new Set([this.conn.user?.id, this.conn.user?.lid].filter(Boolean).map(bare))
     let participants = []
@@ -669,6 +799,7 @@ export async function startCall222(conn, options = {}) {
   const suite = getCallSuite(conn, options)
   if (options.mode === 'gruppo') return suite.startGroupRing(options.target, options)
   if (options.mode === 'vc') return suite.startVoiceChat(options.target, options)
+  if (options.mode === 'join' || options.mode === 'vc-join') return suite.joinExistingGroupCall(options.target, options)
   if (options.mode === 'link') return suite.joinLink(options.target, options)
   return suite.startDirect(options.target, options)
 }
