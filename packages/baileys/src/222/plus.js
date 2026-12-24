@@ -1,6 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { proto } from 'protococktail'
 import { generateWAMessage, generateWAMessageFromContent, prepareWAMessageMedia } from '@itstheadvanced/baileys/internal/Utils/messages.js'
+import { extractDeviceJids } from '@itstheadvanced/baileys/internal/Utils/signal.js'
+import { USyncQuery } from '@itstheadvanced/baileys/internal/WAUSync/USyncQuery.js'
+import { USyncUser } from '@itstheadvanced/baileys/internal/WAUSync/USyncUser.js'
 import { normalizeJid, toNewsletterJid } from './jid.js'
 import { sendButtons, sendList } from './helpers.js'
 import { AIRichBuilder, sendRichMessage } from './advanced.js'
@@ -410,6 +413,37 @@ export async function preparePrivateRelay(conn, groupJid, include, { announceTex
   const users = new Set(targets.map(jid => String(jid).split('@')[0].split(':')[0].replace(/\D/g, '')).filter(Boolean))
   const keys = conn.authState?.keys
   let removed = []
+  let devices = []
+  let sessionsRefreshed = 0
+  const cache = conn.userDevicesCache
+  if (cache?.del) {
+    const cacheKeys = new Set()
+    for (const target of targets) {
+      const [userPart, server] = String(target).split('@')
+      const user = userPart.split(':')[0]
+      if (!user || !server) continue
+      cacheKeys.add(`${user}@${server}`)
+      cacheKeys.add(`${user}@s.whatsapp.net`)
+      cacheKeys.add(`${user}@lid`)
+      cacheKeys.add(`${user}@hosted`)
+      cacheKeys.add(`${user}@hosted.lid`)
+    }
+    await Promise.all([...cacheKeys].map(key => Promise.resolve(cache.del(key)).catch(() => {})))
+  }
+  if (typeof conn.executeUSyncQuery === 'function' && typeof conn.assertSessions === 'function') {
+    try {
+      const query = new USyncQuery().withContext('message').withDeviceProtocol().withLIDProtocol()
+      for (const target of targets) query.withUser(new USyncUser().withId(target))
+      const result = await conn.executeUSyncQuery(query)
+      devices = extractDeviceJids(result?.list || [], conn.user?.id, conn.user?.lid, false)
+        .map(device => `${device.user}${device.device ? `:${device.device}` : ''}@${device.server}`)
+      const primaries = [...new Set(devices.filter(jid => !jid.split('@')[0].includes(':')))]
+      if (primaries.length) {
+        await conn.assertSessions(primaries, true)
+        sessionsRefreshed = primaries.length
+      }
+    } catch {}
+  }
   if (keys?.get && keys?.set) {
     const store = await keys.get('sender-key-memory', [groupJid]).catch(() => null)
     const memory = store?.[groupJid]
@@ -433,7 +467,7 @@ export async function preparePrivateRelay(conn, groupJid, include, { announceTex
     await need(conn, 'sendMessage')(groupJid, { text: announceText })
     if (pauseMs > 0) await new Promise(resolve => setTimeout(resolve, pauseMs))
   }
-  return { targets, removed }
+  return { targets, removed, devices, sessionsRefreshed }
 }
 export async function sendPrivateRelay(conn, groupJid, content, { include = null, exclude = [], participants = null, quoted = null, prepare = false, announceText = null, options = {} } = {}) {
   if (!String(groupJid).endsWith('@g.us')) throw new Error('sendPrivateRelay: serve un gruppo')

@@ -229,7 +229,7 @@ test('toolkit flow catalog invoice split auth database', async () => {
   const second = await useDatabaseAuthState(adapter, { session: 'test' })
   assert.equal(Buffer.from((await second.state.keys.get('session', ['abc'])).abc).toString(), 'chiave')
 })
-import { A2UIBuilder, HtmlApp, MemberLabelStore, MultiSessionManager, ai, channelFollowers, channelInsights, channelReactionSenders, lottie, mentionAll, parseHtml, raw, recommendedChannels, scheduleChannelPost, searchChannels, secureMeta, sendA2UI, sendChannelStatus, sendHtml, sendLocationButton, sendPhotoPoll, sendPrivateRelay, sendWithNativeOptions, setMemberLabel, similarChannels, voteChannelPoll, pinChannelMessage } from '../packages/baileys/src/222/plus.js'
+import { A2UIBuilder, HtmlApp, MemberLabelStore, MultiSessionManager, ai, channelFollowers, channelInsights, channelReactionSenders, lottie, mentionAll, parseHtml, raw, recommendedChannels, scheduleChannelPost, searchChannels, secureMeta, sendA2UI, sendChannelStatus, sendHtml, sendLocationButton, sendPhotoPoll, preparePrivateRelay, sendPrivateRelay, sendWithNativeOptions, setMemberLabel, similarChannels, voteChannelPoll, pinChannelMessage } from '../packages/baileys/src/222/plus.js'
 test('plus channel directory insights followers reactions', async () => {
   const calls = []
   const conn = {
@@ -288,6 +288,19 @@ test('plus private relay wrappers labels', async () => {
   const relayed = await sendPrivateRelay(conn, '123@g.us', 'solo voi', { exclude: ['393330000000'] })
   assert.deepEqual(relayed.privateRelayTargets, ['393331234567@s.whatsapp.net', '393339876543@s.whatsapp.net'])
   assert.deepEqual(sent[0].opts.groupDirectReceivers, relayed.privateRelayTargets)
+  const cacheDeleted = []
+  const sessionsForced = []
+  conn.userDevicesCache = { del: async key => cacheDeleted.push(key) }
+  conn.executeUSyncQuery = async query => ({
+    list: query.users.map(user => ({ id: user.id, devices: { deviceList: [{ id: 0 }, { id: 2, keyIndex: 1 }] } }))
+  })
+  conn.assertSessions = async (jids, force) => sessionsForced.push([jids, force])
+  const prepared = await preparePrivateRelay(conn, '123@g.us', ['393331234567@s.whatsapp.net', '123456789@lid'])
+  assert.equal(cacheDeleted.includes('393331234567@s.whatsapp.net'), true)
+  assert.equal(cacheDeleted.includes('123456789@lid'), true)
+  assert.deepEqual(prepared.devices, ['393331234567@s.whatsapp.net', '393331234567:2@s.whatsapp.net', '123456789@lid', '123456789:2@lid'])
+  assert.deepEqual(sessionsForced, [[['393331234567@s.whatsapp.net', '123456789@lid'], true]])
+  assert.equal(prepared.sessionsRefreshed, 2)
   assert.equal(lottie({ sticker: Buffer.from('x') }).isLottie, true)
   assert.equal(ai('ciao').ai, true)
   assert.equal(secureMeta('ciao').secureMetaServiceLabel, true)
