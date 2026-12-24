@@ -139,7 +139,7 @@ test('advanced pairing username trackers auth', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
-import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, CheckNum, banViolationMap, checkNum, checkUsername, checkUsernameAvailability, reserveUsername, numcheck, violationMap, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
+import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, CheckNum, banViolationMap, checkNum, contactIntegrity, contactIntegrityQuery, checkUsername, checkUsernameAvailability, reserveUsername, numcheck, violationMap, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
 test('toolkit cache mutex queue store', async () => {
   const cache = new TTLCache({ ttlMs: 1000, max: 2 })
   cache.set('a', 1)
@@ -459,6 +459,23 @@ test('toolkit checkNum native signals', async () => {
   const off = { ...banned, onWhatsApp: async number => [{ jid: `${number}@s.whatsapp.net`, exists: false }] }
   assert.equal((await checkNum(off, '393331234567')).status, 'OFF_WHATSAPP')
   await assert.rejects(() => checkNum(active, '123'), /non valido/)
+  assert.equal(contactIntegrity, checkNum)
+  assert.equal(contactIntegrityQuery, checkNum)
+  let probes = 0
+  const counted = { ...active, onWhatsApp: async number => { probes++; return [{ jid: `${number}@s.whatsapp.net`, exists: true }] } }
+  const first = await contactIntegrity(counted, '393331234567', { cooldownMs: 0 })
+  const second = await contactIntegrity(counted, '393331234567', { cooldownMs: 0 })
+  assert.equal(first.cached, false)
+  assert.equal(second.cached, true)
+  assert.equal(probes, 1)
+  assert.equal(first.partial, false)
+  assert.equal(first.integrity.score, 100)
+  const partialConn = { ...active, getUSyncDevices: async () => { throw new Error('429 too many requests') } }
+  const partial = await contactIntegrity(partialConn, '393331234567', { cooldownMs: 0 })
+  assert.equal(partial.partial, true)
+  assert.equal(partial.rateLimited, true)
+  assert.equal(partial.integrity.signalsOk, 3)
+  assert.equal(partial.integrity.signalsTotal, 4)
 })
 
 test('toolkit username checker cache cooldown reserve separato', async () => {

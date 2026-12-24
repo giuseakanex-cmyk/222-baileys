@@ -691,7 +691,7 @@ const checkNumProbe = async (name, timeoutMs, fn) => {
     clearTimeout(timer)
   }
 }
-export async function checkNum(conn, input, { timeoutMs = 8000, deep = true } = {}) {
+async function runCheckNum(conn, input, { timeoutMs = 8000, deep = true } = {}) {
   const target = checkNumTarget(input)
   const limit = Math.min(30000, Math.max(1000, Number(timeoutMs) || 8000))
   const [registry, devices, status, picture] = await Promise.all([
@@ -764,6 +764,59 @@ export async function checkNum(conn, input, { timeoutMs = 8000, deep = true } = 
     checkedAt: new Date().toISOString()
   }
 }
+const checkNumState = new WeakMap()
+const checkNumStateFor = conn => {
+  let state = checkNumState.get(conn)
+  if (!state) {
+    state = { cache: new Map(), lastAt: 0, queue: Promise.resolve() }
+    checkNumState.set(conn, state)
+  }
+  return state
+}
+const rateLimitedError = error => /rate|too many|429|463|timelock/i.test(String(error || ''))
+export async function checkNum(conn, input, { timeoutMs = 8000, deep = true, cacheTtlMs = 120000, cooldownMs = 2000, force = false } = {}) {
+  const target = checkNumTarget(input)
+  const key = `${target.jid}:${deep ? 'deep' : 'light'}`
+  const state = checkNumStateFor(conn)
+  const cached = state.cache.get(key)
+  if (!force && cached && cached.expires > Date.now()) return { ...cached.value, cached: true }
+  const run = async () => {
+    const wait = Math.max(0, state.lastAt + cooldownMs - Date.now())
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait))
+    state.lastAt = Date.now()
+    const value = await runCheckNum(conn, input, { timeoutMs, deep })
+    const probes = Object.values(value.signals || {})
+    const signalsOk = probes.filter(probe => probe.ok).length
+    const signalsTotal = probes.length
+    const rateLimited = probes.some(probe => rateLimitedError(probe.error))
+    const partial = signalsOk < signalsTotal
+    const enriched = {
+      ...value,
+      cached: false,
+      partial,
+      rateLimited,
+      integrity: {
+        score: signalsTotal ? Math.round(signalsOk / signalsTotal * 100) : 0,
+        signalsOk,
+        signalsTotal,
+        partial,
+        rateLimited
+      }
+    }
+    if (!rateLimited && value.status !== 'UNKNOWN') {
+      state.cache.delete(key)
+      state.cache.set(key, { value: enriched, expires: Date.now() + cacheTtlMs })
+      while (state.cache.size > 200) state.cache.delete(state.cache.keys().next().value)
+    }
+    return enriched
+  }
+  const task = state.queue.then(run, run)
+  state.queue = task.catch(() => {})
+  return task
+}
+export const contactIntegrity = checkNum
+export const contactIntegrityQuery = checkNum
+export const checkContactIntegrity = checkNum
 export const checknum = checkNum
 export const checkBan = checkNum
 export const checkBanStatus = checkNum

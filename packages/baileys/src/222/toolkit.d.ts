@@ -54,5 +54,8 @@ export declare const useMemoryAuthState: any
 export declare const CheckNum: any
 export declare const banViolationMap: any
 export declare const numcheck: any
+export declare const contactIntegrity: any
+export declare const contactIntegrityQuery: any
+export declare const checkContactIntegrity: any
 export declare const violationMap: any
 export declare const reserveUsername: any
