@@ -8,6 +8,8 @@ export declare const unscheduleNative: any
 export declare const sendPremiumSticker: any
 export declare const sendAssociatedMedia: any
 export declare const sendHdMedia: any
+export declare const reactSticker: any
+export declare const removeReactSticker: any
 export declare const editChannelMessage: any
 export declare const deleteChannelMessage: any
 export declare const reportSpam: any

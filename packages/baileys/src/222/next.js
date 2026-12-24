@@ -146,6 +146,18 @@ export async function sendAssociatedMedia(conn, jid, content, { parent, type = '
   return need(conn, 'sendMessage')(jid, { ...content, association: { type, parent: key } }, { quoted })
 }
 export const sendHdMedia = (conn, jid, content, options = {}) => sendAssociatedMedia(conn, jid, content, { ...options, type: 'HD' })
+export async function reactSticker(conn, jid, { key = null, parent = null, sticker = null, quoted = null } = {}) {
+  const target = parent || key
+  const targetKey = target?.key || target
+  if (!targetKey?.id) throw new Error('reactSticker: messaggio da reagire mancante')
+  if (!sticker) throw new Error('reactSticker: sticker mancante')
+  return sendAssociatedMedia(conn, jid, { sticker }, { parent: targetKey, type: 'STICKER_ANNOTATION', quoted })
+}
+export async function removeReactSticker(conn, jid, key) {
+  const targetKey = key?.key || key
+  if (!targetKey?.id) throw new Error('removeReactSticker: chiave reazione mancante')
+  return need(conn, 'sendMessage')(jid, { delete: targetKey })
+}
 export async function editChannelMessage(conn, channelJid, key, content) {
   return need(conn, 'sendMessage')(normalizeJid(channelJid), { ...content, edit: key })
 }

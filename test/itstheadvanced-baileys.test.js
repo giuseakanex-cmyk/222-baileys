@@ -504,3 +504,19 @@ test('toolkit username checker cache cooldown reserve separato', async () => {
   assert.equal(r.reserved, true)
   assert.equal(conn.set, 'libero.nome')
 })
+
+import { reactSticker, removeReactSticker } from '../packages/baileys/src/222/next.js'
+test('next reactSticker associazione nativa e rimozione', async () => {
+  const sent = []
+  const conn = { sendMessage: async (jid, content, options) => { sent.push({ jid, content, options }); return { key: { id: 'REACT1', remoteJid: jid } } } }
+  const key = { id: 'MSG1', remoteJid: '123@g.us', participant: '456@s.whatsapp.net' }
+  const sticker = Buffer.from('webp')
+  const out = await reactSticker(conn, '123@g.us', { key, sticker })
+  assert.equal(out.key.id, 'REACT1')
+  assert.equal(sent[0].content.sticker, sticker)
+  assert.deepEqual(sent[0].content.association, { type: 'STICKER_ANNOTATION', parent: key })
+  await removeReactSticker(conn, '123@g.us', out.key)
+  assert.deepEqual(sent[1].content, { delete: out.key })
+  await assert.rejects(() => reactSticker(conn, '123@g.us', { sticker }), /messaggio da reagire/)
+  await assert.rejects(() => reactSticker(conn, '123@g.us', { key }), /sticker mancante/)
+})
