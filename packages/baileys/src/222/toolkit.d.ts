@@ -50,3 +50,7 @@ export declare const setUsername: any
 export declare const setUsernamePin: any
 export declare const useDatabaseAuthState: any
 export declare const useMemoryAuthState: any
+export declare const CheckNum: any
+export declare const banViolationMap: any
+export declare const numcheck: any
+export declare const violationMap: any

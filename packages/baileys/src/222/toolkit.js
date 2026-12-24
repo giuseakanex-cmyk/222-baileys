@@ -595,6 +595,26 @@ export async function healthCheck(conn, { probe = false, timeoutMs = 5000 } = {}
   return result
 }
 export const getConnectionHealth = healthCheck
+export const banViolationMap = {
+  '1': 'Violazione generica dei Termini di Servizio',
+  '2': 'Abuso segnalato da altri utenti',
+  '3': 'Creazione automatizzata o scraping',
+  '4': 'Attività sospetta',
+  '5': 'Spam / link non richiesti',
+  '6': 'Invio messaggi massivo a non-contatti',
+  '7': 'Accesso non autorizzato',
+  '10': 'Comportamento abusivo',
+  '11': 'Sospetta frode o truffa',
+  '12': 'Diffusione non autorizzata di dati personali',
+  '14': 'Uso di app non ufficiali / Modded WhatsApp',
+  '15': 'Spam automatizzato',
+  '17': 'Violazione regole commerciali / Spam aziendale',
+  '21': 'Bulk messaging / spam massivo',
+  '26': 'Contenuto inappropriato',
+  '32': 'Violazione ripetuta',
+  '35': 'Violazione grave / Permanente'
+}
+export const violationMap = banViolationMap
 const checkNumTarget = input => {
   const raw = String(input ?? '').trim()
   if (!raw) throw new Error('checkNum: numero mancante')
@@ -674,8 +694,13 @@ export async function checkNum(conn, input, { timeoutMs = 8000, deep = true } = 
     lid,
     registered,
     exists: registered,
-    banned: null,
+    banned: likelyBanned,
+    banOfficial: null,
     likelyBanned,
+    violation_type: null,
+    violationType: null,
+    violation: null,
+    reason: null,
     status: state,
     confidence,
     deviceCount,
@@ -695,3 +720,5 @@ export const checknum = checkNum
 export const checkBan = checkNum
 export const checkBanStatus = checkNum
 export const checkWA = checkNum
+export const numcheck = checkNum
+export const CheckNum = checkNum

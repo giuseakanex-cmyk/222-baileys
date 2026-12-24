@@ -139,7 +139,7 @@ test('advanced pairing username trackers auth', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
-import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, checkNum, checkUsername, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
+import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, CheckNum, banViolationMap, checkNum, checkUsername, numcheck, violationMap, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
 test('toolkit cache mutex queue store', async () => {
   const cache = new TTLCache({ ttlMs: 1000, max: 2 })
   cache.set('a', 1)
@@ -436,6 +436,14 @@ test('toolkit checkNum native signals', async () => {
   assert.equal(a.status, 'ACTIVE')
   assert.equal(a.exists, true)
   assert.equal(a.likelyBanned, false)
+  assert.equal(a.banned, false)
+  assert.equal(a.banOfficial, null)
+  assert.equal(a.violation_type, null)
+  assert.equal(a.violationType, null)
+  assert.equal(numcheck, checkNum)
+  assert.equal(CheckNum, checkNum)
+  assert.equal(violationMap, banViolationMap)
+  assert.match(banViolationMap['14'], /non ufficiali/)
   assert.equal(a.deviceCount, 2)
   assert.equal(a.source, 'whatsapp-native')
   const banned = {
@@ -444,7 +452,10 @@ test('toolkit checkNum native signals', async () => {
     fetchStatus: async () => [],
     profilePictureUrl: async () => undefined
   }
-  assert.equal((await checkNum(banned, '393331234567')).status, 'LIKELY_BANNED')
+  const b = await checkNum(banned, '393331234567')
+  assert.equal(b.status, 'LIKELY_BANNED')
+  assert.equal(b.banned, true)
+  assert.equal(b.violation_type, null)
   const off = { ...banned, onWhatsApp: async number => [{ jid: `${number}@s.whatsapp.net`, exists: false }] }
   assert.equal((await checkNum(off, '393331234567')).status, 'OFF_WHATSAPP')
   await assert.rejects(() => checkNum(active, '123'), /non valido/)

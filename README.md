@@ -7,7 +7,7 @@
 **Fork completo del sorgente Baileys ufficiale 7.3.0, con moduli 222 integrati nel package principale e baileys-voip nel monorepo** con bottoni veri, liste, carousel, sticker audio, newsletter, LID/PN, anteprime link e protezioni anti-ban integrate.
 
 ![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)
-![Baileys](https://img.shields.io/badge/Baileys-7.3.16-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
+![Baileys](https://img.shields.io/badge/Baileys-7.3.17-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
 ![VoIP](https://img.shields.io/badge/VoIP-videochiamate-128C7E?style=for-the-badge)
 ![License](https://img.shields.io/badge/Licenza-MIT-blue?style=for-the-badge)
 
@@ -352,7 +352,7 @@ console.log(await conn.checkNum('393331234567'))
 console.log(conn.store.history(chat, { limit: 20 }))
 ```
 
-`conn.checkNum(numero)` (alias `checknum`, `checkBan`, `checkBanStatus`, `checkWA`) controlla un numero usando solo segnali WhatsApp nativi del socket: registro `onWhatsApp`, dispositivi/chiavi USync, stato e foto profilo. Nessun numero viene mandato a server di terze parti. WhatsApp non espone uno stato ban ufficiale per gli altri account, quindi il risultato è probabilistico: `ACTIVE`, `LIKELY_ACTIVE`, `LIKELY_BANNED`, `OFF_WHATSAPP` o `UNKNOWN`, con segnali e livello di confidenza nel risultato.
+`conn.checkNum(numero)` (alias `checknum`, `numcheck`, `CheckNum`, `checkBan`, `checkBanStatus`, `checkWA`) controlla un numero usando solo segnali WhatsApp nativi del socket: registro `onWhatsApp`, dispositivi/chiavi USync, stato e foto profilo. Nessun numero viene mandato a server di terze parti. WhatsApp non espone uno stato ban ufficiale per gli altri account, quindi il risultato è probabilistico: `ACTIVE`, `LIKELY_ACTIVE`, `LIKELY_BANNED`, `OFF_WHATSAPP` o `UNKNOWN`, con segnali e livello di confidenza nel risultato. Per compatibilità con i plugin in stile `conn.numcheck(numero)` il risultato include anche `banned` (specchio probabilistico di `likelyBanned`, non un ban ufficiale) e `violation_type`/`violationType`/`violation`/`reason`, sempre `null` finché WhatsApp non espone un motivo: la mappa dei codici noti è esportata come `banViolationMap`/`violationMap` e nessun motivo viene inventato.
 
 Lo store allegato da `create222Socket` raccoglie chat, contatti, gruppi e messaggi dagli eventi Baileys. Auto-reply e anti-delete vanno attivati esplicitamente con `.bind()`: nessuna automazione nascosta e nessun autofollow canale.
 
