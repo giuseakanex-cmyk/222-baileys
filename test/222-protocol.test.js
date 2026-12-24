@@ -81,13 +81,18 @@ test('chat vocale parcheggiata prima scadenza offerta e claim musica', async () 
   const call = new EventEmitter()
   Object.assign(call, { status: 'active', hangup: async () => {}, subscribe: () => {} })
   let accepted = 0
+  const order = []
+  suite.manager = { engine: {
+    preacceptGroupInvite: async id => order.push(['preaccept', id]),
+    acceptGroupInvite: async id => order.push(['accept-invite', id])
+  } }
   const offer = {
     id: 'VC1',
     isGroup: true,
     groupJid: '123@g.us',
     caller: '111@s.whatsapp.net',
     participants: [{ jid: '111@s.whatsapp.net', state: 'connected' }],
-    accept: async () => { accepted++; return call }
+    accept: async () => { accepted++; order.push(['accept-media', 'VC1']); return call }
   }
   suite.noteRawCallNode({
     attrs: { from: '111@s.whatsapp.net' },
@@ -100,6 +105,7 @@ test('chat vocale parcheggiata prima scadenza offerta e claim musica', async () 
   await suite.handleIncoming(offer)
   await new Promise(resolve => setTimeout(resolve, 450))
   assert.equal(accepted, 1)
+  assert.deepEqual(order, [['preaccept', 'VC1'], ['accept-invite', 'VC1'], ['accept-media', 'VC1']])
   assert.equal(suite.parkedVoiceChat('123@g.us')?.call, call)
   const joined = await suite.joinExistingGroupCall('123@g.us', {})
   assert.equal(joined.call, call)

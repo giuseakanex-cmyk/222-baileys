@@ -192,7 +192,7 @@ export class CallSuite222 {
     this.parkingVoiceChat = true
     try {
       console.log(`[call vc] parcheggio: ingresso in chat vocale esistente tentativo=${attempt + 1}`)
-      const call = await withTimeout(offer.accept({ video: false }), 20000, 'parcheggio chat vocale', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
+      const call = await withTimeout(this.acceptOffer(offer, { video: false }), 20000, 'parcheggio chat vocale', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
       this.pendingOffers.delete(String(offer.id))
       this.track(call, { mode: 'vc-park', target: groupJid, video: false, native: true, nativeMode: 'voice_chat_park', joinedExisting: true, parked: true })
       clearTimeout(this.parkTimer)
@@ -206,6 +206,17 @@ export class CallSuite222 {
     } finally {
       this.parkingVoiceChat = false
     }
+  }
+
+  async acceptOffer(offer, options = {}) {
+    const manager = this.manager || await this.ready().catch(() => null)
+    const engine = manager?.engine
+    if (offer?.isGroup && typeof engine?.preacceptGroupInvite === 'function' && typeof engine?.acceptGroupInvite === 'function') {
+      console.log('[call vc] preaccept e accept call-scoped per invito gruppo')
+      await engine.preacceptGroupInvite(String(offer.id))
+      await engine.acceptGroupInvite(String(offer.id))
+    }
+    return offer.accept(options)
   }
 
   async ready() {
@@ -256,7 +267,7 @@ export class CallSuite222 {
     }
     if (Date.now() > this.autoAnswerUntil || this.active) return
     this.pendingOffers.delete(String(offer.id))
-    const call = await offer.accept({ video: !!offer.isVideo })
+    const call = await this.acceptOffer(offer, { video: !!offer.isVideo })
     this.track(call, { mode: 'attendi', from: offer.callerPn || offer.caller, video: !!offer.isVideo, onEnded: this.autoAnswerMedia?.onEnded })
     this.playMedia(this.autoAnswerMedia, { video: !!offer.isVideo, loop: !!this.autoAnswerMedia?.loop })
     await this.onIncomingAnswered?.(offer, call)
@@ -599,7 +610,7 @@ export class CallSuite222 {
     if (!offer) return null
     log(`ingresso chiamata gruppo già in corso partecipanti=${offer.participants?.length || this.ongoingGroupCall(groupJid)?.connectedCount || 0}`)
     this.pendingOffers.delete(String(offer.id))
-    const call = await withTimeout(offer.accept({ video: false }), Math.max(5000, timeoutMs), 'ingresso chiamata gruppo in corso', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
+    const call = await withTimeout(this.acceptOffer(offer, { video: false }), Math.max(5000, timeoutMs), 'ingresso chiamata gruppo in corso', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
     this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'join_existing', joinedExisting: true, onEnded })
     if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: closeOnMediaEnd ?? !loop })
     await this.waitActive(call, Math.min(25000, Math.max(5000, timeoutMs))).catch(err => log(`ingresso in corso: attesa active ${err?.message || err}`))

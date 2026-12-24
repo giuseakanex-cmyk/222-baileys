@@ -58,6 +58,14 @@ class FakeEngine {
 		return { token: 'tok', media, creator: '555@lid', waitingRoomEnabled: false, isAdmin: false }
 	}
 
+	async preacceptGroupInvite(callId: string) {
+		this.calls.push(['preacceptGroupInvite', callId])
+	}
+
+	async acceptGroupInvite(callId: string) {
+		this.calls.push(['acceptGroupInvite', callId])
+	}
+
 	async accept(callId: string, video: boolean, fps?: number) {
 		this.calls.push(['accept', callId, video, fps])
 		return this.created_(callId)
@@ -173,6 +181,19 @@ test('offers ring as IncomingCall with video and group details', async () => {
 		['1234@lid']
 	)
 	assert.equal(manager.ringing.size, 2)
+})
+
+test('accepting a group invitation preaccepts and accepts call-scoped before media', async () => {
+	const { manager, engine, feed } = setup()
+	const ringing: IncomingCall[] = []
+	manager.on('incoming', call => ringing.push(call))
+	await feed({ call: offer('group-9', { group_jid: '120363@g.us' }) })
+	await ringing[0]!.accept()
+	assert.deepEqual(engine.calls.slice(-3), [
+		['preacceptGroupInvite', 'group-9'],
+		['acceptGroupInvite', 'group-9'],
+		['accept', 'group-9', false, undefined]
+	])
 })
 
 test('accept({ video }) answers with video and tracks the call; reject() declines through the engine', async () => {

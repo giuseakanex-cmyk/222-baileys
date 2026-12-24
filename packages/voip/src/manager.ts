@@ -296,6 +296,11 @@ export class CallManager extends EventEmitter {
 		// engine has started answering, a failure can have used up the offer, so it stops ringing here.
 		this.accepting.add(incoming.id)
 		try {
+			if (incoming.isGroup) {
+				await engine.preacceptGroupInvite(incoming.id)
+				await engine.acceptGroupInvite(incoming.id)
+			}
+
 			const call = await this.track(
 				engine.accept(incoming.id, !!options.video, options.fps),
 				'incoming',
