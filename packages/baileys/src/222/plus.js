@@ -423,10 +423,8 @@ export async function preparePrivateRelay(conn, groupJid, include, { announceTex
       const user = userPart.split(':')[0]
       if (!user || !server) continue
       cacheKeys.add(`${user}@${server}`)
-      cacheKeys.add(`${user}@s.whatsapp.net`)
-      cacheKeys.add(`${user}@lid`)
-      cacheKeys.add(`${user}@hosted`)
-      cacheKeys.add(`${user}@hosted.lid`)
+      if (server === 's.whatsapp.net' || server === 'hosted' || server === 'c.us') cacheKeys.add(`${user}@s.whatsapp.net`)
+      if (server === 'lid' || server === 'hosted.lid') cacheKeys.add(`${user}@lid`)
     }
     await Promise.all([...cacheKeys].map(key => Promise.resolve(cache.del(key)).catch(() => {})))
   }

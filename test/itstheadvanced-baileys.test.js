@@ -298,6 +298,8 @@ test('plus private relay wrappers labels', async () => {
   const prepared = await preparePrivateRelay(conn, '123@g.us', ['393331234567@s.whatsapp.net', '123456789@lid'])
   assert.equal(cacheDeleted.includes('393331234567@s.whatsapp.net'), true)
   assert.equal(cacheDeleted.includes('123456789@lid'), true)
+  assert.equal(cacheDeleted.includes('393331234567@lid'), false)
+  assert.equal(cacheDeleted.includes('123456789@s.whatsapp.net'), false)
   assert.deepEqual(prepared.devices, ['393331234567@s.whatsapp.net', '393331234567:2@s.whatsapp.net', '123456789@lid', '123456789:2@lid'])
   assert.deepEqual(sessionsForced, [[['393331234567@s.whatsapp.net', '123456789@lid'], true]])
   assert.equal(prepared.sessionsRefreshed, 2)
@@ -412,4 +414,13 @@ test('native send options ghost hidetag perMember typingMs', async () => {
   const per = await sendWithNativeOptions(conn, '123@g.us', { text: 'base' }, { perMember: jid => `ciao ${jid}` })
   assert.equal(per.length, 2)
   assert.deepEqual(sent.slice(-2).map(x => x.opts.groupDirectReceivers[0]), ['393331234567@s.whatsapp.net', '393339876543@s.whatsapp.net'])
+})
+
+test('limited offer validation', async () => {
+  const sent = []
+  const conn = { sendMessage: async (jid, content) => sent.push({ jid, content }) }
+  await sendLimitedOfferCard(conn, '1@s.whatsapp.net', { text: 'VIP', copyCode: 'VIP10', expirationTime: Date.now() + 3600000, buttons: [{ copy: 'VIP10', text: 'Copia' }] })
+  assert.equal(sent[0].content.interactive.nativeFlow.limitedTimeOffer.copyCode, 'VIP10')
+  await assert.rejects(sendLimitedOfferCard(conn, '1@s.whatsapp.net', { expirationTime: 'mai' }), /expirationTime/)
+  await assert.rejects(sendLimitedOfferCard(conn, '1@s.whatsapp.net', { buttons: [1,2,3,4].map(i => ({ url: 'https://example.com/' + i, text: 'Apri' })) }), /massimo 3/)
 })

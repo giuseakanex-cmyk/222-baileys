@@ -17,6 +17,19 @@ const button = item => {
   if (item?.copy || item?.code) return { type: 'cta_copy', text: clean(item.text || item.title, 'Copia'), code: clean(item.copy || item.code) }
   return { type: 'quick_reply', id: clean(item?.id || item?.text || item?.title), text: clean(item?.text || item?.title, 'Scegli') }
 }
+const offerParams = (offer, fallbackText) => {
+  const expiration = offer?.expirationTime ? new Date(offer.expirationTime).getTime() : undefined
+  if (expiration !== undefined && (!Number.isFinite(expiration) || expiration <= Date.now())) throw new Error('sendLimitedOfferCard: expirationTime futura richiesta')
+  return params({ text: clean(offer?.text || offer?.title || fallbackText), url: clean(offer?.url), copyCode: clean(offer?.copyCode || offer?.code), expirationTime: expiration })
+}
+const offerButtons = buttons => {
+  const mapped = (buttons.length ? buttons : [{ id: 'offer', text: 'Ok' }]).map(button)
+  const cta = mapped.filter(item => item.type?.startsWith('cta_')).length
+  const quick = mapped.filter(item => item.type === 'quick_reply').length
+  if (cta > 3) throw new Error('sendLimitedOfferCard: massimo 3 bottoni CTA')
+  if (quick > 10) throw new Error('sendLimitedOfferCard: massimo 10 risposte rapide')
+  return mapped.slice(0, 10)
+}
 export async function sendPollResult(conn, jid, { name = 'Risultati sondaggio', votes = [], pollType = 0, quoted = null, mentions = [] } = {}) {
   const pollVotes = votes.map(vote => ({ optionName: clean(vote.optionName || vote.name || vote.text), optionVoteCount: Math.max(0, Math.floor(Number(vote.optionVoteCount ?? vote.count ?? vote.votes) || 0)) })).filter(vote => vote.optionName)
   if (!pollVotes.length) throw new Error('sendPollResult: nessun voto')
@@ -34,13 +47,13 @@ export function parsePollResult(message = {}) {
   return { name: result.name || '', votes, total: votes.reduce((sum, vote) => sum + vote.count, 0), pollType: result.pollType || 0 }
 }
 export async function sendLimitedOfferCard(conn, jid, { text = 'Offerta', footer = '', title = '', offerText = '', url = '', copyCode = '', expirationTime = null, buttons = [], quoted = null, mentions = [] } = {}) {
-  const limitedTimeOffer = params({ text: clean(offerText || title || text), url: clean(url), copyCode: clean(copyCode), expirationTime: expirationTime ? new Date(expirationTime).getTime() : undefined })
+  const limitedTimeOffer = offerParams({ text: offerText || title || text, url, copyCode, expirationTime }, text)
   return need(conn, 'sendMessage')(jid, {
     interactive: {
       body: clean(text),
       footer: clean(footer) || undefined,
       header: title ? { title: clean(title) } : undefined,
-      nativeFlow: { buttons: (buttons.length ? buttons : [{ id: 'offer', text: 'Ok' }]).slice(0, 10).map(button), limitedTimeOffer, messageVersion: 1 }
+      nativeFlow: { buttons: offerButtons(buttons), limitedTimeOffer, messageVersion: 1 }
     },
     mentions
   }, { quoted })
@@ -79,7 +92,7 @@ export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer =
 }
 export async function sendRichMenu(conn, jid, { text = 'Menu', footer = '', title = '', buttons = [], offer = null, sheet = null, quoted = null, mentions = [] } = {}) {
   if (sheet && !buttons.length) return sendBottomSheetMenu(conn, jid, { text, footer, title, quoted, mentions, ...sheet })
-  const nativeFlow = params({ buttons: (buttons.length ? buttons : [{ id: 'menu', text: 'Ok' }]).slice(0, 10).map(button), limitedTimeOffer: offer ? params({ text: clean(offer.text || offer.title || title || text), url: clean(offer.url), copyCode: clean(offer.copyCode || offer.code), expirationTime: offer.expirationTime ? new Date(offer.expirationTime).getTime() : undefined }) : undefined, messageVersion: 1 })
+  const nativeFlow = params({ buttons: (buttons.length ? buttons : [{ id: 'menu', text: 'Ok' }]).slice(0, 10).map(button), limitedTimeOffer: offer ? offerParams(offer, title || text) : undefined, messageVersion: 1 })
   return need(conn, 'sendMessage')(jid, { interactive: { body: clean(text), footer: clean(footer) || undefined, header: title ? { title: clean(title) } : undefined, nativeFlow }, mentions }, { quoted })
 }
 export async function sendNativeScheduled(conn, jid, content, { at, quoted = null, confirmationText = '', localFallback = false, graceMs = 2500 } = {}) {
