@@ -76,7 +76,7 @@ test('controlli chiamata mano reazione roster schermo', async () => {
 })
 
 test('chat vocale parcheggiata prima scadenza offerta e claim musica', async () => {
-  const suite = new CallSuite222({ setCallStanzaHandler() {}, ws: new EventEmitter() }, { voiceChatParkMs: 60000 })
+  const suite = new CallSuite222({ setCallStanzaHandler() {}, ws: new EventEmitter() }, { voiceChatParkMs: 60000, voiceChatAcceptDelayMs: 10 })
   suite.voip = { CallStatus: { Ended: 'ended' } }
   const call = new EventEmitter()
   Object.assign(call, { status: 'active', hangup: async () => {}, subscribe: () => {} })
@@ -123,7 +123,7 @@ test('chat vocale parcheggiata prima scadenza offerta e claim musica', async () 
 })
 
 test('parcheggio chat vocale riprova se accept fallisce senza perdere offerta', async () => {
-  const suite = new CallSuite222({ setCallStanzaHandler() {}, ws: new EventEmitter() }, { voiceChatParkMs: 60000 })
+  const suite = new CallSuite222({ setCallStanzaHandler() {}, ws: new EventEmitter() }, { voiceChatParkMs: 60000, voiceChatAcceptDelayMs: 10 })
   suite.voip = { CallStatus: { Ended: 'ended' } }
   const call = new EventEmitter()
   Object.assign(call, { status: 'active', hangup: async () => {}, subscribe: () => {} })

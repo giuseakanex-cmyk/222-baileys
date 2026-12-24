@@ -39,18 +39,20 @@ export function getCallSuite(conn, options = {}) {
     if (options.onCallEvent) suite.onCallEvent = options.onCallEvent
     if (options.onError) suite.onError = options.onError
     if (options.voiceChatParkMs !== undefined) suite.voiceChatParkMs = Math.max(0, Number(options.voiceChatParkMs) || 0)
+    if (options.voiceChatAcceptDelayMs !== undefined) suite.voiceChatAcceptDelayMs = Math.max(0, Number(options.voiceChatAcceptDelayMs) || 0)
     if (options.onVoiceChatParked) suite.onVoiceChatParked = options.onVoiceChatParked
   }
   return suite
 }
 
 export class CallSuite222 {
-  constructor(conn, { loadVoip, onIncomingAnswered, onCallEvent, onError, voiceChatParkMs = 0, onVoiceChatParked } = {}) {
+  constructor(conn, { loadVoip, onIncomingAnswered, onCallEvent, onError, voiceChatParkMs = 0, voiceChatAcceptDelayMs = 2500, onVoiceChatParked } = {}) {
     this.conn = conn
     this.loadVoip = loadVoip || (() => import('baileys-voip'))
     this.onIncomingAnswered = onIncomingAnswered
     this.onCallEvent = onCallEvent
     this.voiceChatParkMs = Math.max(0, Number(voiceChatParkMs) || 0)
+    this.voiceChatAcceptDelayMs = Math.max(0, Number(voiceChatAcceptDelayMs) || 0)
     this.onVoiceChatParked = onVoiceChatParked
     this.parkTimer = null
     this.parkAttemptTimer = null
@@ -208,13 +210,30 @@ export class CallSuite222 {
     }
   }
 
+  async preacceptGroupOffer(offer) {
+    const manager = this.manager || await this.ready().catch(() => null)
+    const engine = manager?.engine
+    if (!offer?.isGroup || typeof engine?.preacceptGroupInvite !== 'function' || offer._222PreacceptAt) return false
+    offer._222PreacceptAt = Date.now()
+    console.log('[call vc] preaccept anticipato invito gruppo')
+    await engine.preacceptGroupInvite(String(offer.id))
+    console.log('[call vc] preaccept anticipato inviato, attesa prima accept')
+    return true
+  }
+
   async acceptOffer(offer, options = {}) {
     const manager = this.manager || await this.ready().catch(() => null)
     const engine = manager?.engine
     if (offer?.isGroup && typeof engine?.preacceptGroupInvite === 'function' && typeof engine?.acceptGroupInvite === 'function') {
-      console.log('[call vc] preaccept e accept call-scoped per invito gruppo')
-      await engine.preacceptGroupInvite(String(offer.id))
+      await this.preacceptGroupOffer(offer)
+      const waitMs = Math.max(0, (offer._222PreacceptAt || Date.now()) + this.voiceChatAcceptDelayMs - Date.now())
+      if (waitMs) {
+        console.log(`[call vc] attesa ${waitMs}ms tra preaccept e accept chat vocale`)
+        await sleep(waitMs)
+      }
+      console.log('[call vc] accept call-scoped invito gruppo')
       await engine.acceptGroupInvite(String(offer.id))
+      console.log('[call vc] accept call-scoped inviato, attacco media')
     }
     return offer.accept(options)
   }
@@ -263,6 +282,7 @@ export class CallSuite222 {
         isVideo: !!offer.isVideo,
         lastSeen: Date.now()
       })
+      if (this.voiceChatParkMs && (/^vc_/.test(String(previous?.silence || '')) || previous?.lightweight)) this.preacceptGroupOffer(offer).catch(err => console.log(`[call vc] preaccept anticipato fallito: ${err?.message || err}`))
       this.scheduleVoiceChatPark(offer.groupJid)
     }
     if (Date.now() > this.autoAnswerUntil || this.active) return
