@@ -195,6 +195,26 @@ describe('sending associated messages', () => {
 		expect(getBinaryNodeChild(node, 'meta')).toBeUndefined()
 	})
 
+	it('wraps a sticker annotation in associatedChildMessage', async () => {
+		const parent = { remoteJid: group, id: 'parent', fromMe: false, participant: peer }
+		const sent = await sock.sendMessage(group, {
+			sticker: hd,
+			association: { type: 'STICKER_ANNOTATION', parent }
+		})
+		expect(sent?.message?.associatedChildMessage?.message?.stickerMessage?.directPath).toBe('/test-media')
+		expect(sent?.message?.stickerMessage).toBeFalsy()
+		const node = sendNode.mock.calls[0]?.[0]
+		expect(getBinaryNodeChild(node, 'enc')?.attrs.mediatype).toBe('sticker')
+		const bytes = getBinaryNodeChildBuffer(node, 'enc')
+		const child = proto.Message.decode(unpadRandomMax16(bytes!))
+		expect(child.messageContextInfo?.messageAssociation).toMatchObject({
+			associationType: AssociationType.STICKER_ANNOTATION,
+			parentMessageKey: parent
+		})
+		expect(child.associatedChildMessage?.message?.stickerMessage?.directPath).toBe('/test-media')
+		expect(child.stickerMessage).toBeNull()
+	})
+
 	it('sends one poll and one wrapped option image in separate calls', async () => {
 		const imageHash = createHash('sha256').update(standard).digest()
 		const parent = await sock.sendMessage(group, {

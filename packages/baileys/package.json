@@ -1,7 +1,7 @@
 {
   "name": "@itstheadvanced/baileys",
   "type": "module",
-  "version": "7.3.20",
+  "version": "7.3.21",
   "description": "@itstheadvanced/baileys: fork completo WhatsApp Web con interattivi, AIRich, commerce, automazioni, store, scheduler, auth database e protezioni anti-ban",
   "keywords": [
     "baileys",

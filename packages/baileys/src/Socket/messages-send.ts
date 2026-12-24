@@ -348,7 +348,10 @@ const associateMessage = (
 		} else {
 			message.message = wrapped
 		}
-	} else if (associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD && !isJidNewsletter(jid)) {
+	} else if (
+		(associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD || associationType === AssociationType.STICKER_ANNOTATION) &&
+		!isJidNewsletter(jid)
+	) {
 		// WA Web wraps HD images so clients that do not recognize the association skip the child.
 		message.message = { associatedChildMessage: { message: payload }, messageContextInfo: childContext }
 	} else {
@@ -3331,7 +3334,9 @@ export const makeMessagesSocket = (
 					const isImage = 'image' in content
 					const isVideo = 'video' in content
 					const expectedContent =
-						type === 'HD'
+						type === 'STICKER_ANNOTATION'
+							? !('sticker' in content) && 'sticker'
+							: type === 'HD'
 							? !isImage && !isVideo && 'image or video'
 							: type.endsWith('_VIDEO_DUAL_UPLOAD')
 								? !isVideo && 'video'
