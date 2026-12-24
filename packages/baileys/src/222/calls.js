@@ -125,7 +125,9 @@ export class CallSuite222 {
 
   startPresenceKeepalive() {
     if (!this.voiceChatPresence || !this.voiceChatParkMs || this.presenceTimer) return
-    this.ensurePresence().then(ok => console.log(`[call vc] presenza online dichiarata=${ok ? 'si' : 'no'}: WhatsApp manda avvisi chat vocale solo ai dispositivi online`))
+    const declare = () => this.ensurePresence().then(ok => console.log(`[call vc] presenza online dichiarata=${ok ? 'si' : 'no'}: WhatsApp manda avvisi chat vocale solo ai dispositivi online`))
+    declare()
+    try { this.conn.ev?.on?.('connection.update', update => { if (update?.connection === 'open') declare() }) } catch {}
     this.presenceTimer = setInterval(() => { this.ensurePresence().catch(() => {}) }, 45000)
     this.presenceTimer.unref?.()
   }
