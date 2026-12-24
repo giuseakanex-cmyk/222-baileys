@@ -132,6 +132,145 @@ export class TaskQueue {
   }
 }
 export const createTaskQueue = options => new TaskQueue(options)
+
+const receiptRanks = { pending: 0, server: 1, delivered: 2, read: 3, played: 4 }
+const receiptNames = ['pending', 'server', 'delivered', 'read', 'played']
+const receiptStatus = value => {
+  if (typeof value === 'number') return receiptNames[Math.max(0, Math.min(4, value - 1))] || 'pending'
+  const name = String(value || '').toLowerCase().replace(/[\s-]/g, '_')
+  if (name === 'server_ack' || name === 'ack' || name === 'sent') return 'server'
+  if (name === 'delivery_ack' || name === 'delivery') return 'delivered'
+  return receiptRanks[name] === undefined ? null : name
+}
+const receiptKey = value => {
+  const key = value?.key || value
+  if (!key?.id) return null
+  return { id: String(key.id), remoteJid: key.remoteJid || '', participant: key.participant || '', fromMe: Boolean(key.fromMe) }
+}
+const receiptId = key => `${key.remoteJid}|${key.id}`
+export class ReceiptTracker {
+  constructor({ max = 1000, ttlMs = 86400000 } = {}) {
+    this.max = Math.max(1, max)
+    this.ttlMs = Math.max(1000, ttlMs)
+    this.entries = new Map()
+    this.waiters = new Map()
+    this.bound = new WeakSet()
+    this.totalTracked = 0
+    this.totalReceipts = 0
+    this.totalTimeouts = 0
+  }
+  bind(ev) {
+    if (!ev?.on || this.bound.has(ev)) return this
+    this.bound.add(ev)
+    ev.on('message-receipt.update', updates => {
+      for (const update of updates || []) {
+        const receipt = update?.receipt || {}
+        const status = receipt.playedTimestamp ? 'played' : receipt.readTimestamp ? 'read' : receipt.receiptTimestamp ? 'delivered' : null
+        if (status) this.update(update.key, status, receipt)
+      }
+    })
+    ev.on('messages.update', updates => {
+      for (const update of updates || []) {
+        const status = receiptStatus(update?.update?.status)
+        if (status && status !== 'pending') this.update(update.key, status)
+      }
+    })
+    return this
+  }
+  track(value, { label = '' } = {}) {
+    const key = receiptKey(value)
+    if (!key) return null
+    this.prune()
+    const id = receiptId(key)
+    let entry = this.entries.get(id)
+    if (!entry) {
+      entry = { key, label: String(label || '').slice(0, 80), status: 'pending', trackedAt: Date.now(), updatedAt: Date.now(), receipts: 0, users: new Set() }
+      this.entries.set(id, entry)
+      this.totalTracked++
+      while (this.entries.size > this.max) this.entries.delete(this.entries.keys().next().value)
+    } else if (label && !entry.label) entry.label = String(label).slice(0, 80)
+    return this.snapshot(entry)
+  }
+  update(value, statusValue, receipt = {}) {
+    const key = receiptKey(value)
+    const status = receiptStatus(statusValue)
+    if (!key || !status) return null
+    const id = receiptId(key)
+    if (!this.entries.has(id)) this.track(key)
+    const entry = this.entries.get(id)
+    if (!entry) return null
+    this.totalReceipts++
+    entry.receipts++
+    entry.updatedAt = Date.now()
+    if (receipt?.userJid) entry.users.add(String(receipt.userJid))
+    if (receiptRanks[status] > receiptRanks[entry.status]) entry.status = status
+    const snapshot = this.snapshot(entry)
+    const waiters = this.waiters.get(id) || []
+    this.waiters.set(id, waiters.filter(waiter => {
+      if (receiptRanks[entry.status] < waiter.rank) return true
+      clearTimeout(waiter.timer)
+      waiter.resolve({ ...snapshot, timedOut: false })
+      return false
+    }))
+    if (!this.waiters.get(id)?.length) this.waiters.delete(id)
+    return snapshot
+  }
+  get(value) {
+    const key = receiptKey(value)
+    const entry = key && this.entries.get(receiptId(key))
+    return entry ? this.snapshot(entry) : null
+  }
+  waitFor(value, { status = 'delivered', timeoutMs = 30000 } = {}) {
+    const key = receiptKey(value)
+    const wanted = receiptStatus(status)
+    if (!key) return Promise.reject(new Error('chiave messaggio mancante'))
+    if (!wanted) return Promise.reject(new Error(`stato receipt non valido: ${status}`))
+    const current = this.track(key)
+    if (receiptRanks[current.status] >= receiptRanks[wanted]) return Promise.resolve({ ...current, timedOut: false })
+    const id = receiptId(key)
+    return new Promise(resolve => {
+      const waiter = { rank: receiptRanks[wanted], resolve, timer: null }
+      waiter.timer = setTimeout(() => {
+        this.totalTimeouts++
+        const list = (this.waiters.get(id) || []).filter(item => item !== waiter)
+        if (list.length) this.waiters.set(id, list)
+        else this.waiters.delete(id)
+        resolve({ ...(this.get(key) || current), timedOut: true })
+      }, Math.max(0, timeoutMs))
+      waiter.timer.unref?.()
+      this.waiters.set(id, [...(this.waiters.get(id) || []), waiter])
+    })
+  }
+  snapshot(entry) {
+    return { key: { ...entry.key }, label: entry.label, status: entry.status, trackedAt: entry.trackedAt, updatedAt: entry.updatedAt, receipts: entry.receipts, users: entry.users.size }
+  }
+  prune() {
+    const cutoff = Date.now() - this.ttlMs
+    for (const [id, entry] of this.entries) if (entry.updatedAt < cutoff) this.entries.delete(id)
+    return this.entries.size
+  }
+  stats() {
+    this.prune()
+    const counts = { pending: 0, server: 0, delivered: 0, read: 0, played: 0 }
+    for (const entry of this.entries.values()) counts[entry.status]++
+    return { tracked: this.entries.size, totalTracked: this.totalTracked, receipts: this.totalReceipts, timeouts: this.totalTimeouts, waiting: [...this.waiters.values()].reduce((total, list) => total + list.length, 0), ...counts }
+  }
+  clear() {
+    this.entries.clear()
+    for (const list of this.waiters.values()) for (const waiter of list) clearTimeout(waiter.timer)
+    this.waiters.clear()
+  }
+}
+export const createReceiptTracker = options => new ReceiptTracker(options)
+export function trackMessageReceipts(conn, options = {}) {
+  if (conn?.receiptTracker instanceof ReceiptTracker) return conn.receiptTracker.bind(conn.ev)
+  const tracker = new ReceiptTracker(options).bind(conn?.ev)
+  if (conn) conn.receiptTracker = tracker
+  return tracker
+}
+export function waitForAck(conn, key, options = {}) {
+  return trackMessageReceipts(conn).waitFor(key, options)
+}
 export class MemoryStore {
   constructor({ maxMessagesPerChat = 500 } = {}) {
     this.maxMessagesPerChat = maxMessagesPerChat

@@ -520,3 +520,32 @@ test('next reactSticker associazione nativa e rimozione', async () => {
   await assert.rejects(() => reactSticker(conn, '123@g.us', { sticker }), /messaggio da reagire/)
   await assert.rejects(() => reactSticker(conn, '123@g.us', { key }), /sticker mancante/)
 })
+
+import { EventEmitter } from 'node:events'
+import { ReceiptTracker, trackMessageReceipts, waitForAck } from '../packages/baileys/src/222/toolkit.js'
+test('toolkit receipt tracker aggregato e waitForAck', async () => {
+  const ev = new EventEmitter()
+  const conn = { ev }
+  const tracker = trackMessageReceipts(conn, { max: 10 })
+  assert.equal(tracker instanceof ReceiptTracker, true)
+  const key = { id: 'ACK1', remoteJid: '123@g.us', fromMe: true }
+  tracker.track({ key }, { label: 'critico' })
+  const waiting = waitForAck(conn, key, { status: 'read', timeoutMs: 1000 })
+  ev.emit('messages.update', [{ key, update: { status: 2 } }])
+  assert.equal(tracker.get(key).status, 'server')
+  ev.emit('message-receipt.update', [{ key, receipt: { userJid: '456@s.whatsapp.net', receiptTimestamp: 10 } }])
+  assert.equal(tracker.get(key).status, 'delivered')
+  ev.emit('message-receipt.update', [{ key, receipt: { userJid: '456@s.whatsapp.net', readTimestamp: 11 } }])
+  const done = await waiting
+  assert.equal(done.status, 'read')
+  assert.equal(done.timedOut, false)
+  assert.equal(done.users, 1)
+  const timeout = await tracker.waitFor({ id: 'ACK2', remoteJid: '123@g.us' }, { status: 'played', timeoutMs: 5 })
+  assert.equal(timeout.timedOut, true)
+  const stats = tracker.stats()
+  assert.equal(stats.totalTracked, 2)
+  assert.equal(stats.read, 1)
+  assert.equal(stats.pending, 1)
+  assert.equal(stats.timeouts, 1)
+  await assert.rejects(() => tracker.waitFor(key, { status: 'boh' }), /non valido/)
+})

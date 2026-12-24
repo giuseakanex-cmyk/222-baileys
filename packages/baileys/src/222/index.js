@@ -25,8 +25,8 @@ export * from './next.js'
 export * from './calls.js'
 export * from './protocol.js'
 export * from './fun.js'
-export const baileysVersion = '7.3.21'
-export const version222 = '1.0.17'
+export const baileysVersion = '7.3.22'
+export const version222 = '1.0.18'
 export function print222Banner(stream = process.stdout) {
   const text = '222 baileys online!'
   const colors = [31, 33, 32, 36, 34, 35]
@@ -46,11 +46,17 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   if (banner) conn.ev?.on?.('connection.update', update => {
     if (update?.connection === 'open' && !bannerShown) { bannerShown = true; print222Banner() }
   })
+  const receiptTracker = toolkit.trackMessageReceipts(conn)
+  conn.waitForAck = (key, options) => receiptTracker.waitFor(key, options)
   const rawSendMessage = conn.sendMessage.bind(conn)
   conn.sendMessage = (jid, content, opts) => {
     const native = content && typeof content === 'object' && ('ghost' in content || 'hidetag' in content || 'perMember' in content || 'typingMs' in content)
       || opts && ('ghost' in opts || 'hidetag' in opts || 'perMember' in opts || 'typingMs' in opts)
-    return native ? plus.sendWithNativeOptions(conn, jid, content, opts || {}, rawSendMessage) : rawSendMessage(jid, content, opts)
+    const sent = native ? plus.sendWithNativeOptions(conn, jid, content, opts || {}, rawSendMessage) : rawSendMessage(jid, content, opts)
+    return Promise.resolve(sent).then(result => {
+      for (const item of Array.isArray(result) ? result : [result]) receiptTracker.track(item)
+      return result
+    })
   }
   conn.loadVoip = loadVoip
   const limiter = new RateLimiter(rateLimit)

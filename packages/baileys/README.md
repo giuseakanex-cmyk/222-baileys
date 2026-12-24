@@ -7,7 +7,7 @@
 **Fork completo del sorgente Baileys ufficiale 7.3.0, con moduli 222 integrati nel package principale e baileys-voip nel monorepo** con bottoni veri, liste, carousel, sticker audio, newsletter, LID/PN, anteprime link e protezioni anti-ban integrate.
 
 ![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)
-![Baileys](https://img.shields.io/badge/Baileys-7.3.21-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
+![Baileys](https://img.shields.io/badge/Baileys-7.3.22-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
 ![VoIP](https://img.shields.io/badge/VoIP-videochiamate-128C7E?style=for-the-badge)
 ![License](https://img.shields.io/badge/Licenza-MIT-blue?style=for-the-badge)
 
@@ -43,6 +43,8 @@
 | Pairing personalizzato validato | ✅ `pairWithCode` |
 | Auth state cifrata AES-256-GCM | ✅ `useEncryptedAuthState` |
 | Username, tracker sondaggi ed eventi RSVP | ✅ helper e tracker locali |
+| ACK e receipt aggregati | ✅ `ReceiptTracker`, `conn.waitForAck`, statistiche server/consegnato/letto/riprodotto |
+| Dedupe upload media per hash | ✅ buffer e URL con `mediaCache`: cache sequenziale e join degli upload identici in corso |
 
 Nessun autofollow nascosto, nessuna telemetria, nessun segreto nel codice: ogni azione sul canale avviene solo quando la chiami tu.
 

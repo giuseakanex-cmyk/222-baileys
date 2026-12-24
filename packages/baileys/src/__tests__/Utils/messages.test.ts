@@ -2,7 +2,7 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { fileURLToPath } from 'url'
 import type { WAMediaUploadFunction } from '../../Types'
-import { prepareWAMessageMedia } from '../../Utils/messages'
+import { getMediaDedupeStats, prepareWAMessageMedia } from '../../Utils/messages'
 import { ftyp, mp4Box, mvhd, tkhd, trak } from '../TestUtils/mp4'
 
 const upload: WAMediaUploadFunction = async () => ({
@@ -102,6 +102,38 @@ describe('prepareWAMessageMedia', () => {
 		})
 
 		expect(videoMessage?.streamingSidecar).toBeFalsy()
+	})
+	it('deduplicates identical media buffers by hash, sequentially and concurrently', async () => {
+		const store = new Map<string, Buffer>()
+		const mediaCache = {
+			get: (key: string) => store.get(key),
+			set: (key: string, value: Buffer) => store.set(key, value),
+			del: (key: string) => store.delete(key),
+			flushAll: () => store.clear()
+		}
+		let uploads = 0
+		const countingUpload: WAMediaUploadFunction = async (file, opts) => {
+			uploads++
+			await new Promise(resolve => setTimeout(resolve, 20))
+			return upload(file, opts)
+		}
+		const image = Buffer.from('same-image-buffer-for-dedupe')
+		const before = getMediaDedupeStats()
+		const [first, second] = await Promise.all([
+			prepareWAMessageMedia({ image, caption: 'uno', jpegThumbnail: '' }, { upload: countingUpload, mediaCache }),
+			prepareWAMessageMedia({ image, caption: 'due', jpegThumbnail: '' }, { upload: countingUpload, mediaCache })
+		])
+		expect(uploads).toBe(1)
+		expect(first.imageMessage?.caption).toBe('uno')
+		expect(second.imageMessage?.caption).toBe('due')
+		expect(second.imageMessage?.directPath).toBe(first.imageMessage?.directPath)
+		const third = await prepareWAMessageMedia({ image, caption: 'tre', jpegThumbnail: '' }, { upload: countingUpload, mediaCache })
+		expect(uploads).toBe(1)
+		expect(third.imageMessage?.caption).toBe('tre')
+		const after = getMediaDedupeStats()
+		expect(after.inFlightJoins - before.inFlightJoins).toBe(1)
+		expect(after.cacheHits - before.cacheHits).toBe(1)
+		expect(after.uploadsAvoided - before.uploadsAvoided).toBe(2)
 	})
 })
 

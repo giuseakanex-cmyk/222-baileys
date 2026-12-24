@@ -145,9 +145,44 @@ const assertColor = (color: string | number) => {
 const hasBackgroundColor = ({ backgroundColor }: { backgroundColor?: string | number }) =>
 	typeof backgroundColor === 'number' || !!backgroundColor
 
-export const prepareWAMessageMedia = async (
+const mediaDedupeInFlight = new Map<string, Promise<Uint8Array>>()
+const mediaDedupeCounters = { cacheHits: 0, inFlightJoins: 0, hashedBuffers: 0 }
+export const getMediaDedupeStats = () => ({
+	...mediaDedupeCounters,
+	uploadsAvoided: mediaDedupeCounters.cacheHits + mediaDedupeCounters.inFlightJoins,
+	inFlight: mediaDedupeInFlight.size
+})
+const mediaDedupeVariant = (mediaType: string, uploadData: Record<string, unknown>, requiresAudioMimetype = false) =>
+	(requiresAudioMimetype ? 'audio-detected' : mediaType) +
+	(uploadData.ptv ? '-ptv' : '') +
+	(uploadData.gifPlayback ? '-gif' : '') +
+	(uploadData.ptt ? '-ptt' : '')
+const mediaBufferBytes = (media: unknown) => {
+	if (Buffer.isBuffer(media)) return media
+	if (ArrayBuffer.isView(media)) return Buffer.from(media.buffer, media.byteOffset, media.byteLength)
+	return null
+}
+const mediaDedupeKey = (message: AnyMediaMessageContent, options: MessageContentGenerationOptions) => {
+	if (!options.mediaCache || (options.jid && isJidNewsletter(options.jid))) return null
+	let mediaType: (typeof MEDIA_KEYS)[number] | undefined
+	for (const key of MEDIA_KEYS) if (key in message) mediaType = key
+	if (!mediaType) return null
+	const uploadData = { ...(message as Record<string, unknown>) }
+	const media = uploadData[mediaType]
+	const requiresAudioMimetype = mediaType === 'audio' && !uploadData.mimetype && !uploadData.ptt
+	const variant = mediaDedupeVariant(mediaType, uploadData, requiresAudioMimetype)
+	const bytes = mediaBufferBytes(media)
+	if (bytes) {
+		if (!bytes.length || bytes.length > 64 * 1024 * 1024) return null
+		return `${variant}:sha256:${sha256(bytes).toString('hex')}`
+	}
+	if (media && typeof media === 'object' && 'url' in media && media.url) return `${variant}:${String(media.url)}`
+	return null
+}
+const prepareWAMessageMediaInternal = async (
 	message: AnyMediaMessageContent,
-	options: MessageContentGenerationOptions
+	options: MessageContentGenerationOptions,
+	knownCacheableKey?: string | null
 ) => {
 	const logger = options.logger
 
@@ -182,14 +217,7 @@ export const prepareWAMessageMedia = async (
 	// a voice note always goes out as Ogg Opus; other audio gets the type of the file
 	const requiresAudioMimetype = mediaType === 'audio' && !uploadData.mimetype && !uploadData.ptt
 	// The protobuf cache holds encrypted chat media and cannot carry a newsletter upload handle.
-	const cacheableKey =
-		!isNewsletter &&
-		typeof uploadData.media === 'object' &&
-		'url' in uploadData.media &&
-		!!uploadData.media.url &&
-		!!options.mediaCache &&
-		// kept apart, as an entry of the other kind can hold a mimetype set by the caller
-		(requiresAudioMimetype ? 'audio-detected' : mediaType) + ':' + uploadData.media.url.toString()
+	const cacheableKey = knownCacheableKey === undefined ? mediaDedupeKey(message, options) : knownCacheableKey
 
 	if (mediaType === 'document' && !uploadData.fileName) {
 		uploadData.fileName = 'file'
@@ -207,6 +235,7 @@ export const prepareWAMessageMedia = async (
 	if (cacheableKey) {
 		const mediaBuff = await options.mediaCache!.get<Buffer>(cacheableKey)
 		if (mediaBuff) {
+			mediaDedupeCounters.cacheHits++
 			logger?.debug({ cacheableKey }, 'got media cache hit')
 
 			const obj = proto.Message.decode(mediaBuff)
@@ -450,6 +479,49 @@ export const prepareWAMessageMedia = async (
 	}
 
 	return obj
+}
+
+export const prepareWAMessageMedia = async (
+	message: AnyMediaMessageContent,
+	options: MessageContentGenerationOptions
+) => {
+	const key = mediaDedupeKey(message, options)
+	if (key?.includes(':sha256:')) mediaDedupeCounters.hashedBuffers++
+	if (!key) return prepareWAMessageMediaInternal(message, options)
+	const pending = mediaDedupeInFlight.get(key)
+	if (pending) {
+		mediaDedupeCounters.inFlightJoins++
+		const encoded = await pending
+		const obj = proto.Message.decode(encoded)
+		let mediaType: (typeof MEDIA_KEYS)[number] | undefined
+		for (const candidate of MEDIA_KEYS) if (candidate in message) mediaType = candidate
+		if (!mediaType) return obj
+		const uploadData: Record<string, unknown> = { ...(message as Record<string, unknown>) }
+		delete uploadData[mediaType]
+		delete uploadData.streamingSidecar
+		delete uploadData.firstFrameSidecar
+		delete uploadData.firstFrameLength
+		delete uploadData.scansSidecar
+		delete uploadData.scanLengths
+		delete uploadData.firstScanSidecar
+		delete uploadData.firstScanLength
+		if (mediaType === 'audio' && !uploadData.mimetype && !uploadData.ptt) delete uploadData.mimetype
+		delete obj.audioMessage?.backgroundArgb
+		Object.assign(obj[`${mediaType}Message` as keyof proto.Message]!, { ...uploadData, media: undefined })
+		if (uploadData.ptv) {
+			obj.ptvMessage = obj.videoMessage
+			delete obj.videoMessage
+		}
+		if (obj.stickerMessage) obj.stickerMessage.stickerSentTs = Date.now()
+		return obj
+	}
+	const task = prepareWAMessageMediaInternal(message, options, key).then(obj => proto.Message.encode(obj).finish())
+	mediaDedupeInFlight.set(key, task)
+	try {
+		return proto.Message.decode(await task)
+	} finally {
+		if (mediaDedupeInFlight.get(key) === task) mediaDedupeInFlight.delete(key)
+	}
 }
 
 export const prepareDisappearingMessageSettingContent = (ephemeralExpiration?: number) => {

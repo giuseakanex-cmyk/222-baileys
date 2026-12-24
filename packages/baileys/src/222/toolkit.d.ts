@@ -59,3 +59,7 @@ export declare const contactIntegrityQuery: any
 export declare const checkContactIntegrity: any
 export declare const violationMap: any
 export declare const reserveUsername: any
+export declare const ReceiptTracker: any
+export declare const createReceiptTracker: any
+export declare const trackMessageReceipts: any
+export declare const waitForAck: any
