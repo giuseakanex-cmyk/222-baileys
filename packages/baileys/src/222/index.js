@@ -25,8 +25,8 @@ export * from './next.js'
 export * from './calls.js'
 export * from './protocol.js'
 export * from './fun.js'
-export const baileysVersion = '7.3.7'
-export const version222 = '1.0.6'
+export const baileysVersion = '7.3.8'
+export const version222 = '1.0.7'
 export function print222Banner(stream = process.stdout) {
   const text = '222 baileys online!'
   const colors = [31, 33, 32, 36, 34, 35]

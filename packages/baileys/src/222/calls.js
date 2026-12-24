@@ -38,16 +38,23 @@ export function getCallSuite(conn, options = {}) {
     if (options.onIncomingAnswered) suite.onIncomingAnswered = options.onIncomingAnswered
     if (options.onCallEvent) suite.onCallEvent = options.onCallEvent
     if (options.onError) suite.onError = options.onError
+    if (options.voiceChatParkMs !== undefined) suite.voiceChatParkMs = Math.max(0, Number(options.voiceChatParkMs) || 0)
+    if (options.onVoiceChatParked) suite.onVoiceChatParked = options.onVoiceChatParked
   }
   return suite
 }
 
 export class CallSuite222 {
-  constructor(conn, { loadVoip, onIncomingAnswered, onCallEvent, onError } = {}) {
+  constructor(conn, { loadVoip, onIncomingAnswered, onCallEvent, onError, voiceChatParkMs = 0, onVoiceChatParked } = {}) {
     this.conn = conn
     this.loadVoip = loadVoip || (() => import('baileys-voip'))
     this.onIncomingAnswered = onIncomingAnswered
     this.onCallEvent = onCallEvent
+    this.voiceChatParkMs = Math.max(0, Number(voiceChatParkMs) || 0)
+    this.onVoiceChatParked = onVoiceChatParked
+    this.parkTimer = null
+    this.parkAttemptTimer = null
+    this.parkingVoiceChat = false
     this.onError = onError || (err => console.error('[222 calls]', err?.message || err))
     this.voip = null
     this.manager = null
@@ -69,9 +76,20 @@ export class CallSuite222 {
       const child = Array.isArray(node?.content) ? node.content[0] : null
       if (!child?.tag) return
       const attrs = child.attrs || {}
-      const groupJid = attrs['group-jid'] || (String(node.attrs?.from || '').endsWith('@g.us') ? node.attrs.from : null)
-      if (!groupJid) return
       const callId = String(attrs['call-id'] || '')
+      const groupJid = attrs['group-jid'] || (String(node.attrs?.from || '').endsWith('@g.us') ? node.attrs.from : null)
+      if (!groupJid) {
+        if ((child.tag === 'terminate' || child.tag === 'reject') && callId) {
+          this.pendingOffers.delete(callId)
+          const ended = attrs.reason || (Array.isArray(child.content) && child.content.some(item => item.tag === 'call_summary'))
+          if (ended) {
+            for (const [jid, current] of this.ongoingGroupCalls) {
+              if (current.callId === callId) this.ongoingGroupCalls.delete(jid)
+            }
+          }
+        }
+        return
+      }
       const creator = attrs['call-creator'] || node.attrs?.participant || node.attrs?.from || null
       const users = []
       const walk = item => {
@@ -100,6 +118,7 @@ export class CallSuite222 {
           isVideo: Boolean(previous?.isVideo || (Array.isArray(child.content) && child.content.some(item => item.tag === 'video'))),
           lastSeen: Date.now()
         })
+        if (child.tag === 'offer' && (/^vc_/.test(String(silence || '')) || attrs.lightweight === '1')) this.scheduleVoiceChatPark(groupJid)
       } else if (child.tag === 'terminate' || child.tag === 'reject') {
         const current = this.ongoingGroupCalls.get(groupJid)
         if (current && callId && current.callId === callId && creator && current.creator && String(creator).split('@')[0].split(':')[0] === String(current.creator).split('@')[0].split(':')[0]) {
@@ -124,13 +143,54 @@ export class CallSuite222 {
     const now = Date.now()
     let found = null
     for (const [id, entry] of this.pendingOffers) {
-      if (now - entry.at > 2 * 60 * 60 * 1000) {
+      if (now - entry.at > 45000) {
         this.pendingOffers.delete(id)
         continue
       }
       if (entry.offer?.isGroup && entry.offer?.groupJid === groupJid && (!found || entry.at > found.at)) found = entry
     }
     return found?.offer || null
+  }
+
+  parkedVoiceChat(groupJid) {
+    if (!this.active || !this.activeInfo?.parked) return null
+    if (groupJid && this.activeInfo.target !== groupJid) return null
+    return { call: this.active, groupJid: this.activeInfo.target, parkedAt: this.activeInfo.startedAt }
+  }
+
+  scheduleVoiceChatPark(groupJid, attempt = 0) {
+    if (!this.voiceChatParkMs || this.active || this.parkingVoiceChat || Date.now() <= this.autoAnswerUntil) return
+    clearTimeout(this.parkAttemptTimer)
+    this.parkAttemptTimer = setTimeout(() => {
+      this.parkVoiceChat(groupJid).then(parked => {
+        if (!parked && attempt < 20 && !this.active) this.scheduleVoiceChatPark(groupJid, attempt + 1)
+      }).catch(err => this.onError(err))
+    }, attempt ? 500 : 300)
+    this.parkAttemptTimer.unref?.()
+  }
+
+  async parkVoiceChat(groupJid) {
+    if (!this.voiceChatParkMs || this.active || this.parkingVoiceChat || Date.now() <= this.autoAnswerUntil) return null
+    const ongoing = this.ongoingGroupCall(groupJid)
+    if (!ongoing || !(/^vc_/.test(String(ongoing.silence || '')) || ongoing.lightweight)) return null
+    const offer = this.pendingGroupOffer(groupJid)
+    if (!offer) return null
+    this.parkingVoiceChat = true
+    try {
+      this.pendingOffers.delete(String(offer.id))
+      const call = await withTimeout(offer.accept({ video: false }), 20000, 'parcheggio chat vocale', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
+      this.track(call, { mode: 'vc-park', target: groupJid, video: false, native: true, nativeMode: 'voice_chat_park', joinedExisting: true, parked: true })
+      clearTimeout(this.parkTimer)
+      this.parkTimer = setTimeout(() => {
+        if (this.active === call && this.activeInfo?.parked) this.stop().catch(err => this.onError(err))
+      }, this.voiceChatParkMs)
+      this.parkTimer.unref?.()
+      console.log(`[call vc] parcheggiato in chat vocale esistente, attesa comando ${Math.round(this.voiceChatParkMs / 1000)}s`)
+      try { this.onVoiceChatParked?.({ groupJid, call }) } catch {}
+      return call
+    } finally {
+      this.parkingVoiceChat = false
+    }
   }
 
   async ready() {
@@ -176,6 +236,7 @@ export class CallSuite222 {
         isVideo: !!offer.isVideo,
         lastSeen: Date.now()
       })
+      this.scheduleVoiceChatPark(offer.groupJid)
     }
     if (Date.now() > this.autoAnswerUntil || this.active) return
     this.pendingOffers.delete(String(offer.id))
@@ -192,13 +253,15 @@ export class CallSuite222 {
     const finish = () => {
       if (finished) return
       finished = true
+      clearTimeout(this.parkTimer)
+      const onEnded = this.active === call ? (this.activeInfo?.onEnded || info.onEnded) : info.onEnded
       if (this.active === call) {
         this.active = null
         this.activeInfo = null
       }
       this.stopPlayers()
       const files = this.cleanupFiles.splice(0)
-      try { info.onEnded?.(files) } catch {}
+      try { onEnded?.(files) } catch {}
     }
     this.activeFinish = finish
     call.on('stateChange', (_from, state) => {
@@ -496,6 +559,14 @@ export class CallSuite222 {
   }
 
   async joinExistingGroupCall(groupJid, { audioFile, onEnded, timeoutMs = 30000, waitOfferMs = 3000, loop = false, audioLoop, closeOnMediaEnd, log = () => {} } = {}) {
+    const parked = this.parkedVoiceChat(groupJid)
+    if (parked) {
+      clearTimeout(this.parkTimer)
+      this.activeInfo = { ...this.activeInfo, mode: 'vc', nativeMode: 'voice_chat_park_claim', parked: false, onEnded }
+      log('chat vocale esistente già agganciata, avvio musica')
+      if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: closeOnMediaEnd ?? !loop })
+      return { call: parked.call, native: true, nativeMode: 'voice_chat_park_claim', nativeVerified: true, joinedExisting: true, rosterSeen: true, link: null }
+    }
     const manager = await this.ready()
     if (this.active) throw new Error('Chiamata già attiva')
     let offer = this.pendingGroupOffer(groupJid)
@@ -779,6 +850,8 @@ export class CallSuite222 {
   }
 
   async stop() {
+    clearTimeout(this.parkTimer)
+    clearTimeout(this.parkAttemptTimer)
     this.cancelAutoAnswer()
     if (!this.active) {
       this.stopPlayers()

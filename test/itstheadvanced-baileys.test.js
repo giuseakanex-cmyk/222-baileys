@@ -348,7 +348,7 @@ test('plus multisession photo poll location button', async () => {
   await sendLocationButton(conn, '2@s.whatsapp.net', { text: 'Dove sei?' })
   assert.equal(sent.at(-1).message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[0].name, 'send_location')
 })
-import { channelLink, clearChat, deleteMessageForMe, extractChannelCode, forwardMessages, getContactInfoResponse, getNewsletterInvite, getRichResponse, markChatUnread, parseChannelTarget, parseMarkdownTables, pinMessage, sendArticleCard, sendLatex, sendMarkdownTables, sendVoiceNote, starMessages, unpinMessage } from '../packages/baileys/src/222/next.js'
+import { channelLink, clearChat, deleteMessageForMe, extractChannelCode, forwardMessages, getContactInfoResponse, getNewsletterInvite, getRichResponse, markChatUnread, parseChannelTarget, parseMarkdownTables, pinMessage, sendArticleCard, sendLatex, sendLimitedOfferCard, sendMarkdownTables, sendVoiceNote, starMessages, unpinMessage } from '../packages/baileys/src/222/next.js'
 test('next orbit pin chat article latex markdown parser', async () => {
   const sent = []
   const mods = []
