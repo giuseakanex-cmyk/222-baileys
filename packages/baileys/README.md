@@ -7,7 +7,7 @@
 **Fork completo del sorgente Baileys ufficiale 7.3.0, con moduli 222 integrati nel package principale e baileys-voip nel monorepo** con bottoni veri, liste, carousel, sticker audio, newsletter, LID/PN, anteprime link e protezioni anti-ban integrate.
 
 ![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)
-![Baileys](https://img.shields.io/badge/Baileys-7.3.15-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
+![Baileys](https://img.shields.io/badge/Baileys-7.3.16-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
 ![VoIP](https://img.shields.io/badge/VoIP-videochiamate-128C7E?style=for-the-badge)
 ![License](https://img.shields.io/badge/Licenza-MIT-blue?style=for-the-badge)
 
@@ -319,7 +319,7 @@ await archiveChat(sock, '393331234567@s.whatsapp.net')
 
 ## Toolkit finale
 
-Automazioni e utilità originali incluse in `@itstheadvanced/baileys/toolkit` e riesportate dal pacchetto principale: auto-reply con cooldown, scheduler messaggi/chiamate, anti-delete, store in memoria con cronologia chat e ricerca, username completo, temi chat e wallpaper, broadcast controllato, keep message, musica con metadati, video note, live photo, invito gruppo, WhatsApp Flow, catalogo, invoice, split payment, adapter auth generico per qualsiasi database, cache TTL, mutex, task queue con priorità e health check.
+Automazioni e utilità originali incluse in `@itstheadvanced/baileys/toolkit` e riesportate dal pacchetto principale: auto-reply con cooldown, scheduler messaggi/chiamate, anti-delete, store in memoria con cronologia chat e ricerca, username completo, temi chat e wallpaper, broadcast controllato, keep message, musica con metadati, video note, live photo, invito gruppo, WhatsApp Flow, catalogo, invoice, split payment, adapter auth generico per qualsiasi database, cache TTL, mutex, task queue con priorità, health check e check numero/ban nativo.
 
 ```js
 import { create222Socket, createMemoryStore, createScheduler, scheduleMessage, useDatabaseAuthState } from '@itstheadvanced/baileys'
@@ -340,8 +340,11 @@ await conn.sendVideoNote(chat, { video })
 await conn.sendFlow(chat, { text: 'Completa il modulo', flowId, buttonText: 'Apri' })
 await conn.sendSplitPayment(gruppo, { total: 30, participants: [utente1, utente2], note: 'Cena' })
 console.log(await conn.healthCheck({ probe: true }))
+console.log(await conn.checkNum('393331234567'))
 console.log(conn.store.history(chat, { limit: 20 }))
 ```
+
+`conn.checkNum(numero)` (alias `checknum`, `checkBan`, `checkBanStatus`, `checkWA`) controlla un numero usando solo segnali WhatsApp nativi del socket: registro `onWhatsApp`, dispositivi/chiavi USync, stato e foto profilo. Nessun numero viene mandato a server di terze parti. WhatsApp non espone uno stato ban ufficiale per gli altri account, quindi il risultato è probabilistico: `ACTIVE`, `LIKELY_ACTIVE`, `LIKELY_BANNED`, `OFF_WHATSAPP` o `UNKNOWN`, con segnali e livello di confidenza nel risultato.
 
 Lo store allegato da `create222Socket` raccoglie chat, contatti, gruppi e messaggi dagli eventi Baileys. Auto-reply e anti-delete vanno attivati esplicitamente con `.bind()`: nessuna automazione nascosta e nessun autofollow canale.
 

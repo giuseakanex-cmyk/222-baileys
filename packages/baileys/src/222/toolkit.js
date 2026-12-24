@@ -595,3 +595,102 @@ export async function healthCheck(conn, { probe = false, timeoutMs = 5000 } = {}
   return result
 }
 export const getConnectionHealth = healthCheck
+const checkNumTarget = input => {
+  const raw = String(input ?? '').trim()
+  if (!raw) throw new Error('checkNum: numero mancante')
+  if (raw.includes('@')) {
+    const jid = normalizeJid(raw)
+    const [user, server] = jid.split('@')
+    if (!['s.whatsapp.net', 'lid', 'hosted', 'hosted.lid'].includes(server) || !/^\d+$/.test(user)) throw new Error('checkNum: JID utente non valido')
+    return { input: raw, number: server.includes('lid') ? null : user, jid, lid: server.includes('lid') ? jid : null }
+  }
+  const number = raw.replace(/\D/g, '').replace(/^00/, '')
+  if (!/^\d{7,15}$/.test(number)) throw new Error('checkNum: numero internazionale non valido')
+  return { input: raw, number, jid: `${number}@s.whatsapp.net`, lid: null }
+}
+const checkNumProbe = async (name, timeoutMs, fn) => {
+  if (typeof fn !== 'function') return { name, ok: false, skipped: true, error: 'metodo non disponibile' }
+  let timer
+  try {
+    const value = await Promise.race([
+      Promise.resolve().then(fn),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), timeoutMs) })
+    ])
+    return { name, ok: true, value }
+  } catch (error) {
+    return { name, ok: false, error: String(error?.message || error) }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+export async function checkNum(conn, input, { timeoutMs = 8000, deep = true } = {}) {
+  const target = checkNumTarget(input)
+  const limit = Math.min(30000, Math.max(1000, Number(timeoutMs) || 8000))
+  const [registry, devices, status, picture] = await Promise.all([
+    checkNumProbe('registry', limit, typeof conn?.onWhatsApp === 'function' ? () => conn.onWhatsApp(target.number || target.jid) : null),
+    checkNumProbe('devices', limit, typeof conn?.getUSyncDevices === 'function' ? () => conn.getUSyncDevices([target.jid], false, false) : null),
+    deep ? checkNumProbe('status', limit, typeof conn?.fetchStatus === 'function' ? () => conn.fetchStatus(target.jid) : null) : Promise.resolve({ name: 'status', ok: false, skipped: true }),
+    deep ? checkNumProbe('picture', limit, typeof conn?.profilePictureUrl === 'function' ? () => conn.profilePictureUrl(target.jid, 'preview', limit) : null) : Promise.resolve({ name: 'picture', ok: false, skipped: true })
+  ])
+  const registryRow = registry.ok && Array.isArray(registry.value) ? registry.value[0] || null : null
+  const registered = registry.ok ? Boolean(registryRow?.exists) : null
+  const jid = registryRow?.jid || target.jid
+  const lid = registryRow?.lid || target.lid || null
+  const deviceList = devices.ok && Array.isArray(devices.value) ? devices.value : null
+  const deviceCount = deviceList ? deviceList.length : null
+  const statusRow = status.ok && Array.isArray(status.value) ? status.value.find(row => normalizeJid(row?.id || '') === normalizeJid(jid)) || status.value[0] : null
+  const hasStatus = status.ok ? Boolean(statusRow?.status?.status || statusRow?.status?.emoji) : null
+  const hasProfilePicture = picture.ok ? Boolean(picture.value) : null
+  const profileVisible = hasStatus === true || hasProfilePicture === true
+  let state = 'UNKNOWN'
+  let confidence = 'bassa'
+  let likelyBanned = null
+  if (registered === true && deviceCount > 0) {
+    state = 'ACTIVE'
+    confidence = 'alta'
+    likelyBanned = false
+  } else if (registered === true && deviceCount === 0 && !profileVisible) {
+    state = 'LIKELY_BANNED'
+    confidence = deep ? 'media' : 'bassa'
+    likelyBanned = true
+  } else if (registered === true && deviceCount === 0) {
+    state = 'PROFILE_VISIBLE_NO_DEVICES'
+    confidence = 'bassa'
+  } else if (registered === false && deviceCount === 0) {
+    state = 'OFF_WHATSAPP'
+    confidence = 'media'
+  } else if (deviceCount > 0) {
+    state = 'LIKELY_ACTIVE'
+    confidence = 'media'
+    likelyBanned = false
+  } else if (registered === true) {
+    state = 'REGISTERED'
+    confidence = 'bassa'
+  }
+  return {
+    ok: state !== 'UNKNOWN',
+    number: target.number,
+    jid,
+    lid,
+    registered,
+    banned: null,
+    likelyBanned,
+    status: state,
+    confidence,
+    deviceCount,
+    hasStatus,
+    hasProfilePicture,
+    signals: {
+      registry: { ok: registry.ok, exists: registered, ...(registry.error ? { error: registry.error } : {}) },
+      devices: { ok: devices.ok, count: deviceCount, ...(devices.error ? { error: devices.error } : {}) },
+      status: { ok: status.ok, visible: hasStatus, ...(status.skipped ? { skipped: true } : {}), ...(status.error ? { error: status.error } : {}) },
+      picture: { ok: picture.ok, visible: hasProfilePicture, ...(picture.skipped ? { skipped: true } : {}), ...(picture.error ? { error: picture.error } : {}) }
+    },
+    source: 'whatsapp-native',
+    checkedAt: new Date().toISOString()
+  }
+}
+export const checknum = checkNum
+export const checkBan = checkNum
+export const checkBanStatus = checkNum
+export const checkWA = checkNum

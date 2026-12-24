@@ -14,7 +14,7 @@ export declare const RateLimiter: any
 export declare const advanced: any
 export declare const backoffDelay: any
 export declare const baileys: any
-export declare const baileysVersion: '7.3.5'
+export declare const baileysVersion: '7.3.16'
 export declare function create222Socket(options?: Record<string, unknown>, config?: { rateLimit?: Record<string, unknown>, lidPnMap?: unknown, banner?: boolean }): any
 export declare const disconnectAction: any
 export declare const extras: any
@@ -30,7 +30,7 @@ export declare const next: any
 export declare const plus: any
 export declare const sleep: any
 export declare const toolkit: any
-export declare const version222: '1.0.3'
+export declare const version222: '1.0.15'
 export declare const withReconnect: any
 
 declare const _default: any

@@ -6,7 +6,12 @@ export declare const Scheduler: any
 export declare const TTLCache: any
 export declare const TaskQueue: any
 export declare const buildChatTheme: any
+export declare const checkBan: any
+export declare const checkBanStatus: any
+export declare const checkNum: any
+export declare const checkWA: any
 export declare const checkUsername: any
+export declare const checknum: any
 export declare const checkUsernameMulti: any
 export declare const createAntiDelete: any
 export declare const createAutoReply: any

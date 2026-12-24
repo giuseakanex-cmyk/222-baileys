@@ -139,7 +139,7 @@ test('advanced pairing username trackers auth', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
-import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, checkUsername, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
+import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, checkNum, checkUsername, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
 test('toolkit cache mutex queue store', async () => {
   const cache = new TTLCache({ ttlMs: 1000, max: 2 })
   cache.set('a', 1)
@@ -423,4 +423,28 @@ test('limited offer validation', async () => {
   assert.equal(sent[0].content.interactive.nativeFlow.limitedTimeOffer.copyCode, 'VIP10')
   await assert.rejects(sendLimitedOfferCard(conn, '1@s.whatsapp.net', { expirationTime: 'mai' }), /expirationTime/)
   await assert.rejects(sendLimitedOfferCard(conn, '1@s.whatsapp.net', { buttons: [1,2,3,4].map(i => ({ url: 'https://example.com/' + i, text: 'Apri' })) }), /massimo 3/)
+})
+
+test('toolkit checkNum native signals', async () => {
+  const active = {
+    onWhatsApp: async number => [{ jid: `${number}@s.whatsapp.net`, exists: true, lid: '123@lid' }],
+    getUSyncDevices: async () => [{ jid: '393331234567@s.whatsapp.net', device: 0 }, { jid: '393331234567:2@s.whatsapp.net', device: 2 }],
+    fetchStatus: async jid => [{ id: jid, status: { status: 'ciao' } }],
+    profilePictureUrl: async () => 'https://example.invalid/p.jpg'
+  }
+  const a = await checkNum(active, '+39 333 1234567')
+  assert.equal(a.status, 'ACTIVE')
+  assert.equal(a.likelyBanned, false)
+  assert.equal(a.deviceCount, 2)
+  assert.equal(a.source, 'whatsapp-native')
+  const banned = {
+    onWhatsApp: async number => [{ jid: `${number}@s.whatsapp.net`, exists: true }],
+    getUSyncDevices: async () => [],
+    fetchStatus: async () => [],
+    profilePictureUrl: async () => undefined
+  }
+  assert.equal((await checkNum(banned, '393331234567')).status, 'LIKELY_BANNED')
+  const off = { ...banned, onWhatsApp: async number => [{ jid: `${number}@s.whatsapp.net`, exists: false }] }
+  assert.equal((await checkNum(off, '393331234567')).status, 'OFF_WHATSAPP')
+  await assert.rejects(() => checkNum(active, '123'), /non valido/)
 })
