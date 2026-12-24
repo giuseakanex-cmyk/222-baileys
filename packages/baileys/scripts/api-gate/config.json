@@ -1,5 +1,5 @@
 {
-	"baseline": "@itstheadvanced/baileys@7.3.1",
+	"baseline": "@itstheadvanced/baileys@7.3.5",
 	"inputTypes": [
 		"UserFacingSocketConfig",
 		"SocketConfig",
