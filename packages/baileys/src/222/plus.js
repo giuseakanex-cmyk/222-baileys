@@ -462,6 +462,70 @@ export async function sendPrivateRelay(conn, groupJid, content, { include = null
   return msg
 }
 export const privateRelay = sendPrivateRelay
+export async function groupParticipantJids(conn, groupJid) {
+  const metadata = await need(conn, 'groupMetadata')(groupJid)
+  return [...new Set((metadata.participants || []).map(p => normalizeJid(p.id || p.jid || p.phoneNumber || p.lid)).filter(Boolean))]
+}
+export async function sendWithNativeOptions(conn, jid, content = {}, options = {}, rawSend = null) {
+  const send = rawSend || need(conn, 'sendMessage')
+  const body = typeof content === 'string' ? { text: content } : { ...content }
+  const ghost = body.ghost ?? options.ghost
+  const hidetag = body.hidetag ?? options.hidetag
+  const perMember = body.perMember ?? options.perMember
+  const typingMs = Number(body.typingMs ?? options.typingMs ?? 0) || 0
+  delete body.ghost
+  delete body.hidetag
+  delete body.perMember
+  delete body.typingMs
+  const opts = { ...options }
+  delete opts.ghost
+  delete opts.hidetag
+  delete opts.perMember
+  delete opts.typingMs
+  if (typingMs > 0 && typeof conn.sendPresenceUpdate === 'function') {
+    await conn.sendPresenceUpdate('composing', jid).catch(() => {})
+    await new Promise(resolve => setTimeout(resolve, Math.min(typingMs, 30000)))
+  }
+  try {
+    if (perMember) {
+      if (!String(jid).endsWith('@g.us')) throw new Error('perMember: serve un gruppo')
+      const members = typeof perMember === 'function' || perMember === true
+        ? await groupParticipantJids(conn, jid)
+        : Object.keys(perMember)
+      const results = []
+      for (const [index, member] of members.entries()) {
+        const value = typeof perMember === 'function'
+          ? await perMember(member, index)
+          : perMember === true ? body : perMember[member]
+        if (value === null || value === undefined || value === false) continue
+        const memberContent = typeof value === 'string' ? { ...body, text: value } : { ...body, ...value }
+        results.push(await sendPrivateRelay(conn, jid, memberContent, { include: [member], quoted: opts.quoted || null, prepare: Boolean(opts.prepare) }))
+      }
+      return results
+    }
+    if (ghost) {
+      const config = Array.isArray(ghost) ? { include: ghost } : ghost === true ? {} : ghost
+      return sendPrivateRelay(conn, jid, body, {
+        include: config.include || config.to || null,
+        exclude: config.exclude || [],
+        participants: config.participants || null,
+        quoted: opts.quoted || null,
+        prepare: Boolean(config.prepare ?? opts.prepare),
+        announceText: config.announceText || null
+      })
+    }
+    if (hidetag) {
+      const tagged = hidetag === true ? await groupParticipantJids(conn, jid) : asArray(hidetag).map(normalizeJid).filter(Boolean)
+      body.mentions = [...new Set([...(body.mentions || []), ...tagged])]
+    }
+    return send(jid, body, opts)
+  } finally {
+    if (typingMs > 0 && typeof conn.sendPresenceUpdate === 'function') await conn.sendPresenceUpdate('paused', jid).catch(() => {})
+  }
+}
+export const sendGhost = (conn, jid, content, ghost = true, options = {}) => sendWithNativeOptions(conn, jid, content, { ...options, ghost })
+export const sendHidetag = (conn, jid, content, hidetag = true, options = {}) => sendWithNativeOptions(conn, jid, content, { ...options, hidetag })
+export const sendPerMember = (conn, jid, content, perMember, options = {}) => sendWithNativeOptions(conn, jid, content, { ...options, perMember })
 const contentObject = content => typeof content === 'string' ? { text: content } : { ...content }
 export const lottie = content => {
   const value = contentObject(content)

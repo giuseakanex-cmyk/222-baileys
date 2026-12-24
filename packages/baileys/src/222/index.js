@@ -25,8 +25,8 @@ export * from './next.js'
 export * from './calls.js'
 export * from './protocol.js'
 export * from './fun.js'
-export const baileysVersion = '7.3.4'
-export const version222 = '1.0.3'
+export const baileysVersion = '7.3.5'
+export const version222 = '1.0.4'
 export function print222Banner(stream = process.stdout) {
   const text = '222 baileys online!'
   const colors = [31, 33, 32, 36, 34, 35]
@@ -46,6 +46,13 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   if (banner) conn.ev?.on?.('connection.update', update => {
     if (update?.connection === 'open' && !bannerShown) { bannerShown = true; print222Banner() }
   })
+  const rawSendMessage = conn.sendMessage.bind(conn)
+  conn.sendMessage = (jid, content, opts) => {
+    const native = content && typeof content === 'object' && ('ghost' in content || 'hidetag' in content || 'perMember' in content || 'typingMs' in content)
+      || opts && ('ghost' in opts || 'hidetag' in opts || 'perMember' in opts || 'typingMs' in opts)
+    return native ? plus.sendWithNativeOptions(conn, jid, content, opts || {}, rawSendMessage) : rawSendMessage(jid, content, opts)
+  }
+  conn.loadVoip = loadVoip
   const limiter = new RateLimiter(rateLimit)
   conn.rateLimiter = limiter
   conn.lidPnMap = lidPnMap

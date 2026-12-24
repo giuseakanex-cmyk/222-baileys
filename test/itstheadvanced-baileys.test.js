@@ -229,7 +229,7 @@ test('toolkit flow catalog invoice split auth database', async () => {
   const second = await useDatabaseAuthState(adapter, { session: 'test' })
   assert.equal(Buffer.from((await second.state.keys.get('session', ['abc'])).abc).toString(), 'chiave')
 })
-import { A2UIBuilder, HtmlApp, MemberLabelStore, MultiSessionManager, ai, channelFollowers, channelInsights, channelReactionSenders, lottie, mentionAll, parseHtml, raw, recommendedChannels, scheduleChannelPost, searchChannels, secureMeta, sendA2UI, sendChannelStatus, sendHtml, sendLocationButton, sendPhotoPoll, sendPrivateRelay, setMemberLabel, similarChannels, voteChannelPoll, pinChannelMessage } from '../packages/baileys/src/222/plus.js'
+import { A2UIBuilder, HtmlApp, MemberLabelStore, MultiSessionManager, ai, channelFollowers, channelInsights, channelReactionSenders, lottie, mentionAll, parseHtml, raw, recommendedChannels, scheduleChannelPost, searchChannels, secureMeta, sendA2UI, sendChannelStatus, sendHtml, sendLocationButton, sendPhotoPoll, sendPrivateRelay, sendWithNativeOptions, setMemberLabel, similarChannels, voteChannelPoll, pinChannelMessage } from '../packages/baileys/src/222/plus.js'
 test('plus channel directory insights followers reactions', async () => {
   const calls = []
   const conn = {
@@ -378,4 +378,25 @@ test('next orbit pin chat article latex markdown parser', async () => {
   assert.equal(forwarded.length, 2)
   await sendVoiceNote(conn, '2@s.whatsapp.net', Buffer.from('ogg'), { seconds: 3 })
   assert.equal(sent.at(-1).content.ptt, true)
+})
+
+test('native send options ghost hidetag perMember typingMs', async () => {
+  const sent = []
+  const presence = []
+  const conn = {
+    user: { id: '1@s.whatsapp.net' },
+    groupMetadata: async () => ({ participants: [{ id: '393331234567@s.whatsapp.net' }, { id: '393339876543@s.whatsapp.net' }] }),
+    relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }),
+    sendMessage: async (jid, content, opts) => { sent.push({ jid, content, opts }); return { key: { id: 'x' } } },
+    sendPresenceUpdate: async (state, jid) => presence.push([state, jid])
+  }
+  await sendWithNativeOptions(conn, '123@g.us', { text: 'ghost', ghost: ['393331234567'] })
+  assert.deepEqual(sent.at(-1).opts.groupDirectReceivers, ['393331234567@s.whatsapp.net'])
+  await sendWithNativeOptions(conn, '123@g.us', { text: 'hi', hidetag: true, typingMs: 1 })
+  assert.deepEqual(sent.at(-1).content.mentions, ['393331234567@s.whatsapp.net', '393339876543@s.whatsapp.net'])
+  assert.equal('hidetag' in sent.at(-1).content, false)
+  assert.deepEqual(presence, [['composing', '123@g.us'], ['paused', '123@g.us']])
+  const per = await sendWithNativeOptions(conn, '123@g.us', { text: 'base' }, { perMember: jid => `ciao ${jid}` })
+  assert.equal(per.length, 2)
+  assert.deepEqual(sent.slice(-2).map(x => x.opts.groupDirectReceivers[0]), ['393331234567@s.whatsapp.net', '393339876543@s.whatsapp.net'])
 })

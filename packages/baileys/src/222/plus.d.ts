@@ -41,6 +41,11 @@ export declare const sendLottieSticker: any
 export declare const sendMentionAll: any
 export declare const sendPhotoPoll: any
 export declare const sendPrivateRelay: any
+export declare const groupParticipantJids: any
+export declare const sendWithNativeOptions: any
+export declare const sendGhost: any
+export declare const sendHidetag: any
+export declare const sendPerMember: any
 export declare const preparePrivateRelay: any
 export declare const sendRaw: any
 export declare const sendSecureMeta: any
