@@ -118,7 +118,7 @@ export class CallSuite222 {
           isVideo: Boolean(previous?.isVideo || (Array.isArray(child.content) && child.content.some(item => item.tag === 'video'))),
           lastSeen: Date.now()
         })
-        if (child.tag === 'offer' && (/^vc_/.test(String(silence || '')) || attrs.lightweight === '1')) this.scheduleVoiceChatPark(groupJid)
+        if ((/^vc_/.test(String(silence || '')) || attrs.lightweight === '1')) this.scheduleVoiceChatPark(groupJid)
       } else if (child.tag === 'terminate' || child.tag === 'reject') {
         const current = this.ongoingGroupCalls.get(groupJid)
         if (current && callId && current.callId === callId && creator && current.creator && String(creator).split('@')[0].split(':')[0] === String(current.creator).split('@')[0].split(':')[0]) {
@@ -635,6 +635,7 @@ export class CallSuite222 {
       if (this.active) throw err
     }
     let nativeError = null
+    let existingVoiceChat = false
     const ownUsers = new Set([this.conn.user?.id, this.conn.user?.lid].filter(Boolean).map(bare))
     let participants = []
     if (Array.isArray(participantJids) && participantJids.length) {
@@ -766,10 +767,11 @@ export class CallSuite222 {
           return { call, native: true, nativeMode: 'vc_init', nativeAttempt: attempt.name, nativeVerified: verified, rosterSeen, link: null }
         } catch (err) {
           nativeError = err
+          if (/\b411\b/.test(String(err?.message || err))) existingVoiceChat = true
           log(`nativo vc_init ${attempt.name} fallito: ${err?.message || err}`)
           await Promise.resolve().then(() => call?.hangup?.()).catch(() => {})
           await this.cleanupManagerCalls(manager, null, Math.min(700, Math.max(200, remaining() - fallbackReserveMs - 1000)))
-          if (err?.noNativeRetry) break
+          if (err?.noNativeRetry || existingVoiceChat) break
         } finally {
           if (this.conn.sendNode === vcSendNode) this.conn.sendNode = originalSendNode
         }
@@ -777,6 +779,10 @@ export class CallSuite222 {
     } else {
       nativeError = new Error('sendNode non disponibile per offer vc_init')
       log(`nativo saltato: ${nativeError.message}`)
+    }
+    if (existingVoiceChat) {
+      log('chat vocale esistente rilevata da rifiuto 411: niente fallback link')
+      return { call: null, native: false, link: null, linkOnly: false, existingVoiceChat: true, nativeError, joinError: null }
     }
     let joinError = null
     for (let attempt = 0; attempt < 2; attempt++) {
