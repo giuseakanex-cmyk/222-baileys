@@ -139,7 +139,7 @@ test('advanced pairing username trackers auth', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
-import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, CheckNum, banViolationMap, checkNum, checkUsername, numcheck, violationMap, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
+import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, CheckNum, banViolationMap, checkNum, checkUsername, checkUsernameAvailability, reserveUsername, numcheck, violationMap, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
 test('toolkit cache mutex queue store', async () => {
   const cache = new TTLCache({ ttlMs: 1000, max: 2 })
   cache.set('a', 1)
@@ -183,14 +183,14 @@ test('toolkit username theme broadcast media', async () => {
   const conn = {
     user: { id: '1@s.whatsapp.net', name: '222' },
     ws: { readyState: 1 },
-    checkUsername: async username => calls.push(['check', username]),
+    checkUsernameAvailability: async username => { calls.push(['check', username]); return { available: true, suggestions: [] } },
     chatModify: async (payload, jid) => calls.push(['theme', payload, jid]),
     sendMessage: async (jid, content, opts) => {
       calls.push(['send', jid, content, opts])
       return { key: { remoteJid: jid, id: String(calls.length) } }
     }
   }
-  await checkUsername(conn, '@giuse_222')
+  assert.equal((await checkUsername(conn, '@giuse_222', { cooldownMs: 0 })).status, 'AVAILABLE')
   assert.deepEqual(calls[0], ['check', 'giuse_222'])
   await setChatTheme(conn, '2@s.whatsapp.net', { color: '#8ace00', animated: true })
   assert.equal(calls[1][1].chatTheme.color, '8ace00')
@@ -459,4 +459,31 @@ test('toolkit checkNum native signals', async () => {
   const off = { ...banned, onWhatsApp: async number => [{ jid: `${number}@s.whatsapp.net`, exists: false }] }
   assert.equal((await checkNum(off, '393331234567')).status, 'OFF_WHATSAPP')
   await assert.rejects(() => checkNum(active, '123'), /non valido/)
+})
+
+test('toolkit username checker cache cooldown reserve separato', async () => {
+  let calls = 0
+  const conn = {
+    checkUsernameAvailability: async name => { calls++; return name === 'libero.nome' ? { available: true, suggestions: [] } : { available: false, suggestions: ['altro.nome'] } },
+    setUsername: async name => { conn.set = name }
+  }
+  const a = await checkUsernameAvailability(conn, '@Libero.Nome', { cooldownMs: 0 })
+  assert.equal(a.status, 'AVAILABLE')
+  assert.equal(a.username, 'libero.nome')
+  const b = await checkUsernameAvailability(conn, 'libero.nome', { cooldownMs: 0 })
+  assert.equal(b.cached, true)
+  assert.equal(calls, 1)
+  const c = await checkUsernameAvailability(conn, 'occupato', { cooldownMs: 0 })
+  assert.equal(c.status, 'TAKEN')
+  assert.deepEqual(c.suggestions, ['altro.nome'])
+  assert.equal((await checkUsernameAvailability(conn, 'x', { cooldownMs: 0 })).status, 'INVALID')
+  const limited = { checkUsernameAvailability: async () => { const e = new Error('rate limit'); e.output = { statusCode: 429 }; throw e } }
+  const d = await checkUsernameAvailability(limited, 'qualcuno', { cooldownMs: 0 })
+  assert.equal(d.status, 'RATE_LIMITED')
+  assert.equal(d.available, null)
+  await assert.rejects(() => reserveUsername(conn, 'libero.nome'), /confirm true/)
+  assert.equal(conn.set, undefined)
+  const r = await reserveUsername(conn, 'libero.nome', { confirm: true })
+  assert.equal(r.reserved, true)
+  assert.equal(conn.set, 'libero.nome')
 })

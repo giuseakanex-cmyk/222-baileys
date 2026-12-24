@@ -11,6 +11,7 @@ export declare const checkBanStatus: any
 export declare const checkNum: any
 export declare const checkWA: any
 export declare const checkUsername: any
+export declare const checkUsernameAvailability: any
 export declare const checknum: any
 export declare const checkUsernameMulti: any
 export declare const createAntiDelete: any
@@ -54,3 +55,4 @@ export declare const CheckNum: any
 export declare const banViolationMap: any
 export declare const numcheck: any
 export declare const violationMap: any
+export declare const reserveUsername: any

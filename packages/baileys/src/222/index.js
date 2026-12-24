@@ -25,8 +25,8 @@ export * from './next.js'
 export * from './calls.js'
 export * from './protocol.js'
 export * from './fun.js'
-export const baileysVersion = '7.3.17'
-export const version222 = '1.0.15'
+export const baileysVersion = '7.3.18'
+export const version222 = '1.0.16'
 export function print222Banner(stream = process.stdout) {
   const text = '222 baileys online!'
   const colors = [31, 33, 32, 36, 34, 35]
@@ -85,6 +85,9 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.checkWA = conn.checkNum
   conn.numcheck = conn.checkNum
   conn.CheckNum = conn.checkNum
+  conn.checkUsername = (username, options) => toolkit.checkUsernameAvailability(conn, username, options)
+  conn.usernameAvailability = conn.checkUsername
+  conn.reserveUsername = (username, options) => toolkit.reserveUsername(conn, username, options)
   conn.pinMessage = (jid, key, options) => next.pinMessage(conn, jid, key, options)
   conn.unpinMessage = (jid, key) => next.unpinMessage(conn, jid, key)
   conn.markChatRead = (jid, lastMessages) => next.markChatRead(conn, jid, lastMessages)

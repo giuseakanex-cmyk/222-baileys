@@ -359,7 +359,55 @@ const cleanUsername = username => {
   if (error) throw new Error(`username non valido (${error})`)
   return normalized
 }
-export const checkUsername = (conn, username) => firstMethod(conn, ['checkUsername', 'usernameAvailable'])(cleanUsername(username))
+const usernameCheckState = new WeakMap()
+const usernameStateFor = conn => {
+  let state = usernameCheckState.get(conn)
+  if (!state) {
+    state = { cache: new Map(), lastAt: 0, queue: Promise.resolve() }
+    usernameCheckState.set(conn, state)
+  }
+  return state
+}
+export async function checkUsernameAvailability(conn, username, { cacheTtlMs = 300000, cooldownMs = 1500, force = false } = {}) {
+  const normalized = normalizeUsername(String(username || '').replace(/^@/, '').trim()).toLowerCase()
+  const error = validateUsername(normalized)
+  if (error) return { username: normalized, status: 'INVALID', available: false, confidence: 'alta', suggestions: [], error, source: 'local-validation', cached: false, checkedAt: Date.now() }
+  const state = usernameStateFor(conn)
+  const cached = state.cache.get(normalized)
+  if (!force && cached && cached.expires > Date.now()) return { ...cached.value, cached: true }
+  const run = async () => {
+    const wait = Math.max(0, state.lastAt + cooldownMs - Date.now())
+    if (wait) await new Promise(resolve => setTimeout(resolve, wait))
+    state.lastAt = Date.now()
+    let value
+    try {
+      const native = firstMethod(conn, ['checkUsernameAvailability', 'usernameAvailable'])
+      const result = await native(normalized)
+      const available = result?.available === true || result === true
+      value = { username: normalized, status: available ? 'AVAILABLE' : 'TAKEN', available, confidence: available ? 'alta' : 'media', suggestions: Array.isArray(result?.suggestions) ? result.suggestions : [], error: null, source: 'whatsapp-native', cached: false, checkedAt: Date.now() }
+    } catch (err) {
+      const code = err?.output?.statusCode || err?.statusCode || err?.code || null
+      const rateLimited = code === 429 || /rate|too many|429/i.test(String(err?.message || err))
+      value = { username: normalized, status: rateLimited ? 'RATE_LIMITED' : 'UNKNOWN', available: null, confidence: 'bassa', suggestions: [], error: String(err?.message || err), source: 'whatsapp-native', cached: false, checkedAt: Date.now() }
+    }
+    if (value.status === 'AVAILABLE' || value.status === 'TAKEN') {
+      state.cache.delete(normalized)
+      state.cache.set(normalized, { value, expires: Date.now() + cacheTtlMs })
+      while (state.cache.size > 200) state.cache.delete(state.cache.keys().next().value)
+    }
+    return value
+  }
+  const task = state.queue.then(run, run)
+  state.queue = task.catch(() => {})
+  return task
+}
+export const checkUsername = checkUsernameAvailability
+export async function reserveUsername(conn, username, { confirm = false } = {}) {
+  if (confirm !== true) throw new Error('reserveUsername: serve confirm true, imposta o prenota lo username del proprio account')
+  const normalized = cleanUsername(username).toLowerCase()
+  await firstMethod(conn, ['setUsername', 'updateUsername'])(normalized)
+  return { username: normalized, status: 'RESERVED_OR_SET', reserved: true, source: 'whatsapp-native', checkedAt: Date.now() }
+}
 export const setUsername = (conn, username) => firstMethod(conn, ['setUsername', 'updateUsername'])(cleanUsername(username))
 export const deleteUsername = conn => firstMethod(conn, ['deleteUsername', 'removeUsername'])()
 export const getMyUsername = conn => firstMethod(conn, ['getMyUsername', 'fetchMyUsername', 'myUsername'])()
