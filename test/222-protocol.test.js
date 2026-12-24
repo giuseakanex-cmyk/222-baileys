@@ -150,3 +150,43 @@ test('parcheggio chat vocale riprova se accept fallisce senza perdere offerta', 
   assert.equal(suite.parkedVoiceChat('123@g.us')?.call, call)
   await suite.stop()
 })
+
+test('join offer propria riusa call-id creator e traduce stanze', async () => {
+  const sent = []
+  let handler = null
+  const conn = {
+    ws: new EventEmitter(),
+    user: { id: '999@s.whatsapp.net' },
+    sendNode: async node => { sent.push(node) },
+    setCallStanzaHandler: fn => { handler = fn }
+  }
+  const suite = new CallSuite222(conn, { voiceChatParkMs: 60000 })
+  suite.voip = { CallStatus: { Ended: 'ended', Active: 'active' } }
+  const call = new EventEmitter()
+  Object.assign(call, { id: 'GEN1', status: 'active', hangup: async () => {}, subscribe: () => {} })
+  suite.manager = {
+    placeGroupCall: async targets => {
+      assert.deepEqual(targets, ['111@s.whatsapp.net'])
+      await conn.sendNode({ tag: 'call', attrs: {}, content: [{ tag: 'offer', attrs: { 'call-id': 'GEN1', 'call-creator': '999@s.whatsapp.net', 'group-jid': '123@g.us' }, content: [{ tag: 'audio', attrs: {} }, { tag: 'group_info', attrs: {} }] }] })
+      return call
+    }
+  }
+  suite.ongoingGroupCalls.set('123@g.us', { groupJid: '123@g.us', callId: 'VC9', creator: '111@s.whatsapp.net', connected: ['111@s.whatsapp.net'], connectedCount: 1, silence: 'vc_wave_all', lightweight: true, lastSeen: Date.now() })
+  suite.noteRawCallNode({ attrs: { from: '111@s.whatsapp.net' }, content: [{ tag: 'terminate', attrs: { 'call-id': 'VC9', 'call-creator': '111@s.whatsapp.net', 'group-jid': '123@g.us' }, content: [] }] })
+  assert.equal(suite.ongoingGroupCall('123@g.us')?.callId, 'VC9')
+  const joined = await suite.joinExistingGroupCall('123@g.us', {})
+  assert.equal(joined.nativeMode, 'voice_chat_own_offer_join')
+  const offer = sent[0].content[0]
+  assert.equal(offer.attrs['call-id'], 'VC9')
+  assert.equal(offer.attrs['call-creator'], '111@s.whatsapp.net')
+  assert.equal(offer.attrs.lightweight, '1')
+  assert.equal(offer.content.find(item => item.tag === 'silence')?.attrs.reason, 'vc_wave')
+  await conn.sendNode({ tag: 'call', attrs: {}, content: [{ tag: 'transport', attrs: { 'call-id': 'GEN1', 'call-creator': '999@s.whatsapp.net' }, content: [] }] })
+  assert.equal(sent[1].content[0].attrs['call-id'], 'VC9')
+  let seen = null
+  conn.setCallStanzaHandler(node => { seen = node; return { ack: 'handled' } })
+  await handler({ tag: 'call', attrs: {}, content: [{ tag: 'group_update', attrs: { 'call-id': 'VC9', 'call-creator': '111@s.whatsapp.net' }, content: [] }] })
+  assert.equal(seen.content[0].attrs['call-id'], 'GEN1')
+  assert.equal(seen.content[0].attrs['call-creator'], '999@s.whatsapp.net')
+  await suite.stop()
+})
