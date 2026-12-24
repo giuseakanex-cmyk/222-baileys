@@ -434,6 +434,7 @@ test('toolkit checkNum native signals', async () => {
   }
   const a = await checkNum(active, '+39 333 1234567')
   assert.equal(a.status, 'ACTIVE')
+  assert.equal(a.exists, true)
   assert.equal(a.likelyBanned, false)
   assert.equal(a.deviceCount, 2)
   assert.equal(a.source, 'whatsapp-native')

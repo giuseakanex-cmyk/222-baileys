@@ -673,6 +673,7 @@ export async function checkNum(conn, input, { timeoutMs = 8000, deep = true } = 
     jid,
     lid,
     registered,
+    exists: registered,
     banned: null,
     likelyBanned,
     status: state,
