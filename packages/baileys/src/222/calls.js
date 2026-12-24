@@ -1,5 +1,3 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
 const suites = new WeakMap()
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 async function withTimeout(promise, ms, label, onLate) {
@@ -41,23 +39,18 @@ export function getCallSuite(conn, options = {}) {
     if (options.onCallEvent) suite.onCallEvent = options.onCallEvent
     if (options.onError) suite.onError = options.onError
     if (options.voiceChatParkMs !== undefined) suite.voiceChatParkMs = Math.max(0, Number(options.voiceChatParkMs) || 0)
-    if (options.voiceChatAcceptDelayMs !== undefined) suite.voiceChatAcceptDelayMs = Math.max(0, Number(options.voiceChatAcceptDelayMs) || 0)
     if (options.onVoiceChatParked) suite.onVoiceChatParked = options.onVoiceChatParked
-    if (options.voiceChatIdentityFile) suite.setIdentityFile(options.voiceChatIdentityFile)
-    if (options.voiceChatPresence !== undefined) suite.voiceChatPresence = options.voiceChatPresence !== false
-    suite.startPresenceKeepalive()
   }
   return suite
 }
 
 export class CallSuite222 {
-  constructor(conn, { loadVoip, onIncomingAnswered, onCallEvent, onError, voiceChatParkMs = 0, voiceChatAcceptDelayMs = 2500, onVoiceChatParked, voiceChatIdentityFile, voiceChatPresence = true } = {}) {
+  constructor(conn, { loadVoip, onIncomingAnswered, onCallEvent, onError, voiceChatParkMs = 0, onVoiceChatParked } = {}) {
     this.conn = conn
     this.loadVoip = loadVoip || (() => import('baileys-voip'))
     this.onIncomingAnswered = onIncomingAnswered
     this.onCallEvent = onCallEvent
     this.voiceChatParkMs = Math.max(0, Number(voiceChatParkMs) || 0)
-    this.voiceChatAcceptDelayMs = Math.max(0, Number(voiceChatAcceptDelayMs) || 0)
     this.onVoiceChatParked = onVoiceChatParked
     this.parkTimer = null
     this.parkAttemptTimer = null
@@ -74,129 +67,25 @@ export class CallSuite222 {
     this.mediaGeneration = 0
     this.pendingOffers = new Map()
     this.ongoingGroupCalls = new Map()
-    this.callIdAliases = new Map()
-    this.pendingOwnJoin = null
-    this.stanzaTranslationInstalled = false
     this.rawCallListener = node => this.noteRawCallNode(node)
-    this.voiceChatPresence = voiceChatPresence !== false
-    this.presenceTimer = null
-    this.identityFile = null
     try { this.conn.ws?.on?.('CB:call', this.rawCallListener) } catch {}
-    try { this.conn.ws?.on?.('CB:notification', this.rawCallListener) } catch {}
-    try { this.conn.ws?.on?.('CB:presence', this.rawCallListener) } catch {}
-    if (voiceChatIdentityFile) this.setIdentityFile(voiceChatIdentityFile)
-    this.startPresenceKeepalive()
-  }
-
-  setIdentityFile(file) {
-    if (!file || this.identityFile === file) return
-    this.identityFile = String(file)
-    try {
-      if (!existsSync(this.identityFile)) return
-      const saved = JSON.parse(readFileSync(this.identityFile, 'utf8'))
-      for (const [groupJid, identity] of Object.entries(saved || {})) {
-        if (!identity?.callId || !identity?.creator) continue
-        if (Date.now() - Number(identity.lastSeen || 0) > 2 * 60 * 60 * 1000) continue
-        if (!this.ongoingGroupCalls.has(groupJid)) this.ongoingGroupCalls.set(groupJid, { ...identity, groupJid })
-      }
-      if (this.ongoingGroupCalls.size) console.log(`[call vc] identità chat vocale ripristinate da disco gruppi=${this.ongoingGroupCalls.size}`)
-    } catch {}
-  }
-
-  saveIdentities() {
-    if (!this.identityFile) return
-    try {
-      mkdirSync(dirname(this.identityFile), { recursive: true })
-      const tmp = `${this.identityFile}.tmp`
-      writeFileSync(tmp, JSON.stringify(Object.fromEntries(this.ongoingGroupCalls)), { mode: 0o600 })
-      renameSync(tmp, this.identityFile)
-    } catch {}
-  }
-
-  async ensurePresence() {
-    if (!this.voiceChatPresence || typeof this.conn.sendPresenceUpdate !== 'function') return false
-    try {
-      await this.conn.sendPresenceUpdate('available')
-      return true
-    } catch {
-      return false
-    }
-  }
-
-  startPresenceKeepalive() {
-    if (!this.voiceChatPresence || !this.voiceChatParkMs || this.presenceTimer) return
-    const declare = () => this.ensurePresence().then(ok => console.log(`[call vc] presenza online dichiarata=${ok ? 'si' : 'no'}: WhatsApp manda avvisi chat vocale solo ai dispositivi online`))
-    declare()
-    try { this.conn.ev?.on?.('connection.update', update => { if (update?.connection === 'open') declare() }) } catch {}
-    this.presenceTimer = setInterval(() => { this.ensurePresence().catch(() => {}) }, 45000)
-    this.presenceTimer.unref?.()
-  }
-
-  async discoverVoiceChat(groupJid, waitMs = 3000) {
-    const known = () => this.parkedVoiceChat(groupJid) || this.ongoingGroupCall(groupJid) || this.pendingGroupOffer(groupJid)
-    if (known()) return known()
-    await this.ensurePresence()
-    console.log('[call vc] scoperta chat vocale esistente: presenza online, query gruppo, attesa avviso')
-    if (typeof this.conn.query === 'function') {
-      try {
-        const result = await withTimeout(this.conn.query({
-          tag: 'iq',
-          attrs: { to: groupJid, type: 'get', xmlns: 'w:g2' },
-          content: [{ tag: 'query', attrs: { request: 'interactive' } }]
-        }), 4000, 'query gruppo scoperta vc')
-        const tags = []
-        const scan = item => {
-          if (!item || typeof item !== 'object') return
-          if (item.tag) tags.push(item.tag)
-          const attrs = item.attrs || {}
-          if (attrs['call-id'] && (attrs['group-jid'] === groupJid || item.tag === 'call')) {
-            this.noteRawCallNode({ tag: 'call', attrs: { from: groupJid }, content: [{ tag: 'group_update', attrs: { 'call-id': attrs['call-id'], 'call-creator': attrs['call-creator'], 'group-jid': groupJid, lightweight: attrs.lightweight || '1' }, content: Array.isArray(item.content) ? item.content : [] }] })
-          }
-          for (const sub of Array.isArray(item.content) ? item.content : []) scan(sub)
-        }
-        scan(result)
-        console.log(`[call vc] query gruppo scoperta figli=${[...new Set(tags)].slice(0, 24).join(',') || '-'}`)
-      } catch (err) {
-        console.log(`[call vc] query gruppo scoperta fallita: ${err?.message || err}`)
-      }
-    }
-    const deadline = Date.now() + Math.max(0, waitMs)
-    while (!known() && Date.now() < deadline) await sleep(250)
-    const found = known()
-    console.log(`[call vc] scoperta chat vocale esistente esito=${found ? 'trovata' : 'nessun avviso dal server'}`)
-    return found
   }
 
   noteRawCallNode(node) {
     try {
-      if (node?.tag && node.tag !== 'call') {
-        const scan = item => {
-          if (!item || typeof item !== 'object') return
-          const attrs = item.attrs || {}
-          if (attrs['call-id'] && attrs['group-jid']) {
-            console.log(`[call vc] avviso chat vocale da ${node.tag}/${item.tag} silence=${attrs.silence || '-'} lightweight=${attrs.lightweight === '1'}`)
-            this.noteRawCallNode({ tag: 'call', attrs: { from: attrs['group-jid'], participant: node.attrs?.participant }, content: [{ tag: 'group_update', attrs, content: Array.isArray(item.content) ? item.content : [] }] })
-          }
-          for (const sub of Array.isArray(item.content) ? item.content : []) scan(sub)
-        }
-        scan(node)
-        return
-      }
       const child = Array.isArray(node?.content) ? node.content[0] : null
       if (!child?.tag) return
-      console.log(`[call vc] stanza call ricevuta tag=${child.tag} gruppo=${child.attrs?.['group-jid'] || String(node.attrs?.from || '').endsWith('@g.us') ? 'si' : 'no'}`)
       const attrs = child.attrs || {}
       const callId = String(attrs['call-id'] || '')
       const groupJid = attrs['group-jid'] || (String(node.attrs?.from || '').endsWith('@g.us') ? node.attrs.from : null)
       if (!groupJid) {
         if ((child.tag === 'terminate' || child.tag === 'reject') && callId) {
           this.pendingOffers.delete(callId)
-          const ended = Array.isArray(child.content) && child.content.some(item => item.tag === 'call_summary')
+          const ended = attrs.reason || (Array.isArray(child.content) && child.content.some(item => item.tag === 'call_summary'))
           if (ended) {
             for (const [jid, current] of this.ongoingGroupCalls) {
               if (current.callId === callId) this.ongoingGroupCalls.delete(jid)
             }
-            this.saveIdentities()
           }
         }
         return
@@ -215,7 +104,6 @@ export class CallSuite222 {
         const previous = this.ongoingGroupCalls.get(groupJid)
         if (child.tag === 'group_update' && users.length && !connected.length) {
           this.ongoingGroupCalls.delete(groupJid)
-          this.saveIdentities()
           return
         }
         this.ongoingGroupCalls.set(groupJid, {
@@ -230,20 +118,14 @@ export class CallSuite222 {
           isVideo: Boolean(previous?.isVideo || (Array.isArray(child.content) && child.content.some(item => item.tag === 'video'))),
           lastSeen: Date.now()
         })
-        this.saveIdentities()
         if ((/^vc_/.test(String(silence || '')) || attrs.lightweight === '1')) {
           if (child.tag !== 'group_update') console.log(`[call vc] offerta chat vocale ricevuta tag=${child.tag} silence=${silence || '-'} lightweight=${attrs.lightweight === '1'}: parcheggio`)
           this.scheduleVoiceChatPark(groupJid)
         }
       } else if (child.tag === 'terminate' || child.tag === 'reject') {
         const current = this.ongoingGroupCalls.get(groupJid)
-        const ended = Array.isArray(child.content) && child.content.some(item => item.tag === 'call_summary')
-        if (current && callId && current.callId === callId && ended) {
+        if (current && callId && current.callId === callId && creator && current.creator && String(creator).split('@')[0].split(':')[0] === String(current.creator).split('@')[0].split(':')[0]) {
           this.ongoingGroupCalls.delete(groupJid)
-          this.saveIdentities()
-          console.log('[call vc] chat vocale terminata davvero: identità cancellata')
-        } else if (current && callId && current.callId === callId) {
-          console.log('[call vc] terminate sul nostro ingresso: identità chat vocale conservata per join offer propria')
         }
         if (callId) this.pendingOffers.delete(callId)
       }
@@ -305,34 +187,12 @@ export class CallSuite222 {
     const offer = this.pendingGroupOffer(groupJid)
     if (!offer) {
       if (!attempt) console.log('[call vc] parcheggio in attesa: offerta non ancora trattenuta dal motore voip')
-      if (attempt >= 3 && ongoing.callId && ongoing.creator) {
-        this.parkingVoiceChat = true
-        try {
-          const joined = await this.joinVoiceChatOwnOffer(groupJid, { parked: true, timeoutMs: 20000 })
-          return joined?.call || null
-        } finally {
-          this.parkingVoiceChat = false
-        }
-      }
       return null
     }
     this.parkingVoiceChat = true
     try {
       console.log(`[call vc] parcheggio: ingresso in chat vocale esistente tentativo=${attempt + 1}`)
-      let call
-      try {
-        call = await withTimeout(this.acceptOffer(offer, { video: false }), 20000, 'parcheggio chat vocale', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
-      } catch (err) {
-        if (!/ended|terminate/i.test(String(err?.message || err))) throw err
-        console.log(`[call vc] parcheggio accept fallito: ${err?.message || err}, provo join offer propria`)
-        this.pendingOffers.delete(String(offer.id))
-        const joined = await this.joinVoiceChatOwnOffer(groupJid, { parked: true, timeoutMs: 20000 }).catch(joinErr => {
-          console.log(`[call vc] join offer propria parcheggio fallita: ${joinErr?.message || joinErr}`)
-          return null
-        })
-        if (joined?.call) return joined.call
-        throw err
-      }
+      const call = await withTimeout(this.acceptOffer(offer, { video: false }), 20000, 'parcheggio chat vocale', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
       this.pendingOffers.delete(String(offer.id))
       this.track(call, { mode: 'vc-park', target: groupJid, video: false, native: true, nativeMode: 'voice_chat_park', joinedExisting: true, parked: true })
       clearTimeout(this.parkTimer)
@@ -348,138 +208,15 @@ export class CallSuite222 {
     }
   }
 
-  async preacceptGroupOffer(offer) {
-    const manager = this.manager || await this.ready().catch(() => null)
-    const engine = manager?.engine
-    if (!offer?.isGroup || typeof engine?.preacceptGroupInvite !== 'function' || offer._222PreacceptAt) return false
-    offer._222PreacceptAt = Date.now()
-    console.log('[call vc] preaccept anticipato invito gruppo')
-    await engine.preacceptGroupInvite(String(offer.id))
-    console.log('[call vc] preaccept anticipato inviato, attesa prima accept')
-    return true
-  }
-
   async acceptOffer(offer, options = {}) {
     const manager = this.manager || await this.ready().catch(() => null)
     const engine = manager?.engine
     if (offer?.isGroup && typeof engine?.preacceptGroupInvite === 'function' && typeof engine?.acceptGroupInvite === 'function') {
-      await this.preacceptGroupOffer(offer)
-      const waitMs = Math.max(0, (offer._222PreacceptAt || Date.now()) + this.voiceChatAcceptDelayMs - Date.now())
-      if (waitMs) {
-        console.log(`[call vc] attesa ${waitMs}ms tra preaccept e accept chat vocale`)
-        await sleep(waitMs)
-      }
-      console.log('[call vc] accept call-scoped invito gruppo')
+      console.log('[call vc] preaccept e accept call-scoped per invito gruppo')
+      await engine.preacceptGroupInvite(String(offer.id))
       await engine.acceptGroupInvite(String(offer.id))
-      console.log('[call vc] accept call-scoped inviato, attacco media')
     }
     return offer.accept(options)
-  }
-
-  translateOutgoingCallNode(node) {
-    if (node?.tag !== 'call' || !Array.isArray(node.content)) return node
-    for (const child of node.content) {
-      if (!child?.attrs) continue
-      const generated = String(child.attrs['call-id'] || '')
-      const alias = generated ? this.callIdAliases.get(generated) : null
-      if (alias) {
-        child.attrs['call-id'] = alias.existing
-        if (child.attrs['call-creator']) child.attrs['call-creator'] = alias.creator
-        if (!child.attrs['group-jid'] && alias.groupJid) child.attrs['group-jid'] = alias.groupJid
-        continue
-      }
-      const pending = this.pendingOwnJoin
-      if (pending && child.tag === 'offer' && generated && (!child.attrs['group-jid'] || child.attrs['group-jid'] === pending.groupJid)) {
-        this.callIdAliases.set(generated, { existing: pending.existing, creator: pending.creator, groupJid: pending.groupJid, ownCreator: child.attrs['call-creator'] || null })
-        child.attrs['call-id'] = pending.existing
-        child.attrs['call-creator'] = pending.creator
-        child.attrs['group-jid'] = pending.groupJid
-        child.attrs.lightweight = '1'
-        child.attrs.joinable = '1'
-        delete child.attrs.type
-        child.content = (Array.isArray(child.content) ? child.content : []).filter(item => item?.tag !== 'silence' && item?.tag !== 'video')
-        const gi = child.content.findIndex(item => item?.tag === 'group_info' || item?.tag === 'group-info')
-        const silence = { tag: 'silence', attrs: { reason: 'vc_wave' } }
-        if (gi >= 0) child.content.splice(gi, 0, silence)
-        else child.content.push(silence)
-        pending.mutated = true
-        console.log(`[call vc] join offer propria inviata call-id esistente riusato creator riusato figli=${child.content.map(item => item?.tag).join(',')}`)
-      }
-    }
-    return node
-  }
-
-  translateIncomingCallNode(node) {
-    if (node?.tag !== 'call' || !Array.isArray(node.content)) return node
-    for (const child of node.content) {
-      if (!child?.attrs) continue
-      for (const [generated, alias] of this.callIdAliases) {
-        if (String(child.attrs['call-id'] || '') === alias.existing) {
-          child.attrs['call-id'] = generated
-          if (alias.ownCreator && child.attrs['call-creator']) child.attrs['call-creator'] = alias.ownCreator
-          console.log(`[call vc] stanza ${child.tag} stanza esistente tradotta per motore`)
-          break
-        }
-      }
-    }
-    return node
-  }
-
-  installStanzaTranslation() {
-    if (this.stanzaTranslationInstalled) return
-    this.stanzaTranslationInstalled = true
-    if (typeof this.conn.sendNode === 'function') {
-      const originalSendNode = this.conn.sendNode
-      this.conn.sendNode = async node => originalSendNode.call(this.conn, this.translateOutgoingCallNode(node))
-    }
-    if (typeof this.conn.setCallStanzaHandler === 'function') {
-      const originalSet = this.conn.setCallStanzaHandler
-      this.conn.setCallStanzaHandler = handler => {
-        if (!handler) return originalSet.call(this.conn, handler)
-        return originalSet.call(this.conn, node => handler(this.translateIncomingCallNode(node)))
-      }
-    }
-  }
-
-  async joinVoiceChatOwnOffer(groupJid, { audioFile, onEnded, timeoutMs = 30000, loop = false, audioLoop, closeOnMediaEnd, parked = false, log = () => {} } = {}) {
-    const identity = this.ongoingGroupCall(groupJid)
-    if (!identity?.callId || !identity?.creator) return null
-    const manager = await this.ready()
-    this.installStanzaTranslation()
-    if (this.active) throw new Error('Chiamata già attiva')
-    const own = new Set([this.conn.user?.id, this.conn.user?.lid].filter(Boolean).map(jid => String(jid).split('@')[0].split(':')[0]))
-    let targets = [...new Set((identity.connected || []).map(String))].filter(jid => !own.has(jid.split('@')[0].split(':')[0]))
-    if (!targets.length && !own.has(String(identity.creator).split('@')[0].split(':')[0])) targets = [String(identity.creator)]
-    if (!targets.length) return null
-    log(`join offer propria identità riusata destinatari=${targets.length}`)
-    console.log(`[call vc] join offer propria identità riusata destinatari=${targets.length} parcheggio=${parked}`)
-    const pending = { groupJid, existing: String(identity.callId), creator: String(identity.creator), mutated: false }
-    this.pendingOwnJoin = pending
-    let call
-    try {
-      call = await withTimeout(manager.placeGroupCall(targets, { group: groupJid, video: false }), Math.max(5000, timeoutMs), 'join offer propria', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
-    } finally {
-      if (this.pendingOwnJoin === pending) this.pendingOwnJoin = null
-    }
-    if (!pending.mutated) {
-      await Promise.resolve().then(() => call?.hangup?.()).catch(() => {})
-      throw new Error('join offer propria: offer non intercettata')
-    }
-    this.track(call, { mode: parked ? 'vc-park' : 'vc', target: groupJid, video: false, native: true, nativeMode: 'voice_chat_own_offer_join', joinedExisting: true, parked, onEnded })
-    if (parked) {
-      clearTimeout(this.parkTimer)
-      this.parkTimer = setTimeout(() => {
-        if (this.active === call && this.activeInfo?.parked) this.stop().catch(err => this.onError(err))
-      }, this.voiceChatParkMs)
-      this.parkTimer.unref?.()
-      console.log('[call vc] parcheggiato con join offer propria')
-      try { this.onVoiceChatParked?.({ groupJid, call }) } catch {}
-    }
-    if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: closeOnMediaEnd ?? !loop })
-    await this.waitActive(call, Math.min(20000, Math.max(5000, timeoutMs))).catch(err => log(`join offer propria attesa active ${err?.message || err}`))
-    if (call?.status === this.voip.CallStatus.Ended) throw new Error('join offer propria terminata dal server')
-    log('join offer propria agganciata')
-    return { call, native: true, nativeMode: 'voice_chat_own_offer_join', nativeVerified: true, joinedExisting: true, rosterSeen: true, link: null }
   }
 
   async ready() {
@@ -491,7 +228,6 @@ export class CallSuite222 {
       await import('node-datachannel').catch(() => {})
     }
     if (!this.manager) {
-      this.installStanzaTranslation()
       this.manager = this.voip.createCallManager(this.conn)
       this.manager.on('error', err => this.onError(err))
       this.manager.on('incoming', offer => this.handleIncoming(offer).catch(err => this.onError(err)))
@@ -527,8 +263,6 @@ export class CallSuite222 {
         isVideo: !!offer.isVideo,
         lastSeen: Date.now()
       })
-      this.saveIdentities()
-      if (this.voiceChatParkMs && (/^vc_/.test(String(previous?.silence || '')) || previous?.lightweight)) this.preacceptGroupOffer(offer).catch(err => console.log(`[call vc] preaccept anticipato fallito: ${err?.message || err}`))
       this.scheduleVoiceChatPark(offer.groupJid)
     }
     if (Date.now() > this.autoAnswerUntil || this.active) return
@@ -552,7 +286,6 @@ export class CallSuite222 {
         this.active = null
         this.activeInfo = null
       }
-      if (call?.id) this.callIdAliases.delete(String(call.id))
       this.stopPlayers()
       const files = this.cleanupFiles.splice(0)
       try { onEnded?.(files) } catch {}
@@ -863,9 +596,6 @@ export class CallSuite222 {
     }
     const manager = await this.ready()
     if (this.active) throw new Error('Chiamata già attiva')
-    if (!this.pendingGroupOffer(groupJid) && !this.ongoingGroupCall(groupJid)) {
-      await this.discoverVoiceChat(groupJid, Math.max(0, waitOfferMs)).catch(() => null)
-    }
     let offer = this.pendingGroupOffer(groupJid)
     const deadline = Date.now() + Math.max(0, waitOfferMs)
     while (!offer && this.ongoingGroupCall(groupJid) && Date.now() < deadline) {
@@ -877,28 +607,10 @@ export class CallSuite222 {
       offer = ringing.at(-1) || null
       if (offer?.id) this.pendingOffers.set(String(offer.id), { offer, at: Date.now() })
     }
-    if (!offer) {
-      const own = await this.joinVoiceChatOwnOffer(groupJid, { audioFile, onEnded, timeoutMs, loop, audioLoop, closeOnMediaEnd, log }).catch(err => {
-        log(`join offer propria fallita: ${err?.message || err}`)
-        return null
-      })
-      return own
-    }
+    if (!offer) return null
     log(`ingresso chiamata gruppo già in corso partecipanti=${offer.participants?.length || this.ongoingGroupCall(groupJid)?.connectedCount || 0}`)
     this.pendingOffers.delete(String(offer.id))
-    let call
-    try {
-      call = await withTimeout(this.acceptOffer(offer, { video: false }), Math.max(5000, timeoutMs), 'ingresso chiamata gruppo in corso', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
-    } catch (err) {
-      if (!/ended|terminate/i.test(String(err?.message || err))) throw err
-      log(`accept offerta fallito: ${err?.message || err}, provo join offer propria`)
-      const own = await this.joinVoiceChatOwnOffer(groupJid, { audioFile, onEnded, timeoutMs, loop, audioLoop, closeOnMediaEnd, log }).catch(joinErr => {
-        log(`join offer propria fallita: ${joinErr?.message || joinErr}`)
-        return null
-      })
-      if (own) return own
-      throw err
-    }
+    const call = await withTimeout(this.acceptOffer(offer, { video: false }), Math.max(5000, timeoutMs), 'ingresso chiamata gruppo in corso', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
     this.track(call, { mode: 'vc', target: groupJid, video: false, native: true, nativeMode: 'join_existing', joinedExisting: true, onEnded })
     if (audioFile) this.playAudio(audioFile, { loop: audioLoop ?? loop, closeOnMediaEnd: closeOnMediaEnd ?? !loop })
     await this.waitActive(call, Math.min(25000, Math.max(5000, timeoutMs))).catch(err => log(`ingresso in corso: attesa active ${err?.message || err}`))
@@ -938,9 +650,6 @@ export class CallSuite222 {
     const manager = await withTimeout(this.ready(), Math.min(8000, remaining() - fallbackReserveMs), 'ready voip')
     if (this.active) throw new Error('Chiamata già attiva')
     try {
-      if (!this.parkedVoiceChat(groupJid) && !this.ongoingGroupCall(groupJid) && !this.pendingGroupOffer(groupJid)) {
-        await this.discoverVoiceChat(groupJid, 3500).catch(err => log(`scoperta chat vocale fallita: ${err?.message || err}`))
-      }
       const joined = await this.joinExistingGroupCall(groupJid, { audioFile, onEnded, loop, audioLoop, closeOnMediaEnd, timeoutMs: Math.min(30000, remaining() - fallbackReserveMs), waitOfferMs: this.ongoingGroupCall(groupJid) ? 3000 : 0, log })
       if (joined) {
         log('entrato in chiamata gruppo già in corso')
