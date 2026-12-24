@@ -190,3 +190,27 @@ test('join offer propria riusa call-id creator e traduce stanze', async () => {
   assert.equal(seen.content[0].attrs['call-creator'], '999@s.whatsapp.net')
   await suite.stop()
 })
+
+test('scoperta chat vocale senza offerta presenza query e identità persistente', async () => {
+  const { mkdtempSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const file = join(mkdtempSync(join(tmpdir(), 'vc-id-')), 'identity.json')
+  const presence = []
+  const conn = {
+    ws: new EventEmitter(),
+    setCallStanzaHandler() {},
+    sendPresenceUpdate: async state => { presence.push(state) },
+    query: async node => {
+      assert.equal(node.attrs.xmlns, 'w:g2')
+      return { tag: 'iq', attrs: {}, content: [{ tag: 'group', attrs: {}, content: [{ tag: 'call', attrs: { 'call-id': 'VC7', 'call-creator': '111@s.whatsapp.net', 'group-jid': '123@g.us', lightweight: '1' }, content: [{ tag: 'user', attrs: { jid: '111@s.whatsapp.net', state: 'connected' } }] }] }] }
+    }
+  }
+  const suite = new CallSuite222(conn, { voiceChatParkMs: 60000, voiceChatIdentityFile: file })
+  const found = await suite.discoverVoiceChat('123@g.us', 10)
+  assert.equal(found.callId, 'VC7')
+  assert.ok(presence.includes('available'))
+  clearInterval(suite.presenceTimer)
+  const restarted = new CallSuite222({ ws: new EventEmitter(), setCallStanzaHandler() {} }, { voiceChatIdentityFile: file })
+  assert.equal(restarted.ongoingGroupCall('123@g.us')?.callId, 'VC7')
+})
