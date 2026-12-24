@@ -118,7 +118,10 @@ export class CallSuite222 {
           isVideo: Boolean(previous?.isVideo || (Array.isArray(child.content) && child.content.some(item => item.tag === 'video'))),
           lastSeen: Date.now()
         })
-        if ((/^vc_/.test(String(silence || '')) || attrs.lightweight === '1')) this.scheduleVoiceChatPark(groupJid)
+        if ((/^vc_/.test(String(silence || '')) || attrs.lightweight === '1')) {
+          if (child.tag !== 'group_update') console.log(`[call vc] offerta chat vocale ricevuta tag=${child.tag} silence=${silence || '-'} lightweight=${attrs.lightweight === '1'}: parcheggio`)
+          this.scheduleVoiceChatPark(groupJid)
+        }
       } else if (child.tag === 'terminate' || child.tag === 'reject') {
         const current = this.ongoingGroupCalls.get(groupJid)
         if (current && callId && current.callId === callId && creator && current.creator && String(creator).split('@')[0].split(':')[0] === String(current.creator).split('@')[0].split(':')[0]) {
@@ -162,23 +165,35 @@ export class CallSuite222 {
     if (!this.voiceChatParkMs || this.active || this.parkingVoiceChat || Date.now() <= this.autoAnswerUntil) return
     clearTimeout(this.parkAttemptTimer)
     this.parkAttemptTimer = setTimeout(() => {
-      this.parkVoiceChat(groupJid).then(parked => {
+      this.parkVoiceChat(groupJid, attempt).then(parked => {
         if (!parked && attempt < 20 && !this.active) this.scheduleVoiceChatPark(groupJid, attempt + 1)
-      }).catch(err => this.onError(err))
+        else if (!parked && !this.active) console.log('[call vc] parcheggio non riuscito: offerta non agganciabile entro la scadenza')
+      }).catch(err => {
+        console.log(`[call vc] parcheggio fallito tentativo=${attempt + 1}: ${err?.message || err}`)
+        if (attempt < 20 && !this.active) this.scheduleVoiceChatPark(groupJid, attempt + 1)
+        else this.onError(err)
+      })
     }, attempt ? 500 : 300)
     this.parkAttemptTimer.unref?.()
   }
 
-  async parkVoiceChat(groupJid) {
+  async parkVoiceChat(groupJid, attempt = 0) {
     if (!this.voiceChatParkMs || this.active || this.parkingVoiceChat || Date.now() <= this.autoAnswerUntil) return null
     const ongoing = this.ongoingGroupCall(groupJid)
-    if (!ongoing || !(/^vc_/.test(String(ongoing.silence || '')) || ongoing.lightweight)) return null
+    if (!ongoing || !(/^vc_/.test(String(ongoing.silence || '')) || ongoing.lightweight)) {
+      if (!attempt) console.log(`[call vc] parcheggio in attesa: stato chat vocale non ancora completo ongoing=${!!ongoing} silence=${ongoing?.silence || '-'} lightweight=${!!ongoing?.lightweight}`)
+      return null
+    }
     const offer = this.pendingGroupOffer(groupJid)
-    if (!offer) return null
+    if (!offer) {
+      if (!attempt) console.log('[call vc] parcheggio in attesa: offerta non ancora trattenuta dal motore voip')
+      return null
+    }
     this.parkingVoiceChat = true
     try {
-      this.pendingOffers.delete(String(offer.id))
+      console.log(`[call vc] parcheggio: ingresso in chat vocale esistente tentativo=${attempt + 1}`)
       const call = await withTimeout(offer.accept({ video: false }), 20000, 'parcheggio chat vocale', late => Promise.resolve().then(() => late?.hangup?.()).catch(() => {}))
+      this.pendingOffers.delete(String(offer.id))
       this.track(call, { mode: 'vc-park', target: groupJid, video: false, native: true, nativeMode: 'voice_chat_park', joinedExisting: true, parked: true })
       clearTimeout(this.parkTimer)
       this.parkTimer = setTimeout(() => {
@@ -223,6 +238,7 @@ export class CallSuite222 {
   async handleIncoming(offer) {
     if (offer?.id) this.pendingOffers.set(String(offer.id), { offer, at: Date.now() })
     if (offer?.isGroup && offer?.groupJid) {
+      if (this.voiceChatParkMs) console.log('[call vc] offerta gruppo trattenuta dal motore voip: parcheggio se chat vocale')
       const previous = this.ongoingGroupCalls.get(offer.groupJid)
       this.ongoingGroupCalls.set(offer.groupJid, {
         groupJid: offer.groupJid,

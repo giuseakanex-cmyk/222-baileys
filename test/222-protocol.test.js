@@ -115,3 +115,32 @@ test('chat vocale parcheggiata prima scadenza offerta e claim musica', async () 
   assert.equal(suite.ongoingGroupCall('123@g.us'), null)
   assert.equal(suite.pendingOffers.has('VC2'), false)
 })
+
+test('parcheggio chat vocale riprova se accept fallisce senza perdere offerta', async () => {
+  const suite = new CallSuite222({ setCallStanzaHandler() {}, ws: new EventEmitter() }, { voiceChatParkMs: 60000 })
+  suite.voip = { CallStatus: { Ended: 'ended' } }
+  const call = new EventEmitter()
+  Object.assign(call, { status: 'active', hangup: async () => {}, subscribe: () => {} })
+  let accepted = 0
+  const offer = {
+    id: 'VC3',
+    isGroup: true,
+    groupJid: '123@g.us',
+    caller: '111@s.whatsapp.net',
+    participants: [{ jid: '111@s.whatsapp.net', state: 'connected' }],
+    accept: async () => { accepted++; if (accepted === 1) throw new Error('transitorio'); return call }
+  }
+  suite.noteRawCallNode({
+    attrs: { from: '111@s.whatsapp.net' },
+    content: [{
+      tag: 'offer',
+      attrs: { 'group-jid': '123@g.us', 'call-id': 'VC3', 'call-creator': '111@s.whatsapp.net', lightweight: '1' },
+      content: [{ tag: 'silence', attrs: { reason: 'vc_wave_all' } }]
+    }]
+  })
+  await suite.handleIncoming(offer)
+  await new Promise(resolve => setTimeout(resolve, 1400))
+  assert.equal(accepted, 2)
+  assert.equal(suite.parkedVoiceChat('123@g.us')?.call, call)
+  await suite.stop()
+})
