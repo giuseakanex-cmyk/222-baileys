@@ -102,14 +102,15 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          for attempt in $(seq 1 12); do
-            readme_length="$(npm view "@itstheadvanced/baileys@$VERSION" readme 2>/dev/null | wc -c || true)"
-            if [ "$readme_length" -gt 100 ]; then
+          for attempt in $(seq 1 30); do
+            readme="$(npm view "@itstheadvanced/baileys@$VERSION" readme 2>/dev/null || true)"
+            readme_length="$(printf '%s' "$readme" | wc -c)"
+            if [ "$readme_length" -gt 100 ] && printf '%s' "$readme" | grep -q "Version: $VERSION"; then
               echo "Registry README metadata present: $readme_length bytes"
               exit 0
             fi
             echo "README metadata not visible yet, attempt $attempt"
-            sleep 10
+            sleep 20
           done
           echo "::error::Registry README metadata is empty for @itstheadvanced/baileys@$VERSION"
           exit 1
