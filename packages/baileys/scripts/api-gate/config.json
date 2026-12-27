@@ -46,12 +46,6 @@
 			"reason": "Its type predicate lists every AnyMessageContent member, so new content types widen it; narrowing by an existing key is unchanged"
 		},
 		{
-			"check": "package-json",
-			"kind": "exports-changed",
-			"id": "exports",
-			"reason": "Intentional rename in 8.0.9: extension modules moved from the legacy 222 path/names to extensions (createSocket, printBanner); the 8.0.9 baseline already carries the new surface"
-		},
-		{
 			"check": "tarball",
 			"kind": "file-removed",
 			"id": "lib/222/*",
