@@ -49,7 +49,7 @@ export type NativeFlowButton =
 	| { type: 'cta_url'; text: string; url: string; merchantUrl?: string }
 	| { type: 'cta_call'; text: string; phoneNumber: string }
 	| { type: 'cta_copy'; text: string; code: string }
-	/** Not shown on iPhone or WhatsApp Web. Prefer `list`, which every client shows. */
+	/** Opens a native list. With only list buttons the biz flow is `menu_options`, which iPhone renders. */
 	| { type: 'single_select'; title: string; sections: NativeFlowListSection[] }
 	/** Not shown on iPhone, Android or WhatsApp Web. Prefer `requestLocation`. */
 	| { type: 'send_location'; text?: string }
@@ -71,8 +71,25 @@ export type LimitedTimeOfferOptions = {
 	expirationTime?: number | Date
 }
 
+export type BottomSheetOptions = {
+	/** Label of the button that opens the sheet */
+	buttonText: string
+	/** Title at the top of the sheet */
+	title: string
+	/** How many buttons, from the first, also stay in the message */
+	outside?: number
+	/** Indices of the buttons that start a new group in the sheet */
+	dividers?: number[]
+	/** Buttons shown in the message including the sheet opener */
+	inlineButtons?: number
+}
+
 export type NativeFlowOptions = {
 	buttons: NativeFlowButton[]
+	/** Put the buttons in a native bottom sheet */
+	bottomSheet?: BottomSheetOptions
+	/** Title of the list that gathers quick replies next to list buttons */
+	repliesTitle?: string
 	messageParamsJson?: string
 	/** Optional limited-time offer card serialized into `messageParamsJson.limited_time_offer` */
 	limitedTimeOffer?: LimitedTimeOfferOptions

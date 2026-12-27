@@ -585,7 +585,7 @@ test('toolkit receipt tracker aggregato e waitForAck', async () => {
   await assert.rejects(() => tracker.waitFor(key, { status: 'boh' }), /non valido/)
 })
 
-import { sendBottomSheetMenu } from '../packages/baileys/src/extensions/next.js'
+import { sendBottomSheetMenu, sendNativeListSheet } from '../packages/baileys/src/extensions/next.js'
 test('bottom sheet nativo non listMessage', async () => {
   const sent = []
   const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }), sendMessage: async (jid, content) => sent.push({ jid, content }) }
@@ -611,4 +611,22 @@ test('banner avvio due righe', () => {
   printBanner({ isTTY: true, write: s => { colored += s } })
   assert.equal(colored.includes('\x1b[1;'), true)
   assert.equal(colored.replace(/\x1b\[[0-9;]*m/g, ''), text + '\n')
+})
+
+import { buildInteractiveMessage, getBizNodeForMessage, getNativeFlowName } from '../packages/baileys/lib/Utils/interactive-messages.js'
+test('list sheet nativo menu_options', async () => {
+  const sent = []
+  const conn = { user: { id: '1@s.whatsapp.net' }, sendMessage: async (jid, content) => sent.push({ jid, content }) }
+  await sendNativeListSheet(conn, '2@g.us', { title: 'Menu', text: 'Scegli', buttonText: 'Apri menu', menus: [{ title: 'INFO', sections: [{ title: 'INFO', rows: [{ id: '.ping', title: '.ping' }] }] }, { title: 'Tutti i comandi', sections: [{ title: 'INFO', rows: [{ id: '.ping', title: '.ping' }] }, { title: 'FUN', rows: [{ id: '.quiz', title: '.quiz' }] }] }] })
+  const flow = sent[0].content.interactive.nativeFlow
+  assert.deepEqual(flow.buttons.map(button => button.type), ['single_select', 'single_select'])
+  assert.deepEqual(flow.bottomSheet, { buttonText: 'Apri menu', title: 'Menu', dividers: [] })
+  const built = await buildInteractiveMessage(sent[0].content.interactive, async () => ({}))
+  const params = JSON.parse(built.nativeFlowMessage.messageParamsJson)
+  assert.deepEqual(params.bottom_sheet, { in_thread_buttons_limit: 1, divider_indices: [], list_title: 'Menu', button_title: 'Apri menu' })
+  assert.equal(getNativeFlowName({ interactiveMessage: built }), 'menu_options')
+  assert.equal(getBizNodeForMessage({ interactiveMessage: built }).content[0].content[0].attrs.name, 'menu_options')
+  const gathered = await buildInteractiveMessage({ body: 'Menu', nativeFlow: { repliesTitle: 'Altro', buttons: [{ type: 'quick_reply', id: '.ping', text: 'Ping' }, { type: 'single_select', title: 'FUN', sections: [{ title: 'FUN', rows: [{ id: '.quiz', title: '.quiz' }] }] }] } }, async () => ({}))
+  assert.deepEqual(gathered.nativeFlowMessage.buttons.map(button => button.name), ['single_select', 'single_select'])
+  assert.equal(getNativeFlowName({ interactiveMessage: gathered }), 'menu_options')
 })

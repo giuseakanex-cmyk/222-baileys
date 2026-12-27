@@ -29,8 +29,8 @@ export * from './protocol.js'
 export * from './fun.js'
 export * from './transport.js'
 export * from './responses.js'
-export const baileysVersion = '8.0.11'
-export const extensionsVersion = '1.0.19'
+export const baileysVersion = '8.0.12'
+export const extensionsVersion = '1.0.20'
 export function printBanner(stream = process.stdout) {
   const text = 'advanced, in every function.\nthe real advanced baileys is online!'
   const colors = [31, 33, 32, 36, 34, 35]

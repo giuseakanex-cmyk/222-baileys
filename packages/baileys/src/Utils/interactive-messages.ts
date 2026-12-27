@@ -55,6 +55,19 @@ const BUTTON_NAME_TO_NATIVE_FLOW: { readonly [name: string]: string } = {
 
 /** The `<biz>` flow name that accepts any button set on the receiving side */
 const MIXED_NATIVE_FLOW = 'mixed'
+const LIST_NATIVE_FLOW = 'single_select'
+const LIST_BIZ_FLOW = 'menu_options'
+const OWN_BIZ_FLOWS: { readonly [name: string]: string } = {
+	[LIST_NATIVE_FLOW]: LIST_BIZ_FLOW,
+	send_location: 'location_request_message',
+	address_message: 'address_message',
+	call_permission_request: 'call_permission_request',
+	request_contact_info: 'request_contact_info',
+	catalog_message: 'catalog_message',
+	cta_catalog: 'cta_catalog',
+	mpm: 'mpm'
+}
+const MAX_NATIVE_FLOW_BUTTONS = 20
 
 /** The flow of a copy button */
 const COPY_NATIVE_FLOW = 'cta_copy'
@@ -236,6 +249,103 @@ const buildInteractiveHeader = async (
 	return result
 }
 
+const isListButton = (button: proto.Message.InteractiveMessage.NativeFlowMessage.INativeFlowButton) =>
+	button.name === LIST_NATIVE_FLOW
+const isReplyButton = (button: proto.Message.InteractiveMessage.NativeFlowMessage.INativeFlowButton) =>
+	button.name === 'quick_reply'
+const buttonsOutside = (sheet: { outside?: number; inlineButtons?: number }) =>
+	sheet.outside ?? Math.max(sheet.inlineButtons ?? 1, 1) - 1
+const buildBottomSheetParams = (
+	paramsJson: string | undefined,
+	sheet: NonNullable<InteractiveMessageOptions['nativeFlow']>['bottomSheet']
+): string | undefined => {
+	if (!sheet) {
+		return paramsJson
+	}
+
+	if (!sheet.buttonText || !sheet.title) {
+		throw new Boom('bottomSheet needs buttonText and title', { statusCode: 400 })
+	}
+
+	if (sheet.outside !== undefined && sheet.inlineButtons !== undefined) {
+		throw new Boom('Set outside or inlineButtons in bottomSheet, not both', { statusCode: 400 })
+	}
+
+	let params: Record<string, unknown> = {}
+	if (paramsJson) {
+		try {
+			const parsed = JSON.parse(paramsJson) as unknown
+			if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+				params = parsed as Record<string, unknown>
+			}
+		} catch {
+			throw new Boom('nativeFlow.messageParamsJson is not valid JSON', { statusCode: 400 })
+		}
+	}
+
+	params.bottom_sheet = {
+		in_thread_buttons_limit: buttonsOutside(sheet) + 1,
+		divider_indices: sheet.dividers ?? [],
+		list_title: sheet.title,
+		button_title: sheet.buttonText
+	}
+	return JSON.stringify(params)
+}
+
+const gatherReplies = (
+	options: InteractiveMessageOptions,
+	buttons: proto.Message.InteractiveMessage.NativeFlowMessage.INativeFlowButton[]
+) => {
+	const sheet = options.nativeFlow?.bottomSheet
+	if (!buttons.some(isListButton) || buttons.every(isListButton)) {
+		return { buttons, sheet }
+	}
+
+	const other = buttons.find(button => !isListButton(button) && !isReplyButton(button))
+	if (other) {
+		throw new Boom(
+			`iPhone hides a message that has a single_select next to a ${other.name} button; send them in two messages`,
+			{
+				statusCode: 400
+			}
+		)
+	}
+
+	const rows = buttons.filter(isReplyButton).map(button => {
+		let parsed: { id?: string; display_text?: string } = {}
+		try {
+			parsed = JSON.parse(button.buttonParamsJson || '{}') as { id?: string; display_text?: string }
+		} catch {
+			throw new Boom('The buttonParamsJson of a quick_reply is not valid JSON', { statusCode: 400 })
+		}
+
+		if (!parsed.id || !parsed.display_text) {
+			throw new Boom('A quick_reply next to a single_select needs display_text and id', { statusCode: 400 })
+		}
+
+		return { header: '', title: parsed.display_text, description: '', id: parsed.id }
+	})
+	const title = options.nativeFlow?.repliesTitle || (rows.length === 1 ? rows[0]!.title : 'Menu')
+	const replies = {
+		name: LIST_NATIVE_FLOW,
+		buttonParamsJson: JSON.stringify({ title, sections: [{ title: '', rows }] })
+	}
+	const firstReply = buttons.findIndex(isReplyButton)
+	const kept = buttons
+		.map((button, index) => ({ button: index === firstReply ? replies : button, index }))
+		.filter(({ button }) => isListButton(button))
+	const moved = (index: number) => kept.filter(entry => entry.index < index).length
+	return {
+		buttons: kept.map(({ button }) => button),
+		sheet: sheet && {
+			...sheet,
+			outside: moved(buttonsOutside(sheet)),
+			inlineButtons: undefined,
+			dividers: [...new Set((sheet.dividers ?? []).map(moved))]
+		}
+	}
+}
+
 const mergeLimitedTimeOfferParams = (
 	lto: NonNullable<InteractiveMessageOptions['nativeFlow']>['limitedTimeOffer'],
 	existingParamsJson: string | undefined
@@ -290,13 +400,23 @@ export const buildInteractiveMessage = async (
 	}
 
 	if (options.nativeFlow) {
-		const buttons = options.nativeFlow.buttons.map(buildNativeFlowButton)
-		checkNativeFlowButtonGrouping(buttons, logger)
+		const given = options.nativeFlow.buttons.map(buildNativeFlowButton)
+		const { buttons, sheet } = gatherReplies(options, given)
+		if (buttons.length > MAX_NATIVE_FLOW_BUTTONS) {
+			throw new Boom(`iPhone hides a message with ${buttons.length} buttons; send at most ${MAX_NATIVE_FLOW_BUTTONS}`, {
+				statusCode: 400
+			})
+		}
+
+		if (!buttons.some(isListButton) && !sheet) {
+			checkNativeFlowButtonGrouping(buttons, logger)
+		}
+
 		message.nativeFlowMessage = {
 			buttons,
-			messageParamsJson: mergeLimitedTimeOfferParams(
-				options.nativeFlow.limitedTimeOffer,
-				options.nativeFlow.messageParamsJson
+			messageParamsJson: buildBottomSheetParams(
+				mergeLimitedTimeOfferParams(options.nativeFlow.limitedTimeOffer, options.nativeFlow.messageParamsJson),
+				sheet
 			),
 			// WA Web shows a placeholder unless messageVersion is set and <= 1
 			messageVersion: options.nativeFlow.messageVersion ?? 1
@@ -539,7 +659,7 @@ const toLinkedDeviceOfferMessage = (
 	try {
 		const parsed = JSON.parse(paramsJson) as { limited_time_offer?: unknown } | null
 		if (parsed?.limited_time_offer && typeof parsed.limited_time_offer === 'object') {
-			offer = parsed.limited_time_offer as { text?: unknown; url?: unknown; copy_code?: unknown }
+			offer = parsed.limited_time_offer
 		}
 	} catch {
 		return undefined
@@ -899,13 +1019,22 @@ const knownNativeFlow = (name: string | null | undefined) =>
  * `mixed` for any button set (WAWebE2EProtoUtils.isValidNativeFlowName) and still validates each flow
  * from the buttons themselves.
  */
+const bizFlowOf = (button: proto.Message.InteractiveMessage.NativeFlowMessage.INativeFlowButton) =>
+	button.name && Object.prototype.hasOwnProperty.call(OWN_BIZ_FLOWS, button.name)
+		? OWN_BIZ_FLOWS[button.name]!
+		: MIXED_NATIVE_FLOW
+
 export const getNativeFlowName = (content: WAMessageContent | null | undefined): string | undefined => {
 	const interactive = content?.interactiveMessage
 	if (interactive && !interactive.shopStorefrontMessage) {
-		return MIXED_NATIVE_FLOW
+		const buttons = interactive.nativeFlowMessage?.buttons ?? []
+		const flows = new Set(buttons.map(bizFlowOf))
+		return flows.size === 1 ? [...flows][0] : MIXED_NATIVE_FLOW
 	}
 
-	return undefined
+	return content?.buttonsMessage?.buttons?.some(button => button.nativeFlowInfo?.name === LIST_NATIVE_FLOW)
+		? LIST_BIZ_FLOW
+		: undefined
 }
 
 const unwrap = (content: WAMessageContent | null | undefined) => {

@@ -121,6 +121,33 @@ export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer =
     mentions
   }, { quoted })
 }
+
+export async function sendNativeListSheet(conn, jid, { text = 'Scegli', footer = '', title = '', buttonText = 'Apri menu', menus = [], dividers = [], quoted = null, mentions = [] } = {}) {
+  const buttons = (Array.isArray(menus) ? menus : []).map(menu => ({
+    type: 'single_select',
+    title: clean(menu?.title || menu?.text, 'Menu'),
+    sections: (Array.isArray(menu?.sections) ? menu.sections : [{ title: clean(menu?.title), rows: menu?.rows || [] }]).map(section => ({
+      title: clean(section?.title),
+      ...(section?.highlightLabel ? { highlightLabel: clean(section.highlightLabel) } : {}),
+      rows: (Array.isArray(section?.rows) ? section.rows : []).slice(0, 10).map(row => params({ id: clean(row?.id || row?.rowId || row?.title), title: clean(row?.title), description: clean(row?.description) || undefined, header: clean(row?.header) || undefined })).filter(row => row.id && row.title)
+    })).filter(section => section.rows.length)
+  })).filter(menu => menu.sections.length)
+  if (!buttons.length) throw new Error('sendNativeListSheet: nessun menu')
+  return need(conn, 'sendMessage')(jid, {
+    interactive: {
+      body: clean(text),
+      footer: clean(footer) || undefined,
+      header: title ? { title: clean(title) } : undefined,
+      nativeFlow: {
+        buttons,
+        bottomSheet: { buttonText: clean(buttonText, 'Apri menu'), title: clean(title) || clean(text) || clean(buttonText, 'Apri menu'), dividers },
+        messageVersion: 1
+      }
+    },
+    mentions
+  }, { quoted })
+}
+
 export async function sendRichMenu(conn, jid, { text = 'Menu', footer = '', title = '', buttons = [], offer = null, sheet = null, quoted = null, mentions = [] } = {}) {
   if (sheet && !buttons.length) return sendBottomSheetMenu(conn, jid, { text, footer, title, quoted, mentions, ...sheet })
   const nativeFlow = params({ buttons: (buttons.length ? buttons : [{ id: 'menu', text: 'Ok' }]).slice(0, 10).map(button), limitedTimeOffer: offer ? offerParams(offer, title || text) : undefined, messageVersion: 1 })

@@ -2,6 +2,7 @@ export declare const sendPollResult: any
 export declare const parsePollResult: any
 export declare const sendLimitedOfferCard: any
 export declare const sendBottomSheetMenu: any
+export declare const sendNativeListSheet: any
 export declare const sendRichMenu: any
 export declare const sendNativeScheduled: any
 export declare const unscheduleNative: any
