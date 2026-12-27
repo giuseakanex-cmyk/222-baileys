@@ -1,0 +1,248 @@
+---
+title: "HistoryChunkTracker"
+description: "Class HistoryChunkTracker in the Baileys API."
+---
+
+Defined in: [baileys/src/222/transport.d.ts:24](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L24)
+
+## Constructors
+
+### new HistoryChunkTracker()
+
+> **new HistoryChunkTracker**(`options`?): [`HistoryChunkTracker`](/api-reference/classes/HistoryChunkTracker)
+
+Defined in: [baileys/src/222/transport.d.ts:25](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L25)
+
+#### Parameters
+
+##### options?
+
+###### maxChunks?
+
+`number`
+
+###### maxRetries?
+
+`number`
+
+#### Returns
+
+[`HistoryChunkTracker`](/api-reference/classes/HistoryChunkTracker)
+
+## Methods
+
+### bind()
+
+> **bind**(`ev`, `handler`, `options`?): () => `void`
+
+Defined in: [baileys/src/222/transport.d.ts:33](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L33)
+
+#### Parameters
+
+##### ev
+
+###### off?
+
+`Function`
+
+###### on
+
+`Function`
+
+##### handler
+
+(`chunk`, `observed`) => `unknown`
+
+##### options?
+
+###### skipDuplicates?
+
+`boolean`
+
+#### Returns
+
+`Function`
+
+##### Returns
+
+`void`
+
+***
+
+### missingOrders()
+
+> **missingOrders**(`chunk`?): `number`[]
+
+Defined in: [baileys/src/222/transport.d.ts:30](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L30)
+
+#### Parameters
+
+##### chunk?
+
+[`HistoryChunkLike`](/api-reference/interfaces/HistoryChunkLike)
+
+#### Returns
+
+`number`[]
+
+***
+
+### observe()
+
+> **observe**(`chunk`?): `object`
+
+Defined in: [baileys/src/222/transport.d.ts:26](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L26)
+
+#### Parameters
+
+##### chunk?
+
+[`HistoryChunkLike`](/api-reference/interfaces/HistoryChunkLike)
+
+#### Returns
+
+`object`
+
+##### attempts?
+
+> `optional` **attempts**: `number`
+
+##### duplicate
+
+> **duplicate**: `boolean`
+
+##### key
+
+> **key**: `null` \| `string`
+
+##### state
+
+> **state**: [`HistorySyncSnapshot`](/api-reference/interfaces/HistorySyncSnapshot)
+
+##### tracked
+
+> **tracked**: `boolean`
+
+***
+
+### recordFailure()
+
+> **recordFailure**(`chunkOrKey`, `error`?): `object`
+
+Defined in: [baileys/src/222/transport.d.ts:28](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L28)
+
+#### Parameters
+
+##### chunkOrKey
+
+`string` | [`HistoryChunkLike`](/api-reference/interfaces/HistoryChunkLike)
+
+##### error?
+
+`unknown`
+
+#### Returns
+
+`object`
+
+##### failures
+
+> **failures**: `number`
+
+##### key
+
+> **key**: `null` \| `string`
+
+##### retry
+
+> **retry**: `boolean`
+
+***
+
+### recordSuccess()
+
+> **recordSuccess**(`chunkOrKey`): `boolean`
+
+Defined in: [baileys/src/222/transport.d.ts:27](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L27)
+
+#### Parameters
+
+##### chunkOrKey
+
+`string` | [`HistoryChunkLike`](/api-reference/interfaces/HistoryChunkLike)
+
+#### Returns
+
+`boolean`
+
+***
+
+### reset()
+
+> **reset**(): `this`
+
+Defined in: [baileys/src/222/transport.d.ts:34](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L34)
+
+#### Returns
+
+`this`
+
+***
+
+### shouldRetry()
+
+> **shouldRetry**(`chunkOrKey`): `boolean`
+
+Defined in: [baileys/src/222/transport.d.ts:29](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L29)
+
+#### Parameters
+
+##### chunkOrKey
+
+`string` | [`HistoryChunkLike`](/api-reference/interfaces/HistoryChunkLike)
+
+#### Returns
+
+`boolean`
+
+***
+
+### snapshot()
+
+#### Call Signature
+
+> **snapshot**(): `object`
+
+Defined in: [baileys/src/222/transport.d.ts:31](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L31)
+
+##### Returns
+
+`object`
+
+###### doneChunks
+
+> **doneChunks**: `number`
+
+###### syncs
+
+> **syncs**: [`HistorySyncSnapshot`](/api-reference/interfaces/HistorySyncSnapshot)[]
+
+###### trackedChunks
+
+> **trackedChunks**: `number`
+
+#### Call Signature
+
+> **snapshot**(`chunk`): [`HistorySyncSnapshot`](/api-reference/interfaces/HistorySyncSnapshot)
+
+Defined in: [baileys/src/222/transport.d.ts:32](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/222/transport.d.ts#L32)
+
+##### Parameters
+
+###### chunk
+
+[`HistoryChunkLike`](/api-reference/interfaces/HistoryChunkLike)
+
+##### Returns
+
+[`HistorySyncSnapshot`](/api-reference/interfaces/HistorySyncSnapshot)
