@@ -29,13 +29,13 @@ export * from './protocol.js'
 export * from './fun.js'
 export * from './transport.js'
 export * from './responses.js'
-export const baileysVersion = '8.0.9'
-export const extensionsVersion = '1.0.18'
+export const baileysVersion = '8.0.10'
+export const extensionsVersion = '1.0.19'
 export function printBanner(stream = process.stdout) {
-  const text = 'baileys online!'
+  const text = 'advanced, in every function.\nthe real advanced baileys is online!'
   const colors = [31, 33, 32, 36, 34, 35]
   const colored = stream?.isTTY && !process.env.NO_COLOR
-    ? [...text].map((ch, i) => ch === ' ' ? ch : `\x1b[1;${colors[i % colors.length]}m${ch}\x1b[0m`).join('')
+    ? [...text].map((ch, i) => ch === ' ' || ch === '\n' ? ch : `\x1b[1;${colors[i % colors.length]}m${ch}\x1b[0m`).join('')
     : text
   stream?.write?.(colored + '\n')
   return text

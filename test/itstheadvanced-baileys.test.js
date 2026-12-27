@@ -601,3 +601,14 @@ test('bottom sheet nativo non listMessage', async () => {
   await sendBottomSheetMenu(conn, '2@g.us', { text: 'Lista', buttonText: 'Apri', fallback: 'list', sections: [{ title: 'A', rows: [{ id: '1', title: 'Uno' }, { id: '2', title: 'Due' }, { id: '3', title: 'Tre' }, { id: '4', title: 'Quattro' }] }] })
   assert.equal(sent[2].message.listMessage.listType, 1)
 })
+import { printBanner } from '../packages/baileys/src/extensions/index.js'
+test('banner avvio due righe', () => {
+  let out = ''
+  const text = printBanner({ isTTY: false, write: s => { out += s } })
+  assert.equal(text, 'advanced, in every function.\nthe real advanced baileys is online!')
+  assert.equal(out, text + '\n')
+  let colored = ''
+  printBanner({ isTTY: true, write: s => { colored += s } })
+  assert.equal(colored.includes('\x1b[1;'), true)
+  assert.equal(colored.replace(/\x1b\[[0-9;]*m/g, ''), text + '\n')
+})
