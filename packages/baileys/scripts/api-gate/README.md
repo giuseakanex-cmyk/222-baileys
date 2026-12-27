@@ -1,8 +1,11 @@
 # Public API gate
 
 `check.mjs` fails when the package about to be published takes away anything that a
-baseline release gave consumers. The default baseline is the published `baileys@7.0.2`,
-set in `config.json`.
+baseline release gave consumers. The default baseline is the published
+`@itstheadvanced/baileys@8.0.9`, set in `config.json`. The accepted list only carries
+recurring version-constant changes, the `hasNonNullishProperty` widening, and the
+intentional 8.0.9 extension rename removals, so a comparison against a pre-8.0.9
+baseline documents that rename instead of reporting it as an accidental break.
 
 The gate checks the **tarball** (what `pnpm pack` produces, which is what users install), not
 the source tree. Additions are always allowed. Removals and narrowing are not.
