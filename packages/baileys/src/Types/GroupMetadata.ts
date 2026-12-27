@@ -64,6 +64,7 @@ export interface GroupMetadata {
 	isCommunityAnnounce?: boolean
 	/** number of group participants */
 	size?: number
+	participantsTruncated?: boolean
 	// Baileys modified array
 	participants: GroupParticipant[]
 	ephemeralDuration?: number

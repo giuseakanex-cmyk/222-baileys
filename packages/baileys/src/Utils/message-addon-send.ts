@@ -211,5 +211,13 @@ export const getAddonMetaAttrs = (message: proto.IMessage | null | undefined): B
 		return { event_type: 'edit' }
 	}
 
+	if (Number(content?.secretEncryptedMessage?.secretEncType) === SECRET_ENC_TYPE.POLL_EDIT) {
+		return { polltype: 'edit', content_type: 'add_on' }
+	}
+
+	if ((content as Record<string, any>)?.eventInviteMessage) {
+		return { event_type: 'invite' }
+	}
+
 	return undefined
 }

@@ -621,8 +621,14 @@ export const generateForwardMessageContent = (message: WAMessage, forceForward?:
 	// hacky copy
 	content = normalizeMessageContent(content)
 	content = proto.Message.decode(proto.Message.encode(content!).finish())
+	delete content.messageContextInfo
+	delete content.senderKeyDistributionMessage
+	delete (content as Record<string, unknown>).fastRatchetKeySenderKeyDistributionMessage
 
-	let key = Object.keys(content)[0] as keyof proto.IMessage
+	let key = getContentType(content) as keyof proto.IMessage
+	if (!key) {
+		throw new Boom('no forwardable content in message', { statusCode: 400 })
+	}
 
 	let score = (content?.[key] as { contextInfo: proto.IContextInfo })?.contextInfo?.forwardingScore || 0
 	score += message.key.fromMe && !forceForward ? 0 : 1
@@ -782,20 +788,25 @@ export const generateWAMessageContent = async (
 
 		m.groupInviteMessage.groupJid = message.groupInvite.jid
 		m.groupInviteMessage.groupName = message.groupInvite.subject
+		if (message.groupInvite.groupType !== undefined) m.groupInviteMessage.groupType = message.groupInvite.groupType
+		if (message.groupInvite.jpegThumbnail) m.groupInviteMessage.jpegThumbnail = message.groupInvite.jpegThumbnail
 		//TODO: use built-in interface and get disappearing mode info etc.
 		//TODO: cache / use store!?
-		if (options.getProfilePicUrl) {
-			const pfpUrl = await options.getProfilePicUrl(message.groupInvite.jid, 'preview')
-			if (pfpUrl) {
-				const resp = await httpFetch(pfpUrl, {
-					method: 'GET',
-					dispatcher: options.options?.dispatcher,
-					agent: options.options?.agent
-				})
-				if (resp.ok) {
-					const buf = Buffer.from(await resp.arrayBuffer())
-					m.groupInviteMessage.jpegThumbnail = buf
+		if (options.getProfilePicUrl && !m.groupInviteMessage.jpegThumbnail) {
+			try {
+				const pfpUrl = await options.getProfilePicUrl(message.groupInvite.jid, 'preview')
+				if (pfpUrl) {
+					const resp = await httpFetch(pfpUrl, {
+						method: 'GET',
+						dispatcher: options.options?.dispatcher,
+						agent: options.options?.agent
+					})
+					if (resp.ok) {
+						m.groupInviteMessage.jpegThumbnail = Buffer.from(await resp.arrayBuffer())
+					}
 				}
+			} catch (error) {
+				options.logger?.warn({ err: error }, 'failed to fetch group invite thumbnail')
 			}
 		}
 	} else if (hasNonNullishProperty(message, 'pin')) {
@@ -912,8 +923,23 @@ export const generateWAMessageContent = async (
 			throw new Boom('Provide one SHA-256 image digest per image poll option', { statusCode: 400 })
 		}
 
+		const correctAnswerName =
+			typeof message.poll.correctAnswer === 'number'
+				? message.poll.values[message.poll.correctAnswer]
+				: message.poll.correctAnswer
+		if (message.poll.correctAnswer !== undefined && (!correctAnswerName || !message.poll.values.includes(correctAnswerName))) {
+			throw new Boom('poll.correctAnswer must be one of the poll values or its index', { statusCode: 400 })
+		}
 		const pollCreationMessage: proto.Message.IPollCreationMessage = {
 			name: message.poll.name,
+			...(correctAnswerName
+				? {
+						pollType: proto.Message.PollType.QUIZ,
+						correctAnswer: { optionName: correctAnswerName }
+					}
+				: message.poll.pollType
+					? { pollType: proto.Message.PollType[message.poll.pollType] }
+					: {}),
 			selectableOptionsCount: message.poll.selectableCount,
 			allowAddOption: message.poll.allowAddOption ? true : undefined,
 			hideParticipantName: message.poll.hideParticipantName ? true : undefined,
@@ -1000,31 +1026,64 @@ export const generateWAMessageContent = async (
 		m = { viewOnceMessage: { message: m } }
 	}
 
+	const contextTarget = () => {
+		let target: WAMessageContent = m
+		for (let i = 0; i < 5; i++) {
+			const inner =
+				target.documentWithCaptionMessage?.message ||
+				target.viewOnceMessage?.message ||
+				target.viewOnceMessageV2?.message ||
+				target.viewOnceMessageV2Extension?.message ||
+				target.ephemeralMessage?.message ||
+				(target as Record<string, any>).spoilerMessage?.message ||
+				(target as Record<string, any>).lottieStickerMessage?.message ||
+				target.audioStickerMessage?.message ||
+				(target as Record<string, any>).limitSharingMessage?.message
+			if (!inner) break
+			target = inner
+		}
+		return target
+	}
+	const applyContext = (patch: proto.IContextInfo) => {
+		const target = contextTarget()
+		const type = getContentType(target) as Extract<keyof proto.IMessage, MessageWithContextInfo> | undefined
+		if (!type) return
+		const payload = target[type] as { contextInfo?: proto.IContextInfo } | undefined
+		if (!payload || typeof payload !== 'object') return
+		payload.contextInfo = { ...(payload.contextInfo || {}), ...patch }
+	}
+
 	if (
 		(hasOptionalProperty(message, 'mentions') && message.mentions?.length) ||
-		(hasOptionalProperty(message, 'mentionAll') && message.mentionAll)
+		(hasOptionalProperty(message, 'mentionAll') && message.mentionAll) ||
+		(hasOptionalProperty(message, 'groupMentions') && (message as any).groupMentions?.length)
 	) {
-		const target = m.documentWithCaptionMessage?.message ?? m
-		const messageType = Object.keys(target)[0]! as Extract<keyof proto.IMessage, MessageWithContextInfo>
-		const key = target[messageType]
-		if (key && 'contextInfo' in key) {
-			key.contextInfo = key.contextInfo || {}
-			if (message.mentions?.length) {
-				key.contextInfo.mentionedJid = message.mentions
-			}
+		applyContext({
+			...(message.mentions?.length ? { mentionedJid: message.mentions } : {}),
+			...(message.mentionAll ? { nonJidMentions: 1 } : {}),
+			...((message as any).groupMentions?.length ? { groupMentions: (message as any).groupMentions } : {})
+		})
+	}
 
-			if (message.mentionAll) {
-				key.contextInfo.nonJidMentions = 1
-			}
-		} else if (key!) {
-			key.contextInfo = {
-				mentionedJid: message.mentions,
-				nonJidMentions: message.mentionAll ? 1 : 0
-			}
-		}
+	if (hasOptionalProperty(message, 'disappearingMode') && (message as any).disappearingMode) {
+		applyContext({ disappearingMode: (message as any).disappearingMode })
+	}
+
+	if (hasOptionalProperty(message, 'contextInfo') && !!message.contextInfo) {
+		applyContext(message.contextInfo)
 	}
 
 	if (hasOptionalProperty(message, 'edit')) {
+		const edited = contextTarget()
+		const type = getContentType(edited)
+		const payload = type ? (edited[type] as { contextInfo?: proto.IContextInfo } | undefined) : undefined
+		if (payload?.contextInfo) {
+			delete payload.contextInfo.isForwarded
+			delete payload.contextInfo.forwardingScore
+			delete payload.contextInfo.forwardedNewsletterMessageInfo
+			delete payload.contextInfo.businessMessageForwardInfo
+			delete payload.contextInfo.forwardedAiBotMessageInfo
+		}
 		m = {
 			protocolMessage: {
 				key: message.edit,
@@ -1032,17 +1091,6 @@ export const generateWAMessageContent = async (
 				timestampMs: Date.now(),
 				type: WAProto.Message.ProtocolMessage.Type.MESSAGE_EDIT
 			}
-		}
-	}
-
-	if (hasOptionalProperty(message, 'contextInfo') && !!message.contextInfo) {
-		const target = m.documentWithCaptionMessage?.message ?? m
-		const messageType = Object.keys(target)[0]! as Extract<keyof proto.IMessage, MessageWithContextInfo>
-		const key = target[messageType]
-		if ('contextInfo' in key! && !!key.contextInfo) {
-			key.contextInfo = { ...key.contextInfo, ...message.contextInfo }
-		} else if (key!) {
-			key.contextInfo = message.contextInfo
 		}
 	}
 
@@ -1210,13 +1258,34 @@ export const generateWAMessage = async (jid: string, content: AnyMessageContent,
 }
 
 /** Get the key to access the true type of content */
-export const getContentType = (content: proto.IMessage | undefined) => {
+const NON_CONTENT_MESSAGE_KEYS = new Set([
+	'senderKeyDistributionMessage',
+	'fastRatchetKeySenderKeyDistributionMessage',
+	'messageContextInfo'
+])
+
+export const getContentType = (content: proto.IMessage | undefined | null) => {
 	if (content) {
-		const keys = Object.keys(content)
-		const key = keys.find(k => (k === 'conversation' || k.includes('Message')) && k !== 'senderKeyDistributionMessage')
+		const key = Object.keys(content).find(
+			k =>
+				(k === 'conversation' || k.includes('Message')) &&
+				!NON_CONTENT_MESSAGE_KEYS.has(k) &&
+				(content as Record<string, unknown>)[k] !== null &&
+				(content as Record<string, unknown>)[k] !== undefined
+		)
 		return key as keyof typeof content
 	}
 }
+
+export const wrapLimitSharingMessage = (content: WAMessageContent): WAMessageContent =>
+	({ limitSharingMessage: { message: content } }) as WAMessageContent
+
+export const wrapSpoilerMessage = (content: WAMessageContent): WAMessageContent =>
+	({ spoilerMessage: { message: content } }) as WAMessageContent
+
+export const wrapLottieStickerMessage = (content: WAMessageContent): WAMessageContent =>
+	({ lottieStickerMessage: { message: content } }) as WAMessageContent
+
 
 /**
  * Normalizes ephemeral, view once messages to regular message content
@@ -1254,6 +1323,11 @@ export const normalizeMessageContent = (content: WAMessageContent | null | undef
 			message?.pollCreationOptionImageMessage ||
 			message?.groupStatusMessage ||
 			message?.groupStatusMessageV2 ||
+			(message as Record<string, any>)?.spoilerMessage ||
+			(message as Record<string, any>)?.lottieStickerMessage ||
+			(message as Record<string, any>)?.limitSharingMessage ||
+			(message as Record<string, any>)?.botForwardedMessage ||
+			message?.deviceSentMessage ||
 			// sound stickers: a stickerMessage carrying an audioMessage, wrapped so older clients skip it
 			message?.audioStickerMessage
 		)

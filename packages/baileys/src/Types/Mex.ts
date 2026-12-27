@@ -142,4 +142,5 @@ export interface NewsletterMetadata {
 			value: string
 		}[]
 	} | null
+	raw?: unknown
 }

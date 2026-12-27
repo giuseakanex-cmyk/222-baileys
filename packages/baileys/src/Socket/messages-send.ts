@@ -2237,6 +2237,11 @@ export const makeMessagesSocket = (
 				;(stanza.content as BinaryNode[]).push(...additionalNodes)
 			}
 
+			if (!(stanza.content as BinaryNode[]).some(node => node.tag === 'biz')) {
+				const bizNode = getBizNodeForMessage(message)
+				if (bizNode) (stanza.content as BinaryNode[]).push(bizNode)
+			}
+
 			if (isBot && !isRetryResend && !(stanza.content as BinaryNode[]).some(node => node.tag === 'bot')) {
 				;(stanza.content as BinaryNode[]).push(buildDirectBotNode(jid))
 			}

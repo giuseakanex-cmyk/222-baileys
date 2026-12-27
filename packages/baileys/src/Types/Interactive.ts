@@ -44,16 +44,29 @@ export type NativeFlowListSection = {
  * WhatsApp Web shows either quick replies only (up to 10) or call-to-action buttons only (up to 3).
  * Mixing the two in one message makes WhatsApp Web refuse it.
  */
+export type NativeFlowButtonIcon = string
+
 export type NativeFlowButton =
-	| { type: 'quick_reply'; id: string; text: string }
-	| { type: 'cta_url'; text: string; url: string; merchantUrl?: string }
-	| { type: 'cta_call'; text: string; phoneNumber: string }
-	| { type: 'cta_copy'; text: string; code: string }
+	| { type: 'quick_reply'; id: string; text: string; icon?: NativeFlowButtonIcon }
+	| { type: 'cta_url'; text: string; url: string; merchantUrl?: string; icon?: NativeFlowButtonIcon }
+	| { type: 'cta_call'; text: string; phoneNumber: string; icon?: NativeFlowButtonIcon }
+	| { type: 'cta_copy'; text: string; code: string; icon?: NativeFlowButtonIcon }
 	/** Opens a native list. With only list buttons the biz flow is `menu_options`, which iPhone renders. */
-	| { type: 'single_select'; title: string; sections: NativeFlowListSection[] }
+	| { type: 'single_select'; title: string; sections: NativeFlowListSection[]; icon?: NativeFlowButtonIcon }
 	/** Not shown on iPhone, Android or WhatsApp Web. Prefer `requestLocation`. */
-	| { type: 'send_location'; text?: string }
-	| { name: string; buttonParamsJson?: string; params?: Record<string, unknown> }
+	| { type: 'send_location'; text?: string; icon?: NativeFlowButtonIcon }
+	| {
+			type: 'flow'
+			text: string
+			flowId: string
+			flowToken?: string
+			flowAction?: string
+			flowData?: Record<string, unknown>
+			mode?: string
+			version?: number | string
+			icon?: NativeFlowButtonIcon
+	  }
+	| { name: string; buttonParamsJson?: string; params?: Record<string, unknown>; icon?: NativeFlowButtonIcon }
 
 /**
  * A limited-time offer card rendered at the top of an interactive message on mobile clients

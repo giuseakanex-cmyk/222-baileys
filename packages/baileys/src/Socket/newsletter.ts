@@ -8,6 +8,114 @@ import { getBinaryNodeChild } from '../WABinary'
 import { makeGroupsSocket } from './groups'
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex'
 
+
+const asRecord = (value: unknown): Record<string, any> | undefined =>
+	value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, any>) : undefined
+const textOf = (value: unknown): string | undefined => {
+	if (typeof value === 'string') return value
+	const record = asRecord(value)
+	return typeof record?.text === 'string' ? record.text : undefined
+}
+const numberOf = (value: unknown): number | undefined => {
+	const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN
+	return Number.isFinite(parsed) ? parsed : undefined
+}
+
+export const extractNewsletterInviteCode = (input: string): string | undefined => {
+	const value = String(input || '').trim()
+	if (!value) return undefined
+	const match = value.match(/(?:whatsapp\.com\/channel\/|channel\/)([A-Za-z0-9_-]+)/i)
+	if (match) return match[1]
+	return /^[A-Za-z0-9_-]+$/.test(value) ? value : undefined
+}
+
+export const flattenNewsletterMetadata = (raw: unknown): NewsletterMetadata | null => {
+	const root = asRecord(raw)
+	if (!root) return null
+	const nested = asRecord(root.result) || asRecord(root.xwa2_newsletter) || root
+	if (typeof nested.id !== 'string' || !nested.id) return null
+	const thread = asRecord(nested.thread_metadata)
+	const viewer = asRecord(nested.viewer_metadata)
+	const picture = asRecord(thread?.picture) || asRecord(nested.picture)
+	const preview = asRecord(thread?.preview)
+	return {
+		...(nested as NewsletterMetadata),
+		id: nested.id,
+		name: textOf(thread?.name) ?? textOf(nested.name) ?? '',
+		description: textOf(thread?.description) ?? textOf(nested.description),
+		invite: thread?.invite ?? nested.invite,
+		creation_time: numberOf(thread?.creation_time ?? nested.creation_time),
+		subscribers: numberOf(thread?.subscribers_count ?? nested.subscribers ?? nested.subscribers_count),
+		verification: thread?.verification ?? nested.verification,
+		picture: picture
+			? { id: picture.id, directPath: picture.direct_path ?? picture.directPath, url: picture.url }
+			: preview
+				? { id: preview.id, directPath: preview.direct_path }
+				: nested.picture,
+		mute_state: viewer?.mute ?? nested.mute_state,
+		raw
+	}
+}
+
+export const validateNewsletterFetchMessages = (
+	count: number,
+	since?: number,
+	after?: number,
+	before?: number
+) => {
+	if (!Number.isInteger(count) || count < 1 || count > 1000) {
+		throw new Boom('newsletterFetchMessages count must be an integer between 1 and 1000', { statusCode: 400 })
+	}
+	for (const [name, value] of [
+		['since', since],
+		['after', after],
+		['before', before]
+	] as const) {
+		if (value !== undefined && (!Number.isFinite(value) || value < 0)) {
+			throw new Boom(`newsletterFetchMessages ${name} must be a non-negative number`, { statusCode: 400 })
+		}
+	}
+	if (after !== undefined && before !== undefined && after >= before) {
+		throw new Boom('newsletterFetchMessages after must be before the before bound', { statusCode: 400 })
+	}
+	if (since !== undefined && before !== undefined && since > before) {
+		throw new Boom('newsletterFetchMessages since must not exceed the before bound', { statusCode: 400 })
+	}
+}
+
+export type NewsletterFetchedPost = {
+	id?: string
+	serverId?: string
+	timestamp?: number
+	views?: number
+	reactions?: number
+	attrs: Record<string, string>
+}
+
+export const parseNewsletterFetchedPosts = (result: {
+	content?: unknown
+}): NewsletterFetchedPost[] => {
+	const children = Array.isArray(result?.content) ? result.content : []
+	const posts: NewsletterFetchedPost[] = []
+	const visit = (node: any) => {
+		if (!node || typeof node !== 'object') return
+		if (node.tag === 'message' || node.tag === 'post') {
+			const attrs = (node.attrs || {}) as Record<string, string>
+			posts.push({
+				id: attrs.id,
+				serverId: attrs.server_id || attrs.serverId,
+				timestamp: numberOf(attrs.t ?? attrs.timestamp),
+				views: numberOf(attrs.views),
+				reactions: numberOf(attrs.reactions),
+				attrs
+			})
+		}
+		if (Array.isArray(node.content)) node.content.forEach(visit)
+	}
+	children.forEach(visit)
+	return posts
+}
+
 const parseNewsletterCreateResponse = (response: NewsletterCreateResponse | null): NewsletterMetadata => {
 	if (!response?.id) {
 		throw new Boom('Failed to create newsletter, the response has no id', { statusCode: 400, data: response })
@@ -31,25 +139,12 @@ const parseNewsletterCreateResponse = (response: NewsletterCreateResponse | null
 					directPath: thread.picture.direct_path
 				}
 			: undefined,
-		mute_state: viewer?.mute
+		mute_state: viewer?.mute,
+		raw: response
 	}
 }
 
-const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => {
-	if (typeof result !== 'object' || result === null) {
-		return null
-	}
-
-	if ('id' in result && typeof result.id === 'string') {
-		return result as NewsletterMetadata
-	}
-
-	if ('result' in result && typeof result.result === 'object' && result.result !== null && 'id' in result.result) {
-		return result.result as NewsletterMetadata
-	}
-
-	return null
-}
+const parseNewsletterMetadata = (result: unknown): NewsletterMetadata | null => flattenNewsletterMetadata(result)
 
 export const makeNewsletterSocket = (config: SocketConfig) => {
 	const sock = makeGroupsSocket(config)
@@ -171,8 +266,9 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 			}
 		},
 
-		newsletterFetchMessages: async (jid: string, count: number, since: number, after: number) => {
-			const messageUpdateAttrs: { count: string; since?: string; after?: string } = {
+		newsletterFetchMessages: async (jid: string, count: number, since?: number, after?: number, before?: number) => {
+			validateNewsletterFetchMessages(count, since, after, before)
+			const messageUpdateAttrs: { count: string; since?: string; after?: string; before?: string } = {
 				count: count.toString()
 			}
 			if (typeof since === 'number') {
@@ -181,6 +277,9 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 
 			if (after) {
 				messageUpdateAttrs.after = after.toString()
+			}
+			if (before) {
+				messageUpdateAttrs.before = before.toString()
 			}
 
 			const result = await query({

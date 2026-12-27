@@ -18,7 +18,7 @@ import {
 	jidNormalizedUser
 } from '../WABinary'
 import { makeBusinessSocket } from './business'
-import { extractGroupMetadata } from './groups'
+import { extractGroupMetadata, normalizeGroupJid, parseGroupAcceptInviteResult } from './groups'
 
 export const makeCommunitiesSocket = (config: SocketConfig) => {
 	const sock = makeBusinessSocket(config)
@@ -90,25 +90,16 @@ export const makeCommunitiesSocket = (config: SocketConfig) => {
 	}
 
 	async function parseGroupResult(node: BinaryNode) {
-		logger.info({ node }, 'parseGroupResult')
-		const groupNode = getBinaryNodeChild(node, 'group')
-		if (groupNode) {
-			try {
-				logger.info({ groupNode }, 'groupNode')
-				const metadata = await sock.groupMetadata(`${groupNode.attrs.id}@g.us`)
-				return metadata ? metadata : Optional.empty()
-			} catch (error) {
-				console.error('Error parsing group metadata:', error)
-				return Optional.empty()
-			}
+		const groupNode = getBinaryNodeChild(node, 'group') || getBinaryNodeChild(node, 'community')
+		if (!groupNode) return null
+		try {
+			const jid = normalizeGroupJid(groupNode.attrs.id || groupNode.attrs.jid)
+			if (!jid) return null
+			return (await sock.groupMetadata(jid)) || null
+		} catch (error) {
+			config.logger.warn({ err: error }, 'failed to parse community group result')
+			return null
 		}
-
-		return Optional.empty()
-	}
-
-	const Optional = {
-		empty: () => null,
-		of: (value: null) => (value !== null ? { value } : null)
 	}
 
 	sock.ws.on('CB:ib,,dirty', async (node: BinaryNode) => {
@@ -340,8 +331,11 @@ export const makeCommunitiesSocket = (config: SocketConfig) => {
 		},
 		communityAcceptInvite: async (code: string) => {
 			const results = await communityQuery('@g.us', 'set', [{ tag: 'invite', attrs: { code } }])
-			const result = getBinaryNodeChild(results, 'community')
-			return result?.attrs.jid
+			return parseGroupAcceptInviteResult(results, 'community').jid
+		},
+		communityAcceptInviteDetailed: async (code: string) => {
+			const results = await communityQuery('@g.us', 'set', [{ tag: 'invite', attrs: { code } }])
+			return parseGroupAcceptInviteResult(results, 'community')
 		},
 
 		/**
@@ -468,28 +462,32 @@ export const extractCommunityMetadata = (result: BinaryNode) => {
 		id: communityId,
 		subject: community.attrs.subject || '',
 		subjectOwner: community.attrs.s_o,
-		subjectTime: Number(community.attrs.s_t || 0),
-		size: getBinaryNodeChildren(community, 'participant').length,
-		creation: Number(community.attrs.creation || 0),
+		subjectTime: Number.isFinite(Number(community.attrs.s_t)) && community.attrs.s_t ? Number(community.attrs.s_t) : undefined,
+		size: Number.isFinite(Number(community.attrs.size)) && community.attrs.size ? Number(community.attrs.size) : getBinaryNodeChildren(community, 'participant').length,
+		participantsTruncated:
+			(Number(community.attrs.size) || 0) > getBinaryNodeChildren(community, 'participant').length ||
+			Boolean(getBinaryNodeChild(community, 'participants_truncated')),
+		creation: Number.isFinite(Number(community.attrs.creation)) && community.attrs.creation ? Number(community.attrs.creation) : undefined,
 		owner: community.attrs.creator ? jidNormalizedUser(community.attrs.creator) : undefined,
 		desc,
 		descId,
 		linkedParent: getBinaryNodeChild(community, 'linked_parent')?.attrs.jid || undefined,
 		restrict: !!getBinaryNodeChild(community, 'locked'),
 		announce: !!getBinaryNodeChild(community, 'announcement'),
-		isCommunity: !!getBinaryNodeChild(community, 'parent'),
-		isCommunityAnnounce: !!getBinaryNodeChild(community, 'default_sub_community'),
+		isCommunity: true,
+		isCommunityAnnounce: !!getBinaryNodeChild(community, 'default_sub_community') || !!getBinaryNodeChild(community, 'default_sub_group'),
 		joinApprovalMode: !!getBinaryNodeChild(community, 'membership_approval_mode'),
 		memberAddMode,
-		participants: getBinaryNodeChildren(community, 'participant').map(({ attrs }) => {
-			return {
-				// TODO: IMPLEMENT THE PN/LID FIELDS HERE!!
-				id: attrs.jid!,
-				admin: (attrs.type || null) as GroupParticipant['admin']
-			}
-		}),
-		ephemeralDuration: eph ? +eph : undefined,
-		addressingMode: getBinaryNodeChildString(community, 'addressing_mode')! as GroupMetadata['addressingMode']
+		participants: getBinaryNodeChildren(community, 'participant').map(({ attrs }) => ({
+			id: attrs.jid!,
+			phoneNumber: attrs.phone_number || attrs.phoneNumber || undefined,
+			lid: attrs.lid || undefined,
+			username: attrs.participant_username || attrs.username || undefined,
+			admin: (attrs.type || null) as GroupParticipant['admin']
+		})),
+		ephemeralDuration: eph && Number.isFinite(Number(eph)) ? Number(eph) : undefined,
+		addressingMode: (community.attrs.addressing_mode ||
+			getBinaryNodeChildString(community, 'addressing_mode')) as GroupMetadata['addressingMode']
 	}
 	return metadata
 }

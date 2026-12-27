@@ -83,38 +83,121 @@ export type InteractiveMediaPreparer = (
 		| { document: WAMediaUpload; mimetype: string; fileName?: string }
 ) => Promise<WAMessageContent>
 
+
+const buttonIcon = (button: { icon?: string }) => {
+	if (button.icon === undefined) return {}
+	const icon = String(button.icon).trim()
+	if (!icon || icon.length > 64) {
+		throw new Boom('Native flow button icon must be a non-empty string up to 64 characters', { statusCode: 400 })
+	}
+	return { icon }
+}
+
+export const validateInteractiveHeader = (header: InteractiveHeader) => {
+	const media = [header.image, header.video, header.document, header.location].filter(m => m !== undefined)
+	if (media.length > 1) {
+		throw new Boom('An interactive header can carry only one of image, video, document or location', {
+			statusCode: 400
+		})
+	}
+	if (header.document && !header.mimetype) {
+		throw new Boom('A document header needs a mimetype', { statusCode: 400 })
+	}
+	if (header.location) {
+		const { degreesLatitude, degreesLongitude } = header.location as {
+			degreesLatitude?: number
+			degreesLongitude?: number
+		}
+		if (
+			degreesLatitude !== undefined &&
+			(!Number.isFinite(degreesLatitude) || degreesLatitude < -90 || degreesLatitude > 90)
+		) {
+			throw new Boom('Interactive header location latitude is out of range', { statusCode: 400 })
+		}
+		if (
+			degreesLongitude !== undefined &&
+			(!Number.isFinite(degreesLongitude) || degreesLongitude < -180 || degreesLongitude > 180)
+		) {
+			throw new Boom('Interactive header location longitude is out of range', { statusCode: 400 })
+		}
+	}
+}
+
+export const validateBottomSheetOptions = (
+	sheet: NonNullable<InteractiveMessageOptions['nativeFlow']>['bottomSheet'],
+	buttonCount: number
+) => {
+	if (!sheet) return
+	if (!sheet.buttonText?.trim() || !sheet.title?.trim()) {
+		throw new Boom('bottomSheet needs buttonText and title', { statusCode: 400 })
+	}
+	if (sheet.outside !== undefined && sheet.inlineButtons !== undefined) {
+		throw new Boom('Set outside or inlineButtons in bottomSheet, not both', { statusCode: 400 })
+	}
+	for (const [name, value] of [
+		['outside', sheet.outside],
+		['inlineButtons', sheet.inlineButtons]
+	] as const) {
+		if (value !== undefined && (!Number.isInteger(value) || value < 0 || value > buttonCount)) {
+			throw new Boom(`bottomSheet ${name} must be an integer between 0 and the button count`, { statusCode: 400 })
+		}
+	}
+	const dividers = sheet.dividers ?? []
+	if (
+		dividers.some(value => !Number.isInteger(value) || value < 0 || value >= Math.max(buttonCount, 1)) ||
+		new Set(dividers).size !== dividers.length
+	) {
+		throw new Boom('bottomSheet dividers must be unique button indices in range', { statusCode: 400 })
+	}
+}
+
 /** Builds the proto of one native flow button */
 export const buildNativeFlowButton = (
 	button: NativeFlowButton
 ): proto.Message.InteractiveMessage.NativeFlowMessage.INativeFlowButton => {
 	if (!('type' in button)) {
-		return {
-			name: button.name,
-			buttonParamsJson: button.buttonParamsJson ?? JSON.stringify(button.params ?? {})
+		const icon = buttonIcon(button)
+		if (!Object.keys(icon).length) {
+			return {
+				name: button.name,
+				buttonParamsJson: button.buttonParamsJson ?? JSON.stringify(button.params ?? {})
+			}
 		}
+		let params: Record<string, unknown> = { ...(button.params ?? {}) }
+		if (button.buttonParamsJson) {
+			try {
+				const parsed = JSON.parse(button.buttonParamsJson) as unknown
+				if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
+				params = parsed as Record<string, unknown>
+			} catch {
+				throw new Boom('Native flow buttonParamsJson must be a JSON object to add an icon', { statusCode: 400 })
+			}
+		}
+		return { name: button.name, buttonParamsJson: JSON.stringify({ ...params, ...icon }) }
 	}
 
 	switch (button.type) {
 		case 'quick_reply':
-			return { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: button.text, id: button.id }) }
+			return { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: button.text, id: button.id, ...buttonIcon(button) }) }
 		case 'cta_url':
 			return {
 				name: 'cta_url',
 				buttonParamsJson: JSON.stringify({
 					display_text: button.text,
 					url: button.url,
-					...(button.merchantUrl ? { merchant_url: button.merchantUrl } : {})
+					...(button.merchantUrl ? { merchant_url: button.merchantUrl } : {}),
+					...buttonIcon(button)
 				})
 			}
 		case 'cta_call':
 			return {
 				name: 'cta_call',
-				buttonParamsJson: JSON.stringify({ display_text: button.text, phone_number: button.phoneNumber })
+				buttonParamsJson: JSON.stringify({ display_text: button.text, phone_number: button.phoneNumber, ...buttonIcon(button) })
 			}
 		case 'cta_copy':
 			return {
 				name: 'cta_copy',
-				buttonParamsJson: JSON.stringify({ display_text: button.text, copy_code: button.code })
+				buttonParamsJson: JSON.stringify({ display_text: button.text, copy_code: button.code, ...buttonIcon(button) })
 			}
 		case 'single_select':
 			if (!button.sections.some(section => section.rows.length)) {
@@ -125,6 +208,7 @@ export const buildNativeFlowButton = (
 				name: 'single_select',
 				buttonParamsJson: JSON.stringify({
 					title: button.title,
+					...buttonIcon(button),
 					sections: button.sections.map(section => ({
 						title: section.title,
 						...(section.highlightLabel ? { highlight_label: section.highlightLabel } : {}),
@@ -140,8 +224,29 @@ export const buildNativeFlowButton = (
 		case 'send_location':
 			return {
 				name: 'send_location',
-				buttonParamsJson: JSON.stringify(button.text ? { display_text: button.text } : {})
+				buttonParamsJson: JSON.stringify({
+					...(button.text ? { display_text: button.text } : {}),
+					...buttonIcon(button)
+				})
 			}
+		case 'flow': {
+			if (!button.flowId || !button.text) {
+				throw new Boom('A flow button needs text and flowId', { statusCode: 400 })
+			}
+			return {
+				name: 'galaxy_message',
+				buttonParamsJson: JSON.stringify({
+					flow_message_version: String(button.version ?? 3),
+					flow_token: button.flowToken ?? '',
+					flow_id: String(button.flowId),
+					flow_cta: button.text,
+					flow_action: button.flowAction ?? 'navigate',
+					flow_action_payload: button.flowData ?? {},
+					...(button.mode ? { mode: button.mode } : {}),
+					...buttonIcon(button)
+				})
+			}
+		}
 		default:
 			throw new Boom(
 				`Unknown native flow button type "${(button as { type: string }).type}"; use list for a menu, or pass { name, params } for another flow`,
@@ -263,21 +368,16 @@ const buildBottomSheetParams = (
 		return paramsJson
 	}
 
-	if (!sheet.buttonText || !sheet.title) {
-		throw new Boom('bottomSheet needs buttonText and title', { statusCode: 400 })
-	}
-
-	if (sheet.outside !== undefined && sheet.inlineButtons !== undefined) {
-		throw new Boom('Set outside or inlineButtons in bottomSheet, not both', { statusCode: 400 })
-	}
+	validateBottomSheetOptions(sheet, Number.MAX_SAFE_INTEGER)
 
 	let params: Record<string, unknown> = {}
 	if (paramsJson) {
 		try {
 			const parsed = JSON.parse(paramsJson) as unknown
-			if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-				params = parsed as Record<string, unknown>
+			if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+				throw new Boom('nativeFlow.messageParamsJson must be a JSON object with a bottomSheet', { statusCode: 400 })
 			}
+			params = parsed as Record<string, unknown>
 		} catch {
 			throw new Boom('nativeFlow.messageParamsJson is not valid JSON', { statusCode: 400 })
 		}
@@ -382,6 +482,17 @@ export const buildInteractiveMessage = async (
 		throw new Boom('Set exactly one of interactive.nativeFlow or interactive.carousel', { statusCode: 400 })
 	}
 
+	if (options.header) validateInteractiveHeader(options.header)
+	if (options.nativeFlow) {
+		validateBottomSheetOptions(options.nativeFlow.bottomSheet, options.nativeFlow.buttons.length)
+		options.nativeFlow.buttons.forEach(buildNativeFlowButton)
+	}
+	if (options.carousel) {
+		for (const card of options.carousel.cards) {
+			validateInteractiveHeader(card.header)
+			card.buttons.forEach(buildNativeFlowButton)
+		}
+	}
 	const message: proto.Message.IInteractiveMessage = {}
 	if (options.header) {
 		message.header = await buildInteractiveHeader(options.header, prepareMedia)
@@ -404,7 +515,12 @@ export const buildInteractiveMessage = async (
 			})
 		}
 
-		if (!buttons.some(isListButton) && !sheet) {
+		if (buttons.some(isListButton) && buttons.some(button => !isListButton(button) && !isReplyButton(button))) {
+			logger?.warn(
+				{ names: buttons.map(button => button.name) },
+				'single_select next to a non-reply CTA may not render on all clients; keep list buttons separate or use quick replies'
+			)
+		} else if (!buttons.some(isListButton) && !sheet) {
 			checkNativeFlowButtonGrouping(buttons, logger)
 		}
 

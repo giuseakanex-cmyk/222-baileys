@@ -144,15 +144,18 @@ export interface WAUrlInfo {
 }
 
 // types to generate WA messages
+export type GroupMention = { groupJid: string; groupSubject?: string }
 type Mentionable = {
 	/** list of jids that are mentioned in the accompanying text */
 	mentions?: string[]
 	/** mention all */
 	mentionAll?: boolean
+	groupMentions?: GroupMention[]
 }
 type Contextable = {
 	/** add contextInfo to the message */
 	contextInfo?: proto.IContextInfo
+	disappearingMode?: proto.IDisappearingMode
 }
 type ViewOnce = {
 	viewOnce?: boolean
@@ -191,6 +194,8 @@ export type PollMessageOptions = {
 	 * Emits `pollCreationMessageV6` (unless `toAnnouncementGroup` is set).
 	 */
 	hideParticipantName?: boolean
+	correctAnswer?: string | number
+	pollType?: 'POLL' | 'QUIZ'
 }
 
 export type PollAddOptionOptions = {
@@ -411,6 +416,8 @@ export type GroupInviteInfo = {
 	text: string
 	jid: string
 	subject: string
+	groupType?: proto.Message.GroupInviteMessage.GroupType
+	jpegThumbnail?: Uint8Array
 }
 
 export type WASendableProduct = Omit<proto.Message.ProductMessage.IProductSnapshot, 'productImage'> & {

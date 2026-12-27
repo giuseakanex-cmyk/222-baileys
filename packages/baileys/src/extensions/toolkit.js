@@ -635,7 +635,7 @@ export async function sendGroupInvite(conn, jid, { groupJid, inviteCode, groupNa
     groupInvite: { inviteCode: code, inviteExpiration: expiration, groupJid, groupName, caption: text }
   }, { quoted })
 }
-export async function sendFlow(conn, jid, { text = '', footer = '', title = '', flowId, flowToken = '', flowAction = 'navigate', flowData = {}, buttonText = 'Apri', quoted = null, mentions = [] } = {}) {
+export async function sendFlow(conn, jid, { text = '', footer = '', title = '', flowId, flowToken = '', flowAction = 'navigate', flowData = {}, buttonText = 'Apri', quoted = null, mentions = [], mode = null, version = 3 } = {}) {
   if (!flowId) throw new Error('sendFlow: flowId mancante')
   const IM = proto.Message.InteractiveMessage
   const interactiveMessage = IM.create({
@@ -643,16 +643,17 @@ export async function sendFlow(conn, jid, { text = '', footer = '', title = '', 
     body: IM.Body.create({ text }),
     footer: footer ? IM.Footer.create({ text: footer }) : undefined,
     nativeFlowMessage: IM.NativeFlowMessage.create({
-      messageVersion: 3,
+      messageVersion: Number(version) || 3,
       buttons: [{
         name: 'galaxy_message',
         buttonParamsJson: JSON.stringify({
-          flow_message_version: '3',
+          flow_message_version: String(version),
           flow_token: flowToken,
           flow_id: String(flowId),
           flow_cta: buttonText,
           flow_action: flowAction,
-          flow_action_payload: flowData
+          flow_action_payload: flowData,
+          ...(mode ? { mode } : {})
         })
       }]
     }),

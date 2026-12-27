@@ -55,6 +55,57 @@ export const collectGroupMetadataLidMappings = (metadata: GroupMetadata): LIDMap
 	return pairs
 }
 
+
+export const normalizeGroupJid = (id: string | undefined): string | undefined => {
+	if (!id) return undefined
+	return id.includes('@') ? id : jidEncode(id, 'g.us')
+}
+
+export type GroupAcceptInviteResult = {
+	jid?: string
+	membershipApprovalRequest: boolean
+	attrs: Record<string, string>
+}
+
+export const parseGroupAcceptInviteResult = (
+	result: BinaryNode,
+	kind: 'group' | 'community' = 'group'
+): GroupAcceptInviteResult => {
+	const node = getBinaryNodeChild(result, kind) || getBinaryNodeChild(result, 'group') || getBinaryNodeChild(result, 'community')
+	const approval =
+		getBinaryNodeChild(result, 'membership_approval_request') ||
+		(node && getBinaryNodeChild(node, 'membership_approval_request'))
+	return {
+		jid: normalizeGroupJid(node?.attrs.jid || node?.attrs.id),
+		membershipApprovalRequest: Boolean(approval),
+		attrs: { ...(node?.attrs || {}), ...(approval?.attrs || {}) }
+	}
+}
+
+export const fetchTruncatedGroupParticipants = async <T>(
+	metadata: Pick<GroupMetadata, 'participants' | 'size' | 'participantsTruncated'>,
+	fetchBatch: (offset: number, limit: number) => Promise<T[]>,
+	batchSize = 100
+): Promise<Array<GroupMetadata['participants'][number] | T>> => {
+	const limit = Math.max(1, Math.min(500, Math.floor(batchSize) || 100))
+	const participants: Array<GroupMetadata['participants'][number] | T> = [...metadata.participants]
+	if (!metadata.participantsTruncated) return participants
+	const target = metadata.size && metadata.size > participants.length ? metadata.size : undefined
+	while (!target || participants.length < target) {
+		const batch = await fetchBatch(participants.length, limit)
+		if (!batch.length) break
+		participants.push(...batch)
+		if (batch.length < limit) break
+	}
+	return participants
+}
+
+const finiteNumber = (value: string | undefined): number | undefined => {
+	if (value === undefined || value === '') return undefined
+	const parsed = Number(value)
+	return Number.isFinite(parsed) ? parsed : undefined
+}
+
 export const makeGroupsSocket = (config: SocketConfig) => {
 	const sock = makeChatsSocket(config)
 	const { authState, ev, query, upsertMessage, learnUsernames, learnLIDMappings } = sock
@@ -277,8 +328,11 @@ export const makeGroupsSocket = (config: SocketConfig) => {
 		},
 		groupAcceptInvite: async (code: string) => {
 			const results = await groupQuery('@g.us', 'set', [{ tag: 'invite', attrs: { code } }])
-			const result = getBinaryNodeChild(results, 'group')
-			return result?.attrs.jid
+			return parseGroupAcceptInviteResult(results, 'group').jid
+		},
+		groupAcceptInviteDetailed: async (code: string) => {
+			const results = await groupQuery('@g.us', 'set', [{ tag: 'invite', attrs: { code } }])
+			return parseGroupAcceptInviteResult(results, 'group')
 		},
 
 		/**
@@ -451,7 +505,7 @@ export const extractGroupMetadata = (result: BinaryNode) => {
 		descOwner = descChild.attrs.participant ? jidNormalizedUser(descChild.attrs.participant) : undefined
 		descOwnerPn = descChild.attrs.participant_pn ? jidNormalizedUser(descChild.attrs.participant_pn) : undefined
 		descOwnerUsername = descChild.attrs.participant_username || undefined
-		descTime = +descChild.attrs.t!
+		descTime = finiteNumber(descChild.attrs.t)
 		descId = descChild.attrs.id
 	}
 
@@ -469,9 +523,12 @@ export const extractGroupMetadata = (result: BinaryNode) => {
 		subjectOwner: group.attrs.s_o,
 		subjectOwnerPn: group.attrs.s_o_pn,
 		subjectOwnerUsername: group.attrs.s_o_username,
-		subjectTime: +group.attrs.s_t!,
-		size: group.attrs.size ? +group.attrs.size : getBinaryNodeChildren(group, 'participant').length,
-		creation: +group.attrs.creation!,
+		subjectTime: finiteNumber(group.attrs.s_t),
+		size: finiteNumber(group.attrs.size) ?? getBinaryNodeChildren(group, 'participant').length,
+		participantsTruncated:
+			(finiteNumber(group.attrs.size) ?? 0) > getBinaryNodeChildren(group, 'participant').length ||
+			Boolean(getBinaryNodeChild(group, 'participants_truncated')),
+		creation: finiteNumber(group.attrs.creation),
 		owner: group.attrs.creator ? jidNormalizedUser(group.attrs.creator) : undefined,
 		ownerPn: group.attrs.creator_pn ? jidNormalizedUser(group.attrs.creator_pn) : undefined,
 		ownerUsername: group.attrs.creator_username || undefined,
@@ -501,7 +558,7 @@ export const extractGroupMetadata = (result: BinaryNode) => {
 				admin: (attrs.type || null) as GroupParticipant['admin']
 			}
 		}),
-		ephemeralDuration: eph ? +eph : undefined
+		ephemeralDuration: finiteNumber(eph)
 	}
 	return metadata
 }

@@ -224,6 +224,21 @@ const richImageUrl = value => {
     ...(value?.sourceUrl ? { sourceUrl: richUrl(value.sourceUrl) } : {})
   }
 }
+
+export function extractInlineEntities(text = '') {
+  const source = String(text || '')
+  const entities = []
+  const pattern = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s)]+)|\*\*([^*]+)\*\*|`([^`]+)`/g
+  let match
+  while ((match = pattern.exec(source)) !== null) {
+    if (match[1] && match[2]) entities.push({ type: 'link', text: match[1], url: match[2], offset: match.index, length: match[0].length })
+    else if (match[3]) entities.push({ type: 'link', text: match[3], url: match[3], offset: match.index, length: match[3].length })
+    else if (match[4]) entities.push({ type: 'bold', text: match[4], offset: match.index, length: match[0].length })
+    else if (match[5]) entities.push({ type: 'code', text: match[5], offset: match.index, length: match[0].length })
+  }
+  return entities
+}
+export const extractIE = extractInlineEntities
 const richSubmessages = blocks => blocks.map(block => {
   if (block.type === 'table') {
     const rows = block.rows.map(row => Array.isArray(row) ? row : Object.values(row))
@@ -342,9 +357,22 @@ const richUnified = (blocks, submessages, responseId) => ({
       return { __typename: 'GenAIUnifiedResponseSection', view_model: { primitive: { language: code.codeLanguage, code_blocks: code.codeBlocks.map(block => ({ content: block.codeContent, type: highlightNames[block.highlightType] || 'DEFAULT' })), __typename: 'GenAICodeUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
     }
     if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TEXT) {
-      return { __typename: 'GenAIUnifiedResponseSection', view_model: { primitive: { text: submessage.messageText, inline_entities: submessage.inlineEntities || [], __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+      return { __typename: 'GenAIUnifiedResponseSection', view_model: { primitive: { text: submessage.messageText, inline_entities: extractInlineEntities(submessage.messageText || ''), __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
     }
-    return {}
+    const fallback = block?.type === 'image'
+      ? [block.text, block.url].filter(Boolean).join('\n')
+      : block?.type === 'gridImage'
+        ? block.urls.map(item => typeof item === 'string' ? item : item?.url || item?.imageHighResUrl || '').filter(Boolean).join('\n')
+        : block?.type === 'dynamic'
+          ? block.url
+          : block?.type === 'map'
+            ? `https://maps.google.com/?q=${block.latitude},${block.longitude}`
+            : block?.type === 'reels'
+              ? block.items.map(item => [item?.title, item?.videoUrl || item?.url].filter(Boolean).join(' ')).filter(Boolean).join('\n')
+              : block?.type === 'latex'
+                ? block.text
+                : ''
+    return { __typename: 'GenAIUnifiedResponseSection', view_model: { primitive: { text: fallback, inline_entities: extractInlineEntities(fallback), __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
   })
 })
 const quotedContext = (quoted, jid, userJid) => {
@@ -402,12 +430,14 @@ export function buildRichMessage(input, { mentions = [], disclaimerText = '', qu
 }
 export async function sendRichMessage(conn, jid, input, { quoted = null, mentions = [], fallbackText = false, disclaimerText = '' } = {}) {
   const builder = input instanceof AIRichBuilder ? input : new AIRichBuilder().text(input)
-  if (fallbackText) return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
+  if (fallbackText === true) return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
   try {
     const content = buildRichMessage(builder, { mentions, disclaimerText, quoted, jid, userJid: conn.user?.id })
     return await relay(conn, jid, content, { quoted: null })
-  } catch {
-    return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
+  } catch (error) {
+    conn?.logger?.warn?.({ err: error }, 'rich message failed')
+    if (fallbackText === 'on-error') return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
+    throw error
   }
 }
 export const sendTable = (conn, jid, rows, { title = '', headers = null, headerText = '', footerText = '', suggestions = [], quoted = null, mentions = [], fallbackText = false } = {}) => {

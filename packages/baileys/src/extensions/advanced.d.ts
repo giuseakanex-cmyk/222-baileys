@@ -7,6 +7,8 @@ export declare const buildRichMessage: any
 export declare const createEventRsvpTracker: any
 export declare const createPollTracker: any
 export declare const ephemeral: any
+export declare const extractIE: any
+export declare const extractInlineEntities: any
 export declare const fetchUsernames: any
 export declare const formatCodeBlock: any
 export declare const formatTable: any
