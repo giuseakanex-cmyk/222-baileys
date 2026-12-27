@@ -203,9 +203,9 @@ export function richMenuCard({ title = '', subtitle = '', tabs = [], fallbackTex
   const components = [
     ...(title ? [{ component: 'Text', text: String(title), variant: 'h2' }] : []),
     ...(subtitle ? [{ component: 'Text', text: String(subtitle), variant: 'caption' }] : []),
-    { component: 'Tabs', tabs: cleanTabs.map(tab => ({ title: tab.title, child: { component: 'Column', children: [{ component: 'ChoicePicker', label: `${tab.title} · ${tab.options.length}`, variant: 'mutuallyExclusive', displayStyle: 'checkbox', options: tab.options, value: { '@path': '/selected' } }] } })) },
-    { component: 'Text', text: String(selectedLabel), variant: 'body' },
-    { component: 'Button', variant: 'primary', child: { component: 'Text', text: String(submitLabel), variant: 'body' }, action: { event: { name: String(actionName), context: { selected: { '@path': '/selected' } } } } }
+    { component: 'Tabs', tabs: cleanTabs.map(tab => ({ title: tab.title, child: { component: 'ChoicePicker', label: `${tab.title} · ${tab.options.length}`, variant: 'mutuallyExclusive', displayStyle: 'checkbox', filterable: false, options: tab.options, value: { '@path': '/selected' } } })) },
+    { component: 'Text', text: { '@call': 'formatString', args: { value: `${String(selectedLabel)}: \${/selected}` } }, variant: 'body' },
+    { component: 'Button', variant: 'default', child: { component: 'Text', text: String(submitLabel), variant: 'body' }, '@checks': [{ condition: { '@call': 'required', args: { value: { '@path': '/selected' } } }, message: 'Scegli un comando' }], action: { event: { name: String(actionName), userMessage: { '@call': 'formatString', args: { value: '\${/selected}' } }, context: { selected: { '@path': '/selected' } } } } }
   ]
   return { components, fallbackText: fallback, ...(palette ? { palette } : {}), data: { selected: [] } }
 }

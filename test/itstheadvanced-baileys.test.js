@@ -94,6 +94,18 @@ test('advanced rich builders payload mock', async () => {
   assert.equal(picker.variant, 'mutuallyExclusive')
   assert.equal(picker.displayStyle, 'checkbox')
   assert.deepEqual(picker.value, { '@path': '/selected' })
+  assert.equal(picker.filterable, false)
+  const tabs = components.find(component => component.component === 'Tabs')
+  assert.equal(components.find(component => component.id === tabs.tabs[0].child).component, 'ChoicePicker')
+  const selectedText = components.find(component => component.component === 'Text' && component.text?.['@call'] === 'formatString')
+  assert.equal(selectedText.text.args.value, 'Comando scelto: ${/selected}')
+  const submit = components.find(component => component.component === 'Button')
+  assert.equal(submit.variant, 'default')
+  assert.equal(submit['@checks'][0].condition['@call'], 'required')
+  assert.deepEqual(submit['@checks'][0].condition.args.value, { '@path': '/selected' })
+  assert.equal(submit.action.event.name, 'rich_menu_submit')
+  assert.equal(submit.action.event.userMessage.args.value, '${/selected}')
+  assert.deepEqual(submit.action.event.context.selected, { '@path': '/selected' })
 })
 test('advanced commerce quiz sticker payload mock', async () => {
   const sent = []

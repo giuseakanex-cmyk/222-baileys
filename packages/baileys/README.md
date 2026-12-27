@@ -7,7 +7,7 @@
 **Full WhiskeySockets Baileys source with integrated extensions and VoIP in the monorepo**: real buttons, lists, carousels, audio stickers, newsletters, LID/PN identity, link previews, AI Rich messages and A2UI cards.
 
 ![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)
-![Version](https://img.shields.io/badge/Version-8.0.1-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
+![Version](https://img.shields.io/badge/Version-8.0.2-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
 ![VoIP](https://img.shields.io/badge/VoIP-voice_and_video_calls-128C7E?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 
