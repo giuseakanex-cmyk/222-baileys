@@ -13,6 +13,7 @@ import * as calls from './calls.js'
 import * as protocol from './protocol.js'
 import * as fun from './fun.js'
 import * as transport from './transport.js'
+import * as responses from './responses.js'
 
 export * from './helpers.js'
 export * from './jid.js'
@@ -27,7 +28,8 @@ export * from './calls.js'
 export * from './protocol.js'
 export * from './fun.js'
 export * from './transport.js'
-export const baileysVersion = '8.0.6'
+export * from './responses.js'
+export const baileysVersion = '8.0.7'
 export const version222 = '1.0.18'
 export function print222Banner(stream = process.stdout) {
   const text = '222 baileys online!'
@@ -65,7 +67,7 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.rateLimiter = limiter
   conn.lidPnMap = lidPnMap
   conn.sendQueued = (jid, content, opts) => limiter.run(() => conn.sendMessage(jid, content, opts))
-  for (const [name, fn] of Object.entries({ ...helpers, ...extras, ...advanced, ...toolkit, ...plus, ...frontier, ...next, ...protocol, ...fun })) {
+  for (const [name, fn] of Object.entries({ ...helpers, ...extras, ...advanced, ...toolkit, ...plus, ...frontier, ...next, ...protocol, ...fun, ...responses })) {
     if (typeof fn === 'function' && name.startsWith('send')) {
       conn[name] = (...args) => limiter.run(() => fn(conn, ...args))
       conn[name].__222Plus = name
@@ -124,6 +126,8 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.funCapabilities = () => fun.funCapabilities(conn)
   conn.createHistoryChunkTracker = options => transport.createHistoryChunkTracker(options)
   conn.targetedRelayCapabilities = () => transport.targetedRelayCapabilities(conn)
+  conn.decodeResponse = (message, options) => responses.decodeResponse(message, options)
+  conn.getPollResultSnapshot = (input, options) => responses.getPollResultSnapshot(input, { lidPnMap, ...options })
   conn.channels = plus.channelTools(conn)
   conn.memberLabels = new plus.MemberLabelStore()
   conn.setMemberLabel = (groupJid, userJid, label) => plus.setMemberLabel(conn, groupJid, userJid, label)
@@ -139,4 +143,4 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   return conn
 }
 export default baileys.default ?? baileys
-export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, calls, protocol, fun, transport, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
+export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, calls, protocol, fun, transport, responses, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }

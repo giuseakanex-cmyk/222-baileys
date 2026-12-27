@@ -7,7 +7,7 @@
 **Full WhiskeySockets Baileys source with integrated extensions and VoIP in the monorepo**: real buttons, lists, carousels, audio stickers, newsletters, LID/PN identity, link previews, AI Rich messages and A2UI cards.
 
 ![Node](https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)
-![Version](https://img.shields.io/badge/Version-8.0.6-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
+![Version](https://img.shields.io/badge/Version-8.0.7-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)
 ![VoIP](https://img.shields.io/badge/VoIP-voice_and_video_calls-128C7E?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 
@@ -37,6 +37,12 @@
 | AI Rich suggestion pills | `suggestSection`, table `suggestions` |
 | Native A2UI cards, tabs and radio menus | `sendA2uiCard`, `sendRichMenuTabs` |
 | Native bottom-sheet menus (quick replies + bottom_sheet params) | `sendBottomSheetMenu` |
+| Unified button, list, native-flow, A2UI, poll and event response decoding | `decodeResponse` |
+| Poll result snapshots with clean voter names | `getPollResultSnapshot`, `sendPollResultSnapshot` |
+| Event invites with reminder, location and call link, plus text fallback | `sendEventInvite` |
+| Location request cancellation | `cancelLocationRequest` |
+| History chunk dedup, gap and bounded retry state | `HistoryChunkTracker` |
+| Rich task, progress and tip sections on verified text/table/suggestion primitives | `sendRichTask`, `sendRichProgress`, `sendRichTip` |
 | Button and carousel builders | `ButtonBuilder`, `CarouselBuilder` |
 | Sticker packs, payments, products, orders | Commerce helpers |
 | Status mentions and group status | Included |

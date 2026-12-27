@@ -11,11 +11,12 @@ export * from './calls.js'
 export * from './protocol.js'
 export * from './fun.js'
 export * from './transport.js'
+export * from './responses.js'
 export declare const RateLimiter: any
 export declare const advanced: any
 export declare const backoffDelay: any
 export declare const baileys: any
-export declare const baileysVersion: '8.0.3'
+export declare const baileysVersion: '8.0.7'
 export declare function create222Socket(options?: Record<string, unknown>, config?: { rateLimit?: Record<string, unknown>, lidPnMap?: unknown, banner?: boolean }): any
 export declare const disconnectAction: any
 export declare const extras: any
@@ -29,6 +30,7 @@ export declare const protocol: any
 export declare const fun: any
 export declare const next: any
 export declare const transport: any
+export declare const responses: any
 export declare const plus: any
 export declare const sleep: any
 export declare const toolkit: any
