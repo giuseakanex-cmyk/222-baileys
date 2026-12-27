@@ -205,7 +205,7 @@ export function richMenuCard({ title = '', subtitle = '', tabs = [], fallbackTex
     ...(subtitle ? [{ component: 'Text', text: String(subtitle), variant: 'caption' }] : []),
     { component: 'Tabs', tabs: cleanTabs.map(tab => ({ title: tab.title, child: { component: 'Column', children: [{ component: 'ChoicePicker', label: `${tab.title} · ${tab.options.length}`, variant: 'mutuallyExclusive', displayStyle: 'checkbox', options: tab.options, value: { '@path': '/selected' } }] } })) },
     { component: 'Text', text: String(selectedLabel), variant: 'body' },
-    { component: 'Button', child: { component: 'Text', text: String(submitLabel) }, action: { event: { name: String(actionName), context: { selected: { '@path': '/selected' } } } } }
+    { component: 'Button', variant: 'primary', child: { component: 'Text', text: String(submitLabel), variant: 'body' }, action: { event: { name: String(actionName), context: { selected: { '@path': '/selected' } } } } }
   ]
   return { components, fallbackText: fallback, ...(palette ? { palette } : {}), data: { selected: [] } }
 }
