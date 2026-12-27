@@ -302,13 +302,9 @@ const gatherReplies = (
 	}
 
 	const other = buttons.find(button => !isListButton(button) && !isReplyButton(button))
+
 	if (other) {
-		throw new Boom(
-			`iPhone hides a message that has a single_select next to a ${other.name} button; send them in two messages`,
-			{
-				statusCode: 400
-			}
-		)
+		return { buttons, sheet }
 	}
 
 	const rows = buttons.filter(isReplyButton).map(button => {
