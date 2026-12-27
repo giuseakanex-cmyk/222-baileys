@@ -12,6 +12,7 @@ import * as next from './next.js'
 import * as calls from './calls.js'
 import * as protocol from './protocol.js'
 import * as fun from './fun.js'
+import * as transport from './transport.js'
 
 export * from './helpers.js'
 export * from './jid.js'
@@ -25,6 +26,7 @@ export * from './next.js'
 export * from './calls.js'
 export * from './protocol.js'
 export * from './fun.js'
+export * from './transport.js'
 export const baileysVersion = '8.0.6'
 export const version222 = '1.0.18'
 export function print222Banner(stream = process.stdout) {
@@ -120,6 +122,8 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.protocolCapabilities = () => protocol.protocolCapabilities(conn)
   conn.fun222 = Object.fromEntries(Object.entries(fun).map(([name, fn]) => [name, (...args) => fn(conn, ...args)]))
   conn.funCapabilities = () => fun.funCapabilities(conn)
+  conn.createHistoryChunkTracker = options => transport.createHistoryChunkTracker(options)
+  conn.targetedRelayCapabilities = () => transport.targetedRelayCapabilities(conn)
   conn.channels = plus.channelTools(conn)
   conn.memberLabels = new plus.MemberLabelStore()
   conn.setMemberLabel = (groupJid, userJid, label) => plus.setMemberLabel(conn, groupJid, userJid, label)
@@ -135,4 +139,4 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   return conn
 }
 export default baileys.default ?? baileys
-export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, calls, protocol, fun, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
+export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, calls, protocol, fun, transport, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
