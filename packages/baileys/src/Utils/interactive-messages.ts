@@ -83,13 +83,13 @@ export type InteractiveMediaPreparer = (
 		| { document: WAMediaUpload; mimetype: string; fileName?: string }
 ) => Promise<WAMessageContent>
 
-
 const buttonIcon = (button: { icon?: string }) => {
 	if (button.icon === undefined) return {}
 	const icon = String(button.icon).trim()
 	if (!icon || icon.length > 64) {
 		throw new Boom('Native flow button icon must be a non-empty string up to 64 characters', { statusCode: 400 })
 	}
+
 	return { icon }
 }
 
@@ -100,9 +100,11 @@ export const validateInteractiveHeader = (header: InteractiveHeader) => {
 			statusCode: 400
 		})
 	}
+
 	if (header.document && !header.mimetype) {
 		throw new Boom('A document header needs a mimetype', { statusCode: 400 })
 	}
+
 	if (header.location) {
 		const { degreesLatitude, degreesLongitude } = header.location as {
 			degreesLatitude?: number
@@ -114,6 +116,7 @@ export const validateInteractiveHeader = (header: InteractiveHeader) => {
 		) {
 			throw new Boom('Interactive header location latitude is out of range', { statusCode: 400 })
 		}
+
 		if (
 			degreesLongitude !== undefined &&
 			(!Number.isFinite(degreesLongitude) || degreesLongitude < -180 || degreesLongitude > 180)
@@ -131,9 +134,11 @@ export const validateBottomSheetOptions = (
 	if (!sheet.buttonText?.trim() || !sheet.title?.trim()) {
 		throw new Boom('bottomSheet needs buttonText and title', { statusCode: 400 })
 	}
+
 	if (sheet.outside !== undefined && sheet.inlineButtons !== undefined) {
 		throw new Boom('Set outside or inlineButtons in bottomSheet, not both', { statusCode: 400 })
 	}
+
 	for (const [name, value] of [
 		['outside', sheet.outside],
 		['inlineButtons', sheet.inlineButtons]
@@ -142,6 +147,7 @@ export const validateBottomSheetOptions = (
 			throw new Boom(`bottomSheet ${name} must be an integer between 0 and the button count`, { statusCode: 400 })
 		}
 	}
+
 	const dividers = sheet.dividers ?? []
 	if (
 		dividers.some(value => !Number.isInteger(value) || value < 0 || value >= Math.max(buttonCount, 1)) ||
@@ -163,6 +169,7 @@ export const buildNativeFlowButton = (
 				buttonParamsJson: button.buttonParamsJson ?? JSON.stringify(button.params ?? {})
 			}
 		}
+
 		let params: Record<string, unknown> = { ...(button.params ?? {}) }
 		if (button.buttonParamsJson) {
 			try {
@@ -173,12 +180,16 @@ export const buildNativeFlowButton = (
 				throw new Boom('Native flow buttonParamsJson must be a JSON object to add an icon', { statusCode: 400 })
 			}
 		}
+
 		return { name: button.name, buttonParamsJson: JSON.stringify({ ...params, ...icon }) }
 	}
 
 	switch (button.type) {
 		case 'quick_reply':
-			return { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: button.text, id: button.id, ...buttonIcon(button) }) }
+			return {
+				name: 'quick_reply',
+				buttonParamsJson: JSON.stringify({ display_text: button.text, id: button.id, ...buttonIcon(button) })
+			}
 		case 'cta_url':
 			return {
 				name: 'cta_url',
@@ -192,7 +203,11 @@ export const buildNativeFlowButton = (
 		case 'cta_call':
 			return {
 				name: 'cta_call',
-				buttonParamsJson: JSON.stringify({ display_text: button.text, phone_number: button.phoneNumber, ...buttonIcon(button) })
+				buttonParamsJson: JSON.stringify({
+					display_text: button.text,
+					phone_number: button.phoneNumber,
+					...buttonIcon(button)
+				})
 			}
 		case 'cta_copy':
 			return {
@@ -233,6 +248,7 @@ export const buildNativeFlowButton = (
 			if (!button.flowId || !button.text) {
 				throw new Boom('A flow button needs text and flowId', { statusCode: 400 })
 			}
+
 			return {
 				name: 'galaxy_message',
 				buttonParamsJson: JSON.stringify({
@@ -247,6 +263,7 @@ export const buildNativeFlowButton = (
 				})
 			}
 		}
+
 		default:
 			throw new Boom(
 				`Unknown native flow button type "${(button as { type: string }).type}"; use list for a menu, or pass { name, params } for another flow`,
@@ -377,6 +394,7 @@ const buildBottomSheetParams = (
 			if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
 				throw new Boom('nativeFlow.messageParamsJson must be a JSON object with a bottomSheet', { statusCode: 400 })
 			}
+
 			params = parsed as Record<string, unknown>
 		} catch {
 			throw new Boom('nativeFlow.messageParamsJson is not valid JSON', { statusCode: 400 })
@@ -487,12 +505,14 @@ export const buildInteractiveMessage = async (
 		validateBottomSheetOptions(options.nativeFlow.bottomSheet, options.nativeFlow.buttons.length)
 		options.nativeFlow.buttons.forEach(buildNativeFlowButton)
 	}
+
 	if (options.carousel) {
 		for (const card of options.carousel.cards) {
 			validateInteractiveHeader(card.header)
 			card.buttons.forEach(buildNativeFlowButton)
 		}
 	}
+
 	const message: proto.Message.IInteractiveMessage = {}
 	if (options.header) {
 		message.header = await buildInteractiveHeader(options.header, prepareMedia)

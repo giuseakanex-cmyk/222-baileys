@@ -192,16 +192,29 @@ const MEDIA_CACHE_FILE_FIELDS = [
 const mediaCacheCallerFields = (message: AnyMediaMessageContent, mediaType: string) => {
 	const record = message as Record<string, unknown>
 	const fields: Record<string, unknown> = {}
-	for (const field of ['mimetype', 'fileName', 'ptv', 'gifPlayback', 'ptt', 'isAnimated', 'width', 'height', 'seconds']) {
+	for (const field of [
+		'mimetype',
+		'fileName',
+		'ptv',
+		'gifPlayback',
+		'ptt',
+		'isAnimated',
+		'width',
+		'height',
+		'seconds'
+	]) {
 		if (record[field] !== undefined) fields[field] = record[field]
 	}
+
 	if (record.jpegThumbnail !== undefined) {
 		fields.jpegThumbnail = sha256(Buffer.from(String(record.jpegThumbnail))).toString('hex')
 	}
+
 	if (record.waveform !== undefined) {
 		const bytes = mediaBufferBytes(record.waveform)
 		fields.waveform = bytes ? sha256(bytes).toString('hex') : String(record.waveform)
 	}
+
 	return JSON.stringify({ mediaType, ...fields })
 }
 
@@ -218,14 +231,17 @@ export const applyMediaCacheHit = (
 			if (source[field] !== undefined && source[field] !== null) fresh[field] = source[field]
 		}
 	}
+
 	for (const [field, value] of Object.entries(uploadData)) {
 		if (field !== 'media' && value !== undefined) fresh[field] = value
 	}
-	const obj = proto.Message.fromObject({ [`${mediaType}Message`]: fresh } as proto.IMessage)
+
+	const obj = proto.Message.fromObject({ [`${mediaType}Message`]: fresh })
 	if (uploadData.ptv) {
 		obj.ptvMessage = obj.videoMessage
 		delete obj.videoMessage
 	}
+
 	if (obj.stickerMessage) obj.stickerMessage.stickerSentTs = Date.now()
 	return obj
 }
@@ -245,6 +261,7 @@ const mediaDedupeKey = async (message: AnyMediaMessageContent, options: MessageC
 		if (!bytes.length || bytes.length > 64 * 1024 * 1024) return null
 		return `${variant}:sha256:${sha256(bytes).toString('hex')}:${caller}`
 	}
+
 	if (media && typeof media === 'object' && 'url' in media && media.url) {
 		const url = String(media.url)
 		if (!/^(https?:|data:)/i.test(url)) {
@@ -256,8 +273,10 @@ const mediaDedupeKey = async (message: AnyMediaMessageContent, options: MessageC
 				return null
 			}
 		}
+
 		return `${variant}:${url}:${caller}`
 	}
+
 	return null
 }
 
@@ -820,7 +839,7 @@ export const generateWAMessageContent = async (
 		m.messageContextInfo.messageAddOnDurationInSecs = message.type === 1 ? message.time || 86400 : 0
 	} else if (hasNonNullishProperty(message, 'keep') || hasNonNullishProperty(message, 'unkeep')) {
 		const undo = !hasNonNullishProperty(message, 'keep')
-		const key = undo ? (message as { unkeep: WAMessageKey }).unkeep : (message as { keep: WAMessageKey }).keep
+		const key = undo ? message.unkeep : message.keep
 		if (!key.id || !key.remoteJid) {
 			throw new Boom('keep and unkeep require the key of the message', { statusCode: 400 })
 		}
@@ -927,9 +946,13 @@ export const generateWAMessageContent = async (
 			typeof message.poll.correctAnswer === 'number'
 				? message.poll.values[message.poll.correctAnswer]
 				: message.poll.correctAnswer
-		if (message.poll.correctAnswer !== undefined && (!correctAnswerName || !message.poll.values.includes(correctAnswerName))) {
+		if (
+			message.poll.correctAnswer !== undefined &&
+			(!correctAnswerName || !message.poll.values.includes(correctAnswerName))
+		) {
 			throw new Boom('poll.correctAnswer must be one of the poll values or its index', { statusCode: 400 })
 		}
+
 		const pollCreationMessage: proto.Message.IPollCreationMessage = {
 			name: message.poll.name,
 			...(correctAnswerName
@@ -1042,8 +1065,10 @@ export const generateWAMessageContent = async (
 			if (!inner) break
 			target = inner
 		}
+
 		return target
 	}
+
 	const applyContext = (patch: proto.IContextInfo) => {
 		const target = contextTarget()
 		const type = getContentType(target) as Extract<keyof proto.IMessage, MessageWithContextInfo> | undefined
@@ -1084,6 +1109,7 @@ export const generateWAMessageContent = async (
 			delete payload.contextInfo.businessMessageForwardInfo
 			delete payload.contextInfo.forwardedAiBotMessageInfo
 		}
+
 		m = {
 			protocolMessage: {
 				key: message.edit,
@@ -1277,15 +1303,17 @@ export const getContentType = (content: proto.IMessage | undefined | null) => {
 	}
 }
 
-export const wrapLimitSharingMessage = (content: WAMessageContent): WAMessageContent =>
-	({ limitSharingMessage: { message: content } }) as WAMessageContent
+export const wrapLimitSharingMessage = (content: WAMessageContent): WAMessageContent => ({
+	limitSharingMessage: { message: content }
+})
 
-export const wrapSpoilerMessage = (content: WAMessageContent): WAMessageContent =>
-	({ spoilerMessage: { message: content } }) as WAMessageContent
+export const wrapSpoilerMessage = (content: WAMessageContent): WAMessageContent => ({
+	spoilerMessage: { message: content }
+})
 
-export const wrapLottieStickerMessage = (content: WAMessageContent): WAMessageContent =>
-	({ lottieStickerMessage: { message: content } }) as WAMessageContent
-
+export const wrapLottieStickerMessage = (content: WAMessageContent): WAMessageContent => ({
+	lottieStickerMessage: { message: content }
+})
 
 /**
  * Normalizes ephemeral, view once messages to regular message content
@@ -1503,8 +1531,8 @@ export const updateMessageWithEventResponse = (
 ) => {
 	const authorID = getKeyAuthor(update.eventResponseMessageKey)
 	const existing = (msg.eventResponses || []).find(r => getKeyAuthor(r.eventResponseMessageKey) === authorID)
-	const existingTs = getEventResponseTimestampMs(existing as EventResponseEntry | undefined)
-	const incomingTs = getEventResponseTimestampMs(update as EventResponseEntry)
+	const existingTs = getEventResponseTimestampMs(existing)
+	const incomingTs = getEventResponseTimestampMs(update)
 	// WAWebPrepareEventResponsesToUpsert: ignore an older RSVP arriving after a newer one
 	if (existingTs !== undefined && incomingTs !== undefined && existingTs > incomingTs) {
 		return

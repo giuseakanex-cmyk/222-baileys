@@ -71,10 +71,8 @@ describe('protocol hardening', () => {
 					content: [{ tag: 'message', attrs: { id: 'm1', server_id: 's1', t: '1700000000', views: '9' } }]
 				}
 			]
-		} as any)
-		expect(posts).toEqual([
-			expect.objectContaining({ id: 'm1', serverId: 's1', timestamp: 1700000000, views: 9 })
-		])
+		})
+		expect(posts).toEqual([expect.objectContaining({ id: 'm1', serverId: 's1', timestamp: 1700000000, views: 9 })])
 	})
 
 	it('parses group metadata without NaN and flags truncated participants', () => {
@@ -88,7 +86,7 @@ describe('protocol hardening', () => {
 					content: [{ tag: 'participant', attrs: { jid: '15550000001@s.whatsapp.net' } }]
 				}
 			]
-		} as any)
+		})
 		expect(meta.id).toBe('123@g.us')
 		expect(meta.subjectTime).toBeUndefined()
 		expect(meta.creation).toBeUndefined()
@@ -99,7 +97,8 @@ describe('protocol hardening', () => {
 	it('batches truncated participants through a caller fetcher', async () => {
 		const all = await fetchTruncatedGroupParticipants(
 			{ participants: [{ id: 'a' } as any], size: 3, participantsTruncated: true },
-			async (offset, limit) => Array.from({ length: Math.min(limit, 3 - offset) }, (_, i) => ({ id: `p${offset + i}` })),
+			async (offset, limit) =>
+				Array.from({ length: Math.min(limit, 3 - offset) }, (_, i) => ({ id: `p${offset + i}` })),
 			1
 		)
 		expect(all).toHaveLength(3)
@@ -145,7 +144,7 @@ describe('protocol hardening', () => {
 					]
 				}
 			]
-		} as any)
+		})
 		expect(meta.id).toBe('999@g.us')
 		expect(meta.isCommunity).toBe(true)
 		expect(meta.isCommunityAnnounce).toBe(true)
@@ -189,6 +188,7 @@ describe('protocol hardening', () => {
 			uploads++
 			return { imageMessage: {} }
 		}
+
 		await expect(
 			buildInteractiveMessage(
 				{
@@ -249,7 +249,9 @@ describe('protocol hardening', () => {
 				extendedTextMessage: { text: 'hi' }
 			} as any)
 		).toBe('extendedTextMessage')
-		expect(normalizeMessageContent(wrapSpoilerMessage({ extendedTextMessage: { text: 's' } }))?.extendedTextMessage?.text).toBe('s')
+		expect(
+			normalizeMessageContent(wrapSpoilerMessage({ extendedTextMessage: { text: 's' } }))?.extendedTextMessage?.text
+		).toBe('s')
 		expect(normalizeMessageContent(wrapLottieStickerMessage({ stickerMessage: {} }))?.stickerMessage).toBeTruthy()
 		expect(normalizeMessageContent(wrapLimitSharingMessage({ conversation: 'x' }))?.conversation).toBe('x')
 	})
@@ -262,7 +264,7 @@ describe('protocol hardening', () => {
 					messageContextInfo: { messageSecret: Buffer.alloc(32) },
 					viewOnceMessage: { message: { imageMessage: { caption: 'pic', contextInfo: { forwardingScore: 2 } } } }
 				}
-			} as any,
+			},
 			true
 		)
 		expect(forwarded.imageMessage?.caption).toBe('pic')
@@ -281,8 +283,8 @@ describe('protocol hardening', () => {
 				disappearingMode: { initiatedByMe: true },
 				contextInfo: { isForwarded: true, forwardingScore: 4 },
 				edit: { remoteJid: '123@g.us', fromMe: true, id: 'orig' }
-			} as any,
-			{ upload, jid: '123@g.us' } as any
+			},
+			{ upload, jid: '123@g.us' }
 		)
 		const edited = msg.protocolMessage?.editedMessage
 		const inner = edited?.viewOnceMessage?.message?.extendedTextMessage
@@ -295,8 +297,8 @@ describe('protocol hardening', () => {
 
 	it('builds quiz poll correctAnswer and validates it', async () => {
 		const msg = await generateWAMessageContent(
-			{ poll: { name: 'Q?', values: ['a', 'b'], selectableCount: 1, correctAnswer: 'b' } } as any,
-			{ upload } as any
+			{ poll: { name: 'Q?', values: ['a', 'b'], selectableCount: 1, correctAnswer: 'b' } },
+			{ upload }
 		)
 		const poll = msg.pollCreationMessageV3 || msg.pollCreationMessage
 		expect(poll?.pollType).toBe(proto.Message.PollType.QUIZ)
@@ -320,7 +322,7 @@ describe('protocol hardening', () => {
 					subject: 'Group',
 					groupType: 1
 				}
-			} as any,
+			},
 			{
 				upload,
 				getProfilePicUrl: async () => {

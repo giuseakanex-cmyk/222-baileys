@@ -8,7 +8,6 @@ import { getBinaryNodeChild } from '../WABinary'
 import { makeGroupsSocket } from './groups'
 import { executeWMexQuery as genericExecuteWMexQuery } from './mex'
 
-
 const asRecord = (value: unknown): Record<string, any> | undefined =>
 	value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, any>) : undefined
 const textOf = (value: unknown): string | undefined => {
@@ -16,6 +15,7 @@ const textOf = (value: unknown): string | undefined => {
 	const record = asRecord(value)
 	return typeof record?.text === 'string' ? record.text : undefined
 }
+
 const numberOf = (value: unknown): number | undefined => {
 	const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN
 	return Number.isFinite(parsed) ? parsed : undefined
@@ -57,15 +57,11 @@ export const flattenNewsletterMetadata = (raw: unknown): NewsletterMetadata | nu
 	}
 }
 
-export const validateNewsletterFetchMessages = (
-	count: number,
-	since?: number,
-	after?: number,
-	before?: number
-) => {
+export const validateNewsletterFetchMessages = (count: number, since?: number, after?: number, before?: number) => {
 	if (!Number.isInteger(count) || count < 1 || count > 1000) {
 		throw new Boom('newsletterFetchMessages count must be an integer between 1 and 1000', { statusCode: 400 })
 	}
+
 	for (const [name, value] of [
 		['since', since],
 		['after', after],
@@ -75,9 +71,11 @@ export const validateNewsletterFetchMessages = (
 			throw new Boom(`newsletterFetchMessages ${name} must be a non-negative number`, { statusCode: 400 })
 		}
 	}
+
 	if (after !== undefined && before !== undefined && after >= before) {
 		throw new Boom('newsletterFetchMessages after must be before the before bound', { statusCode: 400 })
 	}
+
 	if (since !== undefined && before !== undefined && since > before) {
 		throw new Boom('newsletterFetchMessages since must not exceed the before bound', { statusCode: 400 })
 	}
@@ -92,9 +90,7 @@ export type NewsletterFetchedPost = {
 	attrs: Record<string, string>
 }
 
-export const parseNewsletterFetchedPosts = (result: {
-	content?: unknown
-}): NewsletterFetchedPost[] => {
+export const parseNewsletterFetchedPosts = (result: { content?: unknown }): NewsletterFetchedPost[] => {
 	const children = Array.isArray(result?.content) ? result.content : []
 	const posts: NewsletterFetchedPost[] = []
 	const visit = (node: any) => {
@@ -110,8 +106,10 @@ export const parseNewsletterFetchedPosts = (result: {
 				attrs
 			})
 		}
+
 		if (Array.isArray(node.content)) node.content.forEach(visit)
 	}
+
 	children.forEach(visit)
 	return posts
 }
@@ -278,6 +276,7 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 			if (after) {
 				messageUpdateAttrs.after = after.toString()
 			}
+
 			if (before) {
 				messageUpdateAttrs.before = before.toString()
 			}

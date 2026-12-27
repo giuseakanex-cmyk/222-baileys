@@ -1,8 +1,9 @@
+import { Boom } from '@hapi/boom'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { deflateSync } from 'zlib'
 import { proto } from 'protococktail'
+import { deflateSync } from 'zlib'
 import { WebSocketClient } from '../../Socket/Client'
 import { buildXmppPingReply, isQueryRateLimited, validatePairingRequest } from '../../Socket/socket'
 import type { CacheStore, SocketConfig, WAMediaUploadFunction } from '../../Types'
@@ -11,7 +12,6 @@ import { HISTORY_INFLATE_LIMIT_BYTES, HistoryInflateLimitError, inflateHistoryPa
 import { applyMediaCacheHit, prepareWAMessageMedia } from '../../Utils/messages'
 import { buildFfmpegThumbnailArgs, FFMPEG_THUMBNAIL_TIMEOUT_MS } from '../../Utils/messages-media'
 import { defaultReconnectPolicy } from '../../Utils/reconnect'
-import { Boom } from '@hapi/boom'
 
 describe('transport hardening', () => {
 	it('limits history inflate with a dedicated error', async () => {
@@ -26,9 +26,9 @@ describe('transport hardening', () => {
 		expect(DisconnectReason.tempBanned).toBe(402)
 		expect(DisconnectReason.banned).toBe(406)
 		for (const statusCode of [402, 406]) {
-			expect(
-				defaultReconnectPolicy({ statusCode, initiatedBy: 'server', attempt: 1, isLoggedIn: true } as any)
-			).toBe(false)
+			expect(defaultReconnectPolicy({ statusCode, initiatedBy: 'server', attempt: 1, isLoggedIn: true } as any)).toBe(
+				false
+			)
 		}
 	})
 
@@ -94,7 +94,7 @@ describe('transport hardening', () => {
 				caption: 'cached caption',
 				contextInfo: { stanzaId: 'old' }
 			}
-		} as any)
+		})
 		const hit = applyMediaCacheHit(cached, 'image', { mimetype: 'image/jpeg' })
 		expect(hit.imageMessage?.directPath).toBe('/a.enc')
 		expect(hit.imageMessage?.caption).toBeFalsy()
@@ -122,6 +122,7 @@ describe('transport hardening', () => {
 			uploads++
 			return { mediaUrl: 'https://example.invalid/a.enc', directPath: `/a${uploads}.enc` }
 		}
+
 		const first = await prepareWAMessageMedia(
 			{ image: { url: file }, caption: 'one', jpegThumbnail: '' },
 			{ upload, mediaCache }

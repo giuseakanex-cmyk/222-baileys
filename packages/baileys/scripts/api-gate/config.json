@@ -92,6 +92,18 @@
 			"kind": "member-removed",
 			"id": "sock.fun222",
 			"reason": "Intentional rename in 8.0.9: extension modules moved from the legacy 222 path/names to extensions (createSocket, printBanner); the 8.0.9 baseline already carries the new surface"
+		},
+		{
+			"check": "types",
+			"kind": "value-incompatible",
+			"id": "*:DisconnectReason",
+			"reason": "Additive enum members tempBanned (402) and banned (406); existing members and values are unchanged"
+		},
+		{
+			"check": "types",
+			"kind": "value-incompatible",
+			"id": "*:replyButtonsToInteractive",
+			"reason": "Return type widens only because NativeFlowButton gained an additive typed flow variant and optional icon; existing buttons are unchanged"
 		}
 	]
 }

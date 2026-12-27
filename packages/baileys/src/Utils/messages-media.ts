@@ -586,7 +586,7 @@ const getHttpStreamWithNodeHttp = async (
 			throw new Boom(`Unsupported protocol in ${current.protocol}`, { statusCode: 400, data: { url } })
 		}
 
-		const requestHeaders = toHeaderRecord(headersForRedirect(options.headers as HeadersInit, url, current))
+		const requestHeaders = toHeaderRecord(headersForRedirect(options.headers, url, current))
 
 		const res = await requestWithAgent(current, agent, {
 			method: 'GET',
@@ -644,7 +644,7 @@ export const getHttpStream = async (
 	let current = new URL(url.toString())
 	let response: Response
 	for (let redirects = 0; ; redirects++) {
-		const headers = headersForRedirect(options.headers as HeadersInit, url, current)
+		const headers = headersForRedirect(options.headers, url, current)
 
 		response = await httpFetch(current, {
 			dispatcher,
@@ -1506,7 +1506,6 @@ export const decryptMediaRetryData = (
 }
 
 export const getStatusCodeForMediaRetry = (code: number) =>
-	// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast is required at runtime; eslint disagrees with tsc here
 	MEDIA_RETRY_STATUS_MAP[code as proto.MediaRetryNotification.ResultType]
 
 const MEDIA_RETRY_STATUS_MAP = {

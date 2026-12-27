@@ -3095,7 +3095,7 @@ export const makeMessagesSocket = (
 		}
 
 		const chat = jidNormalizedUser(jid)
-		const parentChats = [key.remoteJid, key.remoteJidAlt].filter(Boolean).map(parent => jidNormalizedUser(parent!))
+		const parentChats = [key.remoteJid, key.remoteJidAlt].filter(Boolean).map(parent => jidNormalizedUser(parent))
 		if (parentChats.includes(chat)) {
 			return
 		}

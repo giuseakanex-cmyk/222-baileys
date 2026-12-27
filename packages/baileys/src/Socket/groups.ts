@@ -55,7 +55,6 @@ export const collectGroupMetadataLidMappings = (metadata: GroupMetadata): LIDMap
 	return pairs
 }
 
-
 export const normalizeGroupJid = (id: string | undefined): string | undefined => {
 	if (!id) return undefined
 	return id.includes('@') ? id : jidEncode(id, 'g.us')
@@ -71,7 +70,8 @@ export const parseGroupAcceptInviteResult = (
 	result: BinaryNode,
 	kind: 'group' | 'community' = 'group'
 ): GroupAcceptInviteResult => {
-	const node = getBinaryNodeChild(result, kind) || getBinaryNodeChild(result, 'group') || getBinaryNodeChild(result, 'community')
+	const node =
+		getBinaryNodeChild(result, kind) || getBinaryNodeChild(result, 'group') || getBinaryNodeChild(result, 'community')
 	const approval =
 		getBinaryNodeChild(result, 'membership_approval_request') ||
 		(node && getBinaryNodeChild(node, 'membership_approval_request'))
@@ -97,6 +97,7 @@ export const fetchTruncatedGroupParticipants = async <T>(
 		participants.push(...batch)
 		if (batch.length < limit) break
 	}
+
 	return participants
 }
 

@@ -83,22 +83,23 @@ import { executeWMexQuery } from './mex.js'
  * - query phone connection
  */
 
-
 export const validatePairingRequest = (phoneNumber: string, customPairingCode?: string) => {
 	const digits = String(phoneNumber ?? '').replace(/\D/g, '')
 	if (!digits) {
 		throw new Boom('Phone number must contain digits', { statusCode: 400 })
 	}
+
 	if (customPairingCode !== undefined && !/^[A-Z0-9]{8}$/.test(customPairingCode)) {
 		throw new Boom('Custom pairing code must be exactly 8 uppercase alphanumeric characters', { statusCode: 400 })
 	}
+
 	return { phoneNumber: digits, pairingCode: customPairingCode }
 }
 
 export const buildXmppPingReply = (stanza: BinaryNode): BinaryNode | undefined => {
 	if (stanza.tag !== 'iq' || stanza.attrs.type !== 'get' || !stanza.attrs.id) return undefined
 	const ping = getBinaryNodeChild(stanza, 'ping')
-	if (!ping || ping.attrs.xmlns !== 'urn:xmpp:ping') return undefined
+	if (ping?.attrs.xmlns !== 'urn:xmpp:ping') return undefined
 	return {
 		tag: 'iq',
 		attrs: {
@@ -322,6 +323,7 @@ export const makeSocket = (config: SocketConfig) => {
 		if (!node.attrs.id) {
 			node.attrs.id = generateMessageTag()
 		}
+
 		const msgId = node.attrs.id
 		const result = await promiseTimeout<any>(timeoutMs, async (resolve, reject) => {
 			const result = waitForMessage(msgId, timeoutMs).catch(reject)
@@ -332,6 +334,7 @@ export const makeSocket = (config: SocketConfig) => {
 		if (result && 'tag' in result) {
 			assertNodeErrorFree(result)
 		}
+
 		return result
 	}
 
@@ -340,7 +343,10 @@ export const makeSocket = (config: SocketConfig) => {
 		let attempt = 0
 		for (;;) {
 			try {
-				return await queryOnce(attempt === 0 ? node : { ...node, attrs: { ...node.attrs, id: generateMessageTag() } }, timeoutMs)
+				return await queryOnce(
+					attempt === 0 ? node : { ...node, attrs: { ...node.attrs, id: generateMessageTag() } },
+					timeoutMs
+				)
 			} catch (error) {
 				if (!retryable || attempt >= 2 || !isQueryRateLimited(error)) throw error
 				attempt += 1

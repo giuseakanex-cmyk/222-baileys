@@ -8,7 +8,6 @@ import {
 	WAMessageStubType
 } from '../Types'
 import { generateMessageID, generateMessageIDV2, unixTimestampSeconds } from '../Utils'
-import logger from '../Utils/logger'
 import {
 	type BinaryNode,
 	getBinaryNodeChild,
@@ -462,12 +461,19 @@ export const extractCommunityMetadata = (result: BinaryNode) => {
 		id: communityId,
 		subject: community.attrs.subject || '',
 		subjectOwner: community.attrs.s_o,
-		subjectTime: Number.isFinite(Number(community.attrs.s_t)) && community.attrs.s_t ? Number(community.attrs.s_t) : undefined,
-		size: Number.isFinite(Number(community.attrs.size)) && community.attrs.size ? Number(community.attrs.size) : getBinaryNodeChildren(community, 'participant').length,
+		subjectTime:
+			Number.isFinite(Number(community.attrs.s_t)) && community.attrs.s_t ? Number(community.attrs.s_t) : undefined,
+		size:
+			Number.isFinite(Number(community.attrs.size)) && community.attrs.size
+				? Number(community.attrs.size)
+				: getBinaryNodeChildren(community, 'participant').length,
 		participantsTruncated:
 			(Number(community.attrs.size) || 0) > getBinaryNodeChildren(community, 'participant').length ||
 			Boolean(getBinaryNodeChild(community, 'participants_truncated')),
-		creation: Number.isFinite(Number(community.attrs.creation)) && community.attrs.creation ? Number(community.attrs.creation) : undefined,
+		creation:
+			Number.isFinite(Number(community.attrs.creation)) && community.attrs.creation
+				? Number(community.attrs.creation)
+				: undefined,
 		owner: community.attrs.creator ? jidNormalizedUser(community.attrs.creator) : undefined,
 		desc,
 		descId,
@@ -475,7 +481,8 @@ export const extractCommunityMetadata = (result: BinaryNode) => {
 		restrict: !!getBinaryNodeChild(community, 'locked'),
 		announce: !!getBinaryNodeChild(community, 'announcement'),
 		isCommunity: true,
-		isCommunityAnnounce: !!getBinaryNodeChild(community, 'default_sub_community') || !!getBinaryNodeChild(community, 'default_sub_group'),
+		isCommunityAnnounce:
+			!!getBinaryNodeChild(community, 'default_sub_community') || !!getBinaryNodeChild(community, 'default_sub_group'),
 		joinApprovalMode: !!getBinaryNodeChild(community, 'membership_approval_mode'),
 		memberAddMode,
 		participants: getBinaryNodeChildren(community, 'participant').map(({ attrs }) => ({

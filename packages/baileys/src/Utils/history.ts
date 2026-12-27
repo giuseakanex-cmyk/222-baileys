@@ -27,6 +27,7 @@ const inflateWithLimit = async (payload: Uint8Array, limitBytes = HISTORY_INFLAT
 		if (error?.code === 'ERR_BUFFER_TOO_LARGE' || /maxOutputLength|output length/i.test(String(error?.message))) {
 			throw new HistoryInflateLimitError(limitBytes)
 		}
+
 		throw error
 	}
 }
@@ -145,6 +146,7 @@ export const downloadHistory = async (
 			inflater.destroy(new HistoryInflateLimitError(HISTORY_INFLATE_LIMIT_BYTES))
 			return
 		}
+
 		chunks.push(chunk)
 	})
 	await pipeline(stream, inflater)

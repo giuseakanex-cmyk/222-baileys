@@ -1,4 +1,4 @@
-import type { Agent, AgentOptions } from 'https'
+import type { Agent } from 'https'
 import WebSocket from 'ws'
 import { DEFAULT_ORIGIN } from '../../Defaults'
 import { toHeaderRecord } from '../../Utils/headers'
@@ -33,7 +33,7 @@ const assertAgentIsHonored = (bunVersion: string | undefined) => {
  * socket options. On Node they are the values the agent applies anyway.
  */
 const getAgentConnectOptions = (agent: Agent | undefined) => {
-	const { localAddress, lookup, family } = (agent?.options ?? {}) as AgentOptions
+	const { localAddress, lookup, family } = agent?.options ?? {}
 	return {
 		...(localAddress === undefined ? {} : { localAddress }),
 		...(lookup === undefined ? {} : { lookup }),
@@ -99,10 +99,12 @@ export class WebSocketClient extends AbstractSocketClient {
 		if (!socket) {
 			return
 		}
+
 		if (socket.readyState === WebSocket.CLOSED) {
 			this.socket = null
 			return
 		}
+
 		await new Promise<void>(resolve => {
 			let settled = false
 			const finish = () => {
@@ -111,12 +113,17 @@ export class WebSocketClient extends AbstractSocketClient {
 				clearTimeout(timer)
 				resolve()
 			}
-			const timer = setTimeout(() => {
-				try {
-					socket.terminate()
-				} catch {}
-				finish()
-			}, Math.max(0, graceMs))
+
+			const timer = setTimeout(
+				() => {
+					try {
+						socket.terminate()
+					} catch {}
+
+					finish()
+				},
+				Math.max(0, graceMs)
+			)
 			timer.unref?.()
 			socket.once('close', finish)
 			try {
@@ -125,17 +132,20 @@ export class WebSocketClient extends AbstractSocketClient {
 				try {
 					socket.terminate()
 				} catch {}
+
 				finish()
 			}
 		})
 		if (this.socket === socket) this.socket = null
 	}
 	send(str: string | Uint8Array, cb?: (err?: Error) => void): boolean {
-		if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+		const socket = this.socket
+		if (socket?.readyState !== WebSocket.OPEN) {
 			cb?.(new Error('WebSocket is not open'))
 			return false
 		}
-		this.socket.send(str, cb)
+
+		socket.send(str, cb)
 		return true
 	}
 }
