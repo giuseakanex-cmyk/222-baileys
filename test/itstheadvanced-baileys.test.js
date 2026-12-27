@@ -106,7 +106,7 @@ test('advanced rich builders payload mock', async () => {
   const selectedText = components.find(component => component.component === 'Text' && component.text?.['@call'] === 'formatString')
   assert.equal(selectedText.text.args.value, 'Comando scelto: ${/selected}')
   const submit = components.find(component => component.component === 'Button')
-  assert.equal(submit.variant, 'default')
+  assert.equal(submit.variant, 'primary')
   assert.equal(submit['@checks'], undefined)
   assert.equal(submit.id, 'menu-submit')
   assert.equal(submit.action.event.name, 'rich_menu_submit')

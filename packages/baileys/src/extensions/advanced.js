@@ -205,7 +205,7 @@ export function richMenuCard({ title = '', subtitle = '', tabs = [], fallbackTex
     ...(subtitle ? [{ id: 'menu-subtitle', component: 'Text', text: String(subtitle), variant: 'caption' }] : []),
     { id: 'menu-tabs', component: 'Tabs', tabs: cleanTabs.map((tab, index) => ({ title: tab.title, child: { id: `menu-picker-${index}`, component: 'ChoicePicker', label: `${tab.title} · ${tab.options.length}`, variant: 'mutuallyExclusive', options: tab.options, value: { '@path': '/selected' } } })) },
     { id: 'menu-selected', component: 'Text', text: { '@call': 'formatString', args: { value: `${String(selectedLabel)}: \${/selected}` } }, variant: 'body' },
-    { id: 'menu-submit', component: 'Button', variant: 'default', child: { id: 'menu-submit-label', component: 'Text', text: String(submitLabel), variant: 'body' }, action: { event: { name: String(actionName), userMessage: { '@call': 'formatString', args: { value: '\${/selected}' } }, context: { selected: { '@path': '/selected' } } } } }
+    { id: 'menu-submit', component: 'Button', variant: 'primary', child: { id: 'menu-submit-label', component: 'Text', text: String(submitLabel), variant: 'body' }, action: { event: { name: String(actionName), userMessage: { '@call': 'formatString', args: { value: '\${/selected}' } }, context: { selected: { '@path': '/selected' } } } } }
   ]
   return { components, fallbackText: fallback, ...(palette ? { palette } : {}), data: { selected: [] } }
 }
