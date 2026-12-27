@@ -31,3 +31,10 @@ export declare const tokenizeCode: any
 export declare const useEncryptedAuthState: any
 export declare const validatePairingCode: any
 export declare const viewOnce: any
+export declare const a2uiSection: any
+export declare const createRichMenuCard: any
+export declare const flattenA2uiComponents: any
+export declare const richMenuCard: any
+export declare const sendA2uiCard: any
+export declare const sendRichMenuTabs: any
+export declare const suggestSection: any

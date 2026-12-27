@@ -58,7 +58,7 @@ test('extras privacy chat actions', async () => {
   assert.deepEqual(calls[0], ['lastSeen', 'contacts'])
   assert.equal(calls[1][1], '393331234567@s.whatsapp.net')
 })
-import { AIRichBuilder, ButtonBuilder, CarouselBuilder, createEventRsvpTracker, createPollTracker, formatCodeBlock, formatTable, generatePairingCode, pairWithCode, resolveUsername, sendCodeBlock, sendEphemeral, sendGroupStatus, sendOrder, sendPayment, sendProduct, sendQuiz, sendRichMessage, sendSpoiler, sendStatusMention, sendStickerPack, sendTable, sendViewOnce, useEncryptedAuthState, validatePairingCode } from '../packages/baileys/src/222/advanced.js'
+import { AIRichBuilder, ButtonBuilder, CarouselBuilder, createEventRsvpTracker, createPollTracker, formatCodeBlock, formatTable, generatePairingCode, pairWithCode, resolveUsername, sendCodeBlock, sendEphemeral, sendGroupStatus, sendOrder, sendPayment, sendProduct, sendQuiz, sendRichMenuTabs, sendRichMessage, sendSpoiler, sendStatusMention, sendStickerPack, sendTable, sendViewOnce, useEncryptedAuthState, validatePairingCode } from '../packages/baileys/src/222/advanced.js'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -77,6 +77,23 @@ test('advanced rich builders payload mock', async () => {
   assert.equal(buttons.buttons.length, 2)
   const carousel = new CarouselBuilder().text('Cards').card({ text: 'Uno', buttons: [{ id: '1', text: 'Apri' }] }).build()
   assert.equal(carousel.cards[0].text, 'Uno')
+  await sendTable(conn, '2@s.whatsapp.net', [['Voce', "Cos'è"], ['Messenger', 'Chat']], { headers: null, suggestions: ['.test18 Messenger'] })
+  const tableUnified = JSON.parse(Buffer.from(sent.at(-1).message.botForwardedMessage.message.richResponseMessage.unifiedResponse.data).toString('utf8'))
+  assert.equal(tableUnified.sections[1].view_model.primitive.__typename, 'GenAIFollowUpSuggestionPillPrimitive')
+  assert.equal(tableUnified.sections[1].view_model.primitive.prompt_text, '.test18 Messenger')
+  await sendRichMenuTabs(conn, '2@s.whatsapp.net', { title: 'solace', subtitle: 'Scegli un comando', tabs: [{ title: 'Info', options: ['.edit', '.ping'] }, { title: 'Admin', options: ['.kick'] }] })
+  const menuUnified = JSON.parse(Buffer.from(sent.at(-1).message.botForwardedMessage.message.richResponseMessage.unifiedResponse.data).toString('utf8'))
+  const primitive = menuUnified.sections[0].view_model.primitive
+  assert.equal(primitive.__typename, 'GenAIDeclarativeUIPrimitive')
+  assert.match(primitive.fallback_text, /Info:/)
+  const messages = JSON.parse(primitive.ui_json)
+  const components = messages[1].updateComponents.components
+  assert.equal(components[0].component, 'Column')
+  assert.ok(components.some(component => component.component === 'Tabs'))
+  const picker = components.find(component => component.component === 'ChoicePicker')
+  assert.equal(picker.variant, 'mutuallyExclusive')
+  assert.equal(picker.displayStyle, 'checkbox')
+  assert.deepEqual(picker.value, { '@path': '/selected' })
 })
 test('advanced commerce quiz sticker payload mock', async () => {
   const sent = []

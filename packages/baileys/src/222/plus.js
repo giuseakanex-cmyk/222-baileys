@@ -295,16 +295,16 @@ export class HtmlApp {
     return { title: this.title || parsed.title, blocks: parsed.blocks, buttons: parsed.buttons, html: this.toHtml() }
   }
   toHtml() {
-    return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${this.title || '222 App'}</title>${this.css ? `<style>${String(this.css).replace(/<\/style/gi, '')}</style>` : ''}</head><body>${sanitizeHtml(this.html)}</body></html>`
+    return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${this.title || 'App'}</title>${this.css ? `<style>${String(this.css).replace(/<\/style/gi, '')}</style>` : ''}</head><body>${sanitizeHtml(this.html)}</body></html>`
   }
   send(conn, jid, options = {}) {
     return sendHtml(conn, jid, this, options)
   }
 }
 export const createHtmlApp = options => new HtmlApp(options)
-export async function sendHtml(conn, jid, input, { title = '', footer = '', mode = 'interactive', quoted = null, mentions = [], fileName = '222-app.html' } = {}) {
+export async function sendHtml(conn, jid, input, { title = '', footer = '', mode = 'interactive', quoted = null, mentions = [], fileName = 'app.html' } = {}) {
   const app = input instanceof HtmlApp ? input.build() : parseHtml(typeof input === 'string' ? input : input?.html || '')
-  const heading = title || app.title || '222 App'
+  const heading = title || app.title || 'App'
   const text = [heading, ...app.blocks].filter(Boolean).join('\n\n')
   if (mode === 'document') {
     const html = input instanceof HtmlApp ? input.toHtml() : `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${heading}</title></head><body>${app.html}</body></html>`

@@ -30,7 +30,7 @@ export const paymentMethodButton = (text = 'Metodo pagamento', order = {}) => or
 export const paymentStatusButton = (text = 'Stato pagamento', order = {}) => orderButton('payment_status', text, order)
 
 async function card(conn, jid, { text, footer = '', title = '', buttons = [], quoted = null, mentions = [], image = null } = {}) {
-  return sendInteractive(conn, jid, { text: clean(text, title || '222 Baileys'), footer, title, buttons, quoted, mentions, image })
+  return sendInteractive(conn, jid, { text: clean(text, title || 'Baileys'), footer, title, buttons, quoted, mentions, image })
 }
 export const sendReminderCard = (conn, jid, options = {}) => card(conn, jid, { ...options, text: options.text || 'Vuoi un promemoria?', buttons: [reminderButton(options.buttonText, options.id), ...(options.buttons || [])] })
 export const sendCancelReminderCard = (conn, jid, options = {}) => card(conn, jid, { ...options, text: options.text || 'Annullare il promemoria?', buttons: [cancelReminderButton(options.buttonText, options.id), ...(options.buttons || [])] })

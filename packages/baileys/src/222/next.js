@@ -360,6 +360,15 @@ export function getRichResponse(message = {}) {
     if (sub.latexMetadata) return { type: 'latex', text: sub.latexMetadata.text || sub.messageText || '', expressions: (sub.latexMetadata.expressions || []).map(item => item.latexExpression || '').filter(Boolean) }
     return { type: 'text', text: sub.messageText || '' }
   }).filter(block => block.type !== 'text' || block.text)
+  try {
+    const raw = rich.unifiedResponse?.data
+    const unified = raw ? JSON.parse(Buffer.from(raw).toString('utf8')) : null
+    for (const section of unified?.sections || []) {
+      const primitive = section?.view_model?.primitive
+      if (primitive?.__typename === 'GenAIDeclarativeUIPrimitive') blocks.push({ type: 'a2ui', format: primitive.format || '', fallbackText: primitive.fallback_text || '', messages: JSON.parse(primitive.ui_json || '[]') })
+      if (primitive?.__typename === 'GenAIFollowUpSuggestionPillPrimitive') blocks.push({ type: 'suggest', text: primitive.prompt_text || '' })
+    }
+  } catch {}
   return blocks.length ? { blocks } : null
 }
 export async function forwardMessages(conn, jid, messages, { force = false, delayMs = 350 } = {}) {

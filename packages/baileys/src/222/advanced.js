@@ -76,6 +76,28 @@ export class AIRichBuilder {
     this.blocks.push({ type: 'reels', items: Array.isArray(items) ? items : [items] })
     return this
   }
+  suggest(promptText) {
+    this.blocks.push({ type: 'suggest', text: String(promptText || '').trim() })
+    return this
+  }
+  section(section, fallbackText = '') {
+    this.blocks.push({ type: 'section', section, text: String(fallbackText || '') })
+    return this
+  }
+  a2ui(card) {
+    this.blocks.push({ type: 'a2ui', card })
+    return this
+  }
+  card(card) {
+    return this.a2ui(card)
+  }
+  menuTabs(menu) {
+    this.blocks.push({ type: 'a2ui', card: richMenuCard(menu) })
+    return this
+  }
+  tabsMenu(menu) {
+    return this.menuTabs(menu)
+  }
   build() {
     return this.blocks.map(block => ({ ...block }))
   }
@@ -88,6 +110,7 @@ export class AIRichBuilder {
       if (block.type === 'dynamic') return block.url
       if (block.type === 'map') return `https://maps.google.com/?q=${block.latitude},${block.longitude}`
       if (block.type === 'reels') return block.items.map(item => [item?.title, item?.videoUrl || item?.url].filter(Boolean).join(' ')).filter(Boolean).join('\n')
+      if (block.type === 'a2ui') return block.card?.fallbackText || ''
       return block.text
     }).filter(Boolean).join('\n\n')
   }
@@ -116,6 +139,77 @@ export function tokenizeCode(code = '', language = 'javascript') {
   }
   return blocks.length ? blocks : [{ highlightType: 0, codeContent: source }]
 }
+
+const a2uiCatalog = 'https://meta.ai/a2ui/catalogs/meta_ai/v5/catalog.json'
+const isA2uiComponent = value => Boolean(value && typeof value === 'object' && typeof value.component === 'string' && value.component)
+export function flattenA2uiComponents(components = []) {
+  if (!Array.isArray(components) || !components.length) throw new Error('a2ui: at least one component is required')
+  const used = new Set(['root'])
+  const collect = value => {
+    if (Array.isArray(value)) return value.forEach(collect)
+    if (!value || typeof value !== 'object') return
+    if (isA2uiComponent(value) && value.id !== undefined) {
+      const id = String(value.id)
+      if (used.has(id)) throw new Error(`a2ui: duplicate component id "${id}"`)
+      used.add(id)
+    }
+    Object.values(value).forEach(collect)
+  }
+  collect(components)
+  let next = 0
+  const freeId = () => {
+    while (used.has(`c${next}`)) next++
+    const id = `c${next++}`
+    used.add(id)
+    return id
+  }
+  const add = (component, out) => {
+    if (!isA2uiComponent(component)) throw new Error('a2ui: every component needs a component name')
+    const id = component.id === undefined ? freeId() : String(component.id)
+    const entry = { ...component, id }
+    out.push(entry)
+    for (const [key, value] of Object.entries(component)) {
+      if (isA2uiComponent(value)) entry[key] = add(value, out)
+      else if (Array.isArray(value)) entry[key] = value.map(item => isA2uiComponent(item) ? add(item, out) : item && typeof item === 'object' && isA2uiComponent(item.child) ? { ...item, child: add(item.child, out) } : item)
+    }
+    return id
+  }
+  const flat = []
+  const children = components.map(component => add(component, flat))
+  return [{ id: 'root', component: 'Column', children }, ...flat]
+}
+export function a2uiSection(card = {}) {
+  const fallbackText = String(card.fallbackText || '').trim()
+  if (!fallbackText) throw new Error('a2ui: fallbackText is required')
+  const messages = [
+    { version: '1.0', createSurface: { surfaceId: 'card', catalogId: a2uiCatalog, ...(card.palette ? { metadata: { extensions: { palette: String(card.palette) } } } : {}) } },
+    { version: '1.0', updateComponents: { surfaceId: 'card', components: flattenA2uiComponents(card.components) } },
+    ...(card.data ? [{ version: '1.0', updateDataModel: { surfaceId: 'card', path: '/', value: card.data } }] : [])
+  ]
+  return { view_model: { primitive: { format: 'a2ui/1.0', version: 2, uuid: randomUUID(), ui_json: JSON.stringify(messages), fallback_text: fallbackText, is_streaming: false, __typename: 'GenAIDeclarativeUIPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+}
+export function suggestSection(promptText) {
+  const text = String(promptText || '').trim()
+  if (!text) throw new Error('suggestSection: prompt text is required')
+  return { view_model: { primitive: { prompt_text: text, prompt_type: 'SUGGESTED_PROMPT', __typename: 'GenAIFollowUpSuggestionPillPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+}
+export function richMenuCard({ title = '', subtitle = '', tabs = [], fallbackText = '', palette = '', submitLabel = 'Invia', selectedLabel = 'Comando scelto', actionName = 'rich_menu_submit' } = {}) {
+  const cleanTabs = (Array.isArray(tabs) ? tabs : []).map(tab => ({
+    title: String(tab?.title || '').trim(),
+    options: (Array.isArray(tab?.options) ? tab.options : tab?.commands || []).map(option => typeof option === 'string' ? { label: option, value: option } : { label: String(option?.label || option?.text || option?.value || '').trim(), value: String(option?.value || option?.id || option?.label || option?.text || '').trim(), ...(option?.description ? { description: String(option.description) } : {}) }).filter(option => option.label && option.value)
+  })).filter(tab => tab.title && tab.options.length)
+  if (!cleanTabs.length) throw new Error('richMenuCard: at least one tab with options is required')
+  const fallback = String(fallbackText || '').trim() || [title, subtitle, ...cleanTabs.flatMap(tab => [`${tab.title}:`, ...tab.options.map(option => option.label)])].filter(Boolean).join('\n')
+  const components = [
+    ...(title ? [{ component: 'Text', text: String(title), variant: 'h2' }] : []),
+    ...(subtitle ? [{ component: 'Text', text: String(subtitle), variant: 'caption' }] : []),
+    { component: 'Tabs', tabs: cleanTabs.map(tab => ({ title: tab.title, child: { component: 'Column', children: [{ component: 'ChoicePicker', label: `${tab.title} · ${tab.options.length}`, variant: 'mutuallyExclusive', displayStyle: 'checkbox', options: tab.options, value: { '@path': '/selected' } }] } })) },
+    { component: 'Text', text: String(selectedLabel), variant: 'body' },
+    { component: 'Button', child: { component: 'Text', text: String(submitLabel) }, action: { event: { name: String(actionName), context: { selected: { '@path': '/selected' } } } } }
+  ]
+  return { components, fallbackText: fallback, ...(palette ? { palette } : {}), data: { selected: [] } }
+}
+export const createRichMenuCard = richMenuCard
 const richUrl = value => {
   const url = String(value || '').trim()
   if (!/^https?:\/\//i.test(url)) throw new Error('AIRich: serve un URL http/https')
@@ -214,6 +308,14 @@ const richSubmessages = blocks => blocks.map(block => {
       contentItemsMetadata: { itemsMetadata: items, contentType: 1 }
     }
   }
+  if (block.type === 'a2ui') {
+    a2uiSection(block.card)
+    return { messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TEXT, messageText: block.card.fallbackText }
+  }
+  if (block.type === 'suggest' || block.type === 'section') {
+    if (block.type === 'suggest') suggestSection(block.text)
+    return { messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TEXT, messageText: block.text || '' }
+  }
   if (block.type === 'latex') {
     return {
       messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_LATEX,
@@ -223,9 +325,13 @@ const richSubmessages = blocks => blocks.map(block => {
   }
   return { messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TEXT, messageText: block.text }
 })
-const richUnified = (submessages, responseId) => ({
+const richUnified = (blocks, submessages, responseId) => ({
   response_id: responseId,
-  sections: submessages.map(submessage => {
+  sections: submessages.map((submessage, index) => {
+    const block = blocks[index]
+    if (block?.type === 'a2ui') return a2uiSection(block.card)
+    if (block?.type === 'suggest') return suggestSection(block.text)
+    if (block?.type === 'section') return block.section
     if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TABLE) {
       const table = submessage.tableMetadata
       return { view_model: { primitive: { title: table.title, rows: table.rows.map(row => ({ is_header: Boolean(row.isHeading), cells: row.items, markdown_cells: row.items.map(item => ({ text: item })) })), __typename: 'GenATableUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
@@ -274,7 +380,7 @@ export function buildRichMessage(input, { mentions = [], disclaimerText = '', qu
   if (!blocks.length) throw new Error('buildRichMessage: nessun blocco')
   const submessages = richSubmessages(blocks)
   const responseId = randomUUID()
-  const unified = Buffer.from(JSON.stringify(richUnified(submessages, responseId)), 'utf8')
+  const unified = Buffer.from(JSON.stringify(richUnified(blocks, submessages, responseId)), 'utf8')
   const richResponseMessage = proto.AIRichResponseMessage.create({
     messageType: proto.AIRichResponseMessageType.AI_RICH_RESPONSE_TYPE_STANDARD,
     submessages,
@@ -316,13 +422,16 @@ export async function sendRichMessage(conn, jid, input, { quoted = null, mention
     return need(conn, 'sendMessage')(jid, { text: builder.toText(), mentions }, { quoted })
   }
 }
-export const sendTable = (conn, jid, rows, { title = '', headers = null, headerText = '', footerText = '', quoted = null, mentions = [], fallbackText = false } = {}) => {
+export const sendTable = (conn, jid, rows, { title = '', headers = null, headerText = '', footerText = '', suggestions = [], quoted = null, mentions = [], fallbackText = false } = {}) => {
   const builder = new AIRichBuilder()
   if (headerText) builder.text(headerText)
   builder.table(rows, { title, headers })
   if (footerText) builder.text(footerText)
+  for (const suggestion of Array.isArray(suggestions) ? suggestions : [suggestions]) if (suggestion) builder.suggest(suggestion)
   return sendRichMessage(conn, jid, builder, { quoted, mentions, fallbackText })
 }
+export const sendRichMenuTabs = (conn, jid, menu, { quoted = null, mentions = [], fallbackText = false, disclaimerText = '' } = {}) => sendRichMessage(conn, jid, new AIRichBuilder().menuTabs(menu), { quoted, mentions, fallbackText, disclaimerText })
+export const sendA2uiCard = (conn, jid, card, { quoted = null, mentions = [], fallbackText = false, disclaimerText = '' } = {}) => sendRichMessage(conn, jid, new AIRichBuilder().a2ui(card), { quoted, mentions, fallbackText, disclaimerText })
 export const sendCodeBlock = (conn, jid, code, { language = '', headerText = '', footerText = '', quoted = null, mentions = [], fallbackText = false } = {}) => {
   const builder = new AIRichBuilder()
   if (headerText) builder.text(headerText)
@@ -407,7 +516,7 @@ export async function sendStickerPack(conn, jid, { id, name, publisher = '', des
   if (!stickers.length) throw new Error('sendStickerPack: nessuno sticker')
   const nativeStickers = stickers.slice(0, 60).map(sticker => ({ data: sticker?.data || sticker?.buffer || sticker?.sticker || sticker, emojis: (sticker?.emojis || []).slice(0, 3), accessibilityLabel: sticker?.accessibilityLabel || sticker?.label || undefined }))
   if (!media && nativeStickers.every(sticker => sticker.data && typeof sticker.data === 'object')) {
-    return need(conn, 'sendMessage')(jid, { stickerPack: { name, publisher: publisher || '222 Baileys', cover: cover || nativeStickers[0].data, stickers: nativeStickers, ...(description ? { description } : {}), ...(id ? { packId: String(id) } : {}) }, mentions }, { quoted })
+    return need(conn, 'sendMessage')(jid, { stickerPack: { name, publisher: publisher || 'Baileys', cover: cover || nativeStickers[0].data, stickers: nativeStickers, ...(description ? { description } : {}), ...(id ? { packId: String(id) } : {}) }, mentions }, { quoted })
   }
   let uploaded = {}
   if (media) {

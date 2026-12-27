@@ -2,7 +2,7 @@
   "name": "@itstheadvanced/baileys-monorepo",
   "private": true,
   "type": "module",
-  "description": "@itstheadvanced/baileys: fork completo di Baileys con moduli 222 integrati",
+  "description": "Complete Baileys fork with integrated extensions",
   "homepage": "https://github.com/giuseakanex-cmyk/222-baileys",
   "repository": {
     "type": "git",
