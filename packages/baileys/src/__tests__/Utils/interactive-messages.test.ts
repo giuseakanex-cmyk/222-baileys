@@ -797,13 +797,12 @@ describe('getNativeFlowName', () => {
 		interactiveMessage: { nativeFlowMessage: { buttons: names.map(name => ({ name })), messageVersion: 1 } }
 	})
 
-	it('uses mixed for every interactive message, whatever its buttons', () => {
+	it('uses menu_options for list-only messages and mixed otherwise', () => {
 		for (const names of [
 			['quick_reply'],
 			['cta_url', 'cta_call'],
 			['review_and_pay'],
 			['cta_url', 'quick_reply'],
-			['single_select'],
 			['constructor']
 		]) {
 			expect(getNativeFlowName(withButtons(...names))).toBe('mixed')
@@ -812,6 +811,9 @@ describe('getNativeFlowName', () => {
 		expect(getNativeFlowName({ interactiveMessage: { body: { text: 'x' }, carouselMessage: { cards: [] } } })).toBe(
 			'mixed'
 		)
+		expect(getNativeFlowName(withButtons('single_select', 'single_select'))).toBe('menu_options')
+		expect(getNativeFlowName(withButtons('single_select', 'quick_reply'))).toBe('mixed')
+		expect(getNativeFlowName(withButtons('send_location'))).toBe('location_request_message')
 	})
 
 	it('returns undefined for other messages', () => {
