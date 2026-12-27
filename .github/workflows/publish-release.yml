@@ -97,3 +97,19 @@ jobs:
           else
             npm publish --access public --provenance
           fi
+
+      - name: Verify registry README metadata
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for attempt in $(seq 1 12); do
+            readme_length="$(npm view "@itstheadvanced/baileys@$VERSION" readme 2>/dev/null | wc -c || true)"
+            if [ "$readme_length" -gt 100 ]; then
+              echo "Registry README metadata present: $readme_length bytes"
+              exit 0
+            fi
+            echo "README metadata not visible yet, attempt $attempt"
+            sleep 10
+          done
+          echo "::error::Registry README metadata is empty for @itstheadvanced/baileys@$VERSION"
+          exit 1
