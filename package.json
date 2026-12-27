@@ -21,7 +21,7 @@
     "format": "pnpm --filter @itstheadvanced/baileys format",
     "example": "pnpm --filter @itstheadvanced/baileys example",
     "postinstall": "node packages/core/scripts/fetch-prebuilt.mjs",
-    "test:222": "node --test test/*.test.js"
+    "test:extensions": "node --test test/*.test.js"
   },
   "pnpm": {
     "overrides": {

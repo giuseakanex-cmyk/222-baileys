@@ -17,13 +17,13 @@ export declare const advanced: any
 export declare const backoffDelay: any
 export declare const baileys: any
 export declare const baileysVersion: '8.0.7'
-export declare function create222Socket(options?: Record<string, unknown>, config?: { rateLimit?: Record<string, unknown>, lidPnMap?: unknown, banner?: boolean }): any
+export declare function createSocket(options?: Record<string, unknown>, config?: { rateLimit?: Record<string, unknown>, lidPnMap?: unknown, banner?: boolean }): any
 export declare const disconnectAction: any
 export declare const extras: any
 export declare const helpers: any
 export declare const jidTools: any
 export declare function loadVoip(): Promise<any>
-export declare function print222Banner(stream?: { isTTY?: boolean, write?: (text: string) => unknown }): string
+export declare function printBanner(stream?: { isTTY?: boolean, write?: (text: string) => unknown }): string
 export declare const frontier: any
 export declare const calls: any
 export declare const protocol: any
@@ -34,7 +34,7 @@ export declare const responses: any
 export declare const plus: any
 export declare const sleep: any
 export declare const toolkit: any
-export declare const version222: '1.0.18'
+export declare const extensionsVersion: '1.0.18'
 export declare const withReconnect: any
 
 declare const _default: any

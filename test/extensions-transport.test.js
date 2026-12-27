@@ -10,7 +10,7 @@ import {
   inspectMessageWrapper,
   relayTargeted,
   validateOutgoingWrapper
-} from '../packages/baileys/src/222/transport.js'
+} from '../packages/baileys/src/extensions/transport.js'
 
 test('history chunk dedup stato gap e retry limitato', async () => {
   const tracker = new HistoryChunkTracker({ maxRetries: 2 })

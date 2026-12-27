@@ -2,7 +2,7 @@
 
 WhatsApp Web protocol library for Node.js 20 or newer. ESM package with TypeScript declarations, interactive message helpers, AI Rich and A2UI payload builders, identity utilities and response decoding.
 
-Version: 8.0.8
+Version: 8.0.9
 
 ## Installation
 
@@ -15,13 +15,13 @@ npm install @itstheadvanced/baileys
 ESM:
 
 ```js
-import { create222Socket, useMultiFileAuthState } from '@itstheadvanced/baileys'
+import { createSocket, useMultiFileAuthState } from '@itstheadvanced/baileys'
 ```
 
 CommonJS projects load the package with dynamic import:
 
 ```js
-const { create222Socket, useMultiFileAuthState } = await import('@itstheadvanced/baileys')
+const { createSocket, useMultiFileAuthState } = await import('@itstheadvanced/baileys')
 ```
 
 There is no CommonJS entry point in the package exports.
@@ -29,10 +29,10 @@ There is no CommonJS entry point in the package exports.
 ## Quick start
 
 ```js
-import { create222Socket, DisconnectReason, useMultiFileAuthState } from '@itstheadvanced/baileys'
+import { createSocket, DisconnectReason, useMultiFileAuthState } from '@itstheadvanced/baileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('session')
-const conn = create222Socket(
+const conn = createSocket(
   { auth: state, printQRInTerminal: true },
   { banner: false, rateLimit: { maxPerMinute: 20, minDelayMs: 250, burst: 5 } }
 )
@@ -47,7 +47,7 @@ conn.ev.on('connection.update', ({ connection, lastDisconnect }) => {
 })
 ```
 
-`create222Socket` returns a socket with extension helpers attached. Helper send methods pass through the configured rate-limit queue.
+`createSocket` returns a socket with extension helpers attached. Helper send methods pass through the configured rate-limit queue.
 
 ## Interactive messages
 
@@ -161,6 +161,10 @@ Extension modules are also exported from subpaths including `./helpers`, `./adva
 ## Safety
 
 The library does not send messages, follow channels or join chats on its own. Network actions run only when application code calls them. Keep auth state, pairing material and environment files outside source control and never share them.
+
+## Compatibility note
+
+Version 8.0.9 renames the extension entry point to `./extensions` and the socket factory to `createSocket`. Update imports that used the previous extension path or factory name.
 
 ## License and provenance
 

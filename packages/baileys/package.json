@@ -1,7 +1,7 @@
 {
   "name": "@itstheadvanced/baileys",
   "type": "module",
-  "version": "8.0.8",
+  "version": "8.0.9",
   "description": "Complete WhatsApp Web Baileys fork with interactive messages, AI Rich and A2UI cards, commerce, automations, store, scheduler, database auth and send queue",
   "keywords": [
     "baileys",
@@ -36,7 +36,7 @@
     "api-gate:self-test": "node scripts/api-gate/self-test.mjs",
     "build:all": "npm run build && npm run build:docs",
     "build:docs": "typedoc",
-    "build": "tsc -P tsconfig.build.json && tsc-esm-fix --tsconfig=tsconfig.build.json --ext=.js && node scripts/copy-222.mjs",
+    "build": "tsc -P tsconfig.build.json && tsc-esm-fix --tsconfig=tsconfig.build.json --ext=.js && node scripts/copy-extensions.mjs",
     "changelog:last": "conventional-changelog -p angular -r 2",
     "changelog:preview": "conventional-changelog -p angular -u",
     "changelog:update": "conventional-changelog -p angular -i CHANGELOG.md -s -r 0",
@@ -54,9 +54,9 @@
     "test:bun-smoke": "bun scripts/bun/smoke.mjs",
     "test:e2e": "NODE_TLS_REJECT_UNAUTHORIZED=0 node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --forceExit --testMatch '**/*.test-e2e.ts'",
     "update:version": "tsx ./scripts/update-version.ts",
-    "build:222": "node scripts/copy-222.mjs",
-    "test:222": "node --test ../../test/*.test.js",
-    "prepublishOnly": "npm run build && npm run test:222"
+    "build:extensions": "node scripts/copy-extensions.mjs",
+    "test:extensions": "node --test ../../test/*.test.js",
+    "prepublishOnly": "npm run build && npm run test:extensions"
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",
@@ -143,66 +143,66 @@
       "default": "./lib/index.js"
     },
     "./internal/*": "./lib/*",
-    "./222": {
-      "types": "./lib/222/index.d.ts",
-      "default": "./lib/222/index.js"
+    "./extensions": {
+      "types": "./lib/extensions/index.d.ts",
+      "default": "./lib/extensions/index.js"
     },
     "./helpers": {
-      "types": "./lib/222/helpers.d.ts",
-      "default": "./lib/222/helpers.js"
+      "types": "./lib/extensions/helpers.d.ts",
+      "default": "./lib/extensions/helpers.js"
     },
     "./queue": {
-      "types": "./lib/222/queue.d.ts",
-      "default": "./lib/222/queue.js"
+      "types": "./lib/extensions/queue.d.ts",
+      "default": "./lib/extensions/queue.js"
     },
     "./extras": {
-      "types": "./lib/222/extras.d.ts",
-      "default": "./lib/222/extras.js"
+      "types": "./lib/extensions/extras.d.ts",
+      "default": "./lib/extensions/extras.js"
     },
     "./jid": {
-      "types": "./lib/222/jid.d.ts",
-      "default": "./lib/222/jid.js"
+      "types": "./lib/extensions/jid.d.ts",
+      "default": "./lib/extensions/jid.js"
     },
     "./advanced": {
-      "types": "./lib/222/advanced.d.ts",
-      "default": "./lib/222/advanced.js"
+      "types": "./lib/extensions/advanced.d.ts",
+      "default": "./lib/extensions/advanced.js"
     },
     "./toolkit": {
-      "types": "./lib/222/toolkit.d.ts",
-      "default": "./lib/222/toolkit.js"
+      "types": "./lib/extensions/toolkit.d.ts",
+      "default": "./lib/extensions/toolkit.js"
     },
     "./plus": {
-      "types": "./lib/222/plus.d.ts",
-      "default": "./lib/222/plus.js"
+      "types": "./lib/extensions/plus.d.ts",
+      "default": "./lib/extensions/plus.js"
     },
     "./package.json": "./package.json",
     "./frontier": {
-      "types": "./lib/222/frontier.d.ts",
-      "default": "./lib/222/frontier.js"
+      "types": "./lib/extensions/frontier.d.ts",
+      "default": "./lib/extensions/frontier.js"
     },
     "./next": {
-      "types": "./lib/222/next.d.ts",
-      "default": "./lib/222/next.js"
+      "types": "./lib/extensions/next.d.ts",
+      "default": "./lib/extensions/next.js"
     },
     "./calls": {
-      "types": "./lib/222/calls.d.ts",
-      "default": "./lib/222/calls.js"
+      "types": "./lib/extensions/calls.d.ts",
+      "default": "./lib/extensions/calls.js"
     },
     "./protocol": {
-      "types": "./lib/222/protocol.d.ts",
-      "default": "./lib/222/protocol.js"
+      "types": "./lib/extensions/protocol.d.ts",
+      "default": "./lib/extensions/protocol.js"
     },
     "./fun": {
-      "types": "./lib/222/fun.d.ts",
-      "default": "./lib/222/fun.js"
+      "types": "./lib/extensions/fun.d.ts",
+      "default": "./lib/extensions/fun.js"
     },
     "./WAProto": {
       "types": "./WAProto/index.d.ts",
       "default": "./WAProto/index.js"
     },
     "./voip": {
-      "types": "./lib/222/voip.d.ts",
-      "default": "./lib/222/voip.js"
+      "types": "./lib/extensions/voip.d.ts",
+      "default": "./lib/extensions/voip.js"
     }
   },
   "bugs": {

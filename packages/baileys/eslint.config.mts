@@ -23,7 +23,7 @@ export default defineConfig([globalIgnores([
     "src/WABinary/index.ts",
     "**/WAProto",
     "Example/example.ts",
-    "src/222/**",
+    "src/extensions/**",
     "**/docs",
 ]),
 ...base,

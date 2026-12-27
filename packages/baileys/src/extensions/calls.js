@@ -31,7 +31,7 @@ export function getCallSuite(conn, options = {}) {
   if (!conn || typeof conn !== 'object') throw new Error('Socket WhatsApp mancante')
   let suite = suites.get(conn)
   if (!suite) {
-    suite = new CallSuite222(conn, options)
+    suite = new CallSuite(conn, options)
     suites.set(conn, suite)
   } else {
     if (options.loadVoip) suite.loadVoip = options.loadVoip
@@ -44,7 +44,7 @@ export function getCallSuite(conn, options = {}) {
   return suite
 }
 
-export class CallSuite222 {
+export class CallSuite {
   constructor(conn, { loadVoip, onIncomingAnswered, onCallEvent, onError, voiceChatParkMs = 0, onVoiceChatParked } = {}) {
     this.conn = conn
     this.loadVoip = loadVoip || (() => import('baileys-voip'))
@@ -55,7 +55,7 @@ export class CallSuite222 {
     this.parkTimer = null
     this.parkAttemptTimer = null
     this.parkingVoiceChat = false
-    this.onError = onError || (err => console.error('[222 calls]', err?.message || err))
+    this.onError = onError || (err => console.error('[calls]', err?.message || err))
     this.voip = null
     this.manager = null
     this.active = null
@@ -901,7 +901,7 @@ export class CallSuite222 {
   }
 }
 
-export async function startCall222(conn, options = {}) {
+export async function startCall(conn, options = {}) {
   const suite = getCallSuite(conn, options)
   if (options.mode === 'gruppo') return suite.startGroupRing(options.target, options)
   if (options.mode === 'vc') return suite.startVoiceChat(options.target, options)

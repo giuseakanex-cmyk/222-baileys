@@ -11,8 +11,8 @@ import {
   protocolCapabilities,
   reactGroupStatus,
   sendRequestLocation
-} from '../packages/baileys/src/222/protocol.js'
-import { CallSuite222 } from '../packages/baileys/src/222/calls.js'
+} from '../packages/baileys/src/extensions/protocol.js'
+import { CallSuite } from '../packages/baileys/src/extensions/calls.js'
 
 test('protocollo gruppo richieste stato e group status', async () => {
   const sent = []
@@ -52,7 +52,7 @@ test('trasferimento canale richiede conferma esplicita', async () => {
 test('controlli chiamata mano reazione roster schermo', async () => {
   const calls = []
   const events = []
-  const suite = new CallSuite222({ setCallStanzaHandler() {} }, { onCallEvent: event => events.push(event.type) })
+  const suite = new CallSuite({ setCallStanzaHandler() {} }, { onCallEvent: event => events.push(event.type) })
   suite.voip = { CallStatus: { Ended: 'ended' } }
   const call = new EventEmitter()
   Object.assign(call, {
@@ -76,7 +76,7 @@ test('controlli chiamata mano reazione roster schermo', async () => {
 })
 
 test('chat vocale parcheggiata prima scadenza offerta e claim musica', async () => {
-  const suite = new CallSuite222({ setCallStanzaHandler() {}, ws: new EventEmitter() }, { voiceChatParkMs: 60000 })
+  const suite = new CallSuite({ setCallStanzaHandler() {}, ws: new EventEmitter() }, { voiceChatParkMs: 60000 })
   suite.voip = { CallStatus: { Ended: 'ended' } }
   const call = new EventEmitter()
   Object.assign(call, { status: 'active', hangup: async () => {}, subscribe: () => {} })
@@ -123,7 +123,7 @@ test('chat vocale parcheggiata prima scadenza offerta e claim musica', async () 
 })
 
 test('parcheggio chat vocale riprova se accept fallisce senza perdere offerta', async () => {
-  const suite = new CallSuite222({ setCallStanzaHandler() {}, ws: new EventEmitter() }, { voiceChatParkMs: 60000 })
+  const suite = new CallSuite({ setCallStanzaHandler() {}, ws: new EventEmitter() }, { voiceChatParkMs: 60000 })
   suite.voip = { CallStatus: { Ended: 'ended' } }
   const call = new EventEmitter()
   Object.assign(call, { status: 'active', hangup: async () => {}, subscribe: () => {} })

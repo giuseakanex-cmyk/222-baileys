@@ -29,10 +29,10 @@ export * from './protocol.js'
 export * from './fun.js'
 export * from './transport.js'
 export * from './responses.js'
-export const baileysVersion = '8.0.8'
-export const version222 = '1.0.18'
-export function print222Banner(stream = process.stdout) {
-  const text = '222 baileys online!'
+export const baileysVersion = '8.0.9'
+export const extensionsVersion = '1.0.18'
+export function printBanner(stream = process.stdout) {
+  const text = 'baileys online!'
   const colors = [31, 33, 32, 36, 34, 35]
   const colored = stream?.isTTY && !process.env.NO_COLOR
     ? [...text].map((ch, i) => ch === ' ' ? ch : `\x1b[1;${colors[i % colors.length]}m${ch}\x1b[0m`).join('')
@@ -44,11 +44,11 @@ export function print222Banner(stream = process.stdout) {
 export async function loadVoip() {
   return import('baileys-voip')
 }
-export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new jidTools.LidPnMap(), banner = true } = {}) {
+export function createSocket(options = {}, { rateLimit = {}, lidPnMap = new jidTools.LidPnMap(), banner = true } = {}) {
   const conn = makeWASocket(options)
   let bannerShown = false
   if (banner) conn.ev?.on?.('connection.update', update => {
-    if (update?.connection === 'open' && !bannerShown) { bannerShown = true; print222Banner() }
+    if (update?.connection === 'open' && !bannerShown) { bannerShown = true; printBanner() }
   })
   const receiptTracker = toolkit.trackMessageReceipts(conn)
   conn.waitForAck = (key, options) => receiptTracker.waitFor(key, options)
@@ -70,7 +70,7 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   for (const [name, fn] of Object.entries({ ...helpers, ...extras, ...advanced, ...toolkit, ...plus, ...frontier, ...next, ...protocol, ...fun, ...responses })) {
     if (typeof fn === 'function' && name.startsWith('send')) {
       conn[name] = (...args) => limiter.run(() => fn(conn, ...args))
-      conn[name].__222Plus = name
+      conn[name].__extension = name
     }
   }
   conn.pairWithCode = (number, code) => advanced.pairWithCode(conn, number, code)
@@ -117,12 +117,12 @@ export function create222Socket(options = {}, { rateLimit = {}, lidPnMap = new j
   conn.scheduleMessage = (jid, content, when, options) => toolkit.scheduleMessage(conn, conn.scheduler, jid, content, when, options)
   conn.scheduleCall = (when, options) => toolkit.scheduleCall(conn, conn.scheduler, when, options)
   conn.callSuite = options => calls.getCallSuite(conn, options)
-  conn.protocol222 = Object.fromEntries(Object.entries(protocol).filter(([name]) => name !== 'detectGroupStatusMessage').map(([name, fn]) => [name, (...args) => fn(conn, ...args)]))
+  conn.protocolSuite = Object.fromEntries(Object.entries(protocol).filter(([name]) => name !== 'detectGroupStatusMessage').map(([name, fn]) => [name, (...args) => fn(conn, ...args)]))
   conn.groupProtocolState = jid => protocol.groupProtocolState(conn, jid)
   conn.listGroupJoinRequests = jid => protocol.listGroupJoinRequests(conn, jid)
   conn.fetchGroupAdminReports = jid => protocol.fetchGroupAdminReports(conn, jid)
   conn.protocolCapabilities = () => protocol.protocolCapabilities(conn)
-  conn.fun222 = Object.fromEntries(Object.entries(fun).map(([name, fn]) => [name, (...args) => fn(conn, ...args)]))
+  conn.funSuite = Object.fromEntries(Object.entries(fun).map(([name, fn]) => [name, (...args) => fn(conn, ...args)]))
   conn.funCapabilities = () => fun.funCapabilities(conn)
   conn.createHistoryChunkTracker = options => transport.createHistoryChunkTracker(options)
   conn.targetedRelayCapabilities = () => transport.targetedRelayCapabilities(conn)

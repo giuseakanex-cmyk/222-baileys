@@ -1,4 +1,4 @@
-export declare class CallSuite222 {
+export declare class CallSuite {
   constructor(conn: any, options?: any)
   readonly busy: boolean
   active: any
@@ -39,5 +39,5 @@ export declare class CallSuite222 {
   startVideo(options?: any): Promise<{ video: boolean }>
   stopVideo(): Promise<{ video: boolean }>
 }
-export declare function getCallSuite(conn: any, options?: any): CallSuite222
-export declare function startCall222(conn: any, options?: any): Promise<any>
+export declare function getCallSuite(conn: any, options?: any): CallSuite
+export declare function startCall(conn: any, options?: any): Promise<any>

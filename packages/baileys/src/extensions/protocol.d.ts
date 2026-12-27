@@ -15,7 +15,7 @@ export declare const rejectGroupJoinRequests: any
 export declare const removeChannelPicture: any
 export declare const replyGroupStatus: any
 export declare const reportGroupMessageToAdmins: any
-export declare const sendGroupHistory222: any
+export declare const sendGroupHistory: any
 export declare const sendLimitSharing: any
 export declare const sendRequestLocation: any
 export declare const sendRequestPhoneNumber: any

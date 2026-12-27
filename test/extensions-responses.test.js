@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { LidPnMap } from '../packages/baileys/src/222/jid.js'
+import { LidPnMap } from '../packages/baileys/src/extensions/jid.js'
 import {
   RICH_SECTION_POLICY,
   cancelLocationRequest,
@@ -13,7 +13,7 @@ import {
   sendEventInvite,
   sendPollResultSnapshot,
   sendRichTask
-} from '../packages/baileys/src/222/responses.js'
+} from '../packages/baileys/src/extensions/responses.js'
 
 const baseKey = { remoteJid: '123@g.us', participant: '456@lid', participantAlt: '393331234567@s.whatsapp.net', participantUsername: 'erbli.plaza', id: 'MSG1', fromMe: false }
 

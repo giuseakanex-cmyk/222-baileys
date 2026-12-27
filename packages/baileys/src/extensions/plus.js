@@ -13,7 +13,7 @@ const need = (conn, name) => {
   return conn[name].bind(conn)
 }
 const firstMethod = (conn, names) => {
-  for (const name of names) if (typeof conn?.[name] === 'function' && !conn[name].__222Plus) return { name, fn: conn[name].bind(conn) }
+  for (const name of names) if (typeof conn?.[name] === 'function' && !conn[name].__extension) return { name, fn: conn[name].bind(conn) }
   return null
 }
 const asArray = value => Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]
@@ -647,8 +647,8 @@ export class MultiSessionManager {
   }
   async createSocket(options, extra) {
     if (this.factory) return this.factory(options, extra)
-    const { create222Socket } = await import('./index.js')
-    return create222Socket(options, extra)
+    const { createSocket } = await import('./index.js')
+    return createSocket(options, extra)
   }
   async add(id, options = {}, extra = {}) {
     const key = String(id)

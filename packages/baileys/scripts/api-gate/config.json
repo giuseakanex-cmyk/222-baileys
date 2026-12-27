@@ -24,8 +24,8 @@
 		{
 			"check": "runtime",
 			"kind": "value-changed",
-			"id": "*:version222",
-			"reason": "222 modules version, bumped with the 7.3.2 release"
+			"id": "*:extensionsVersion",
+			"reason": "extensions version, bumped with the 7.3.2 release"
 		},
 		{
 			"check": "runtime",

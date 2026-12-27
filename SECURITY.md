@@ -10,7 +10,7 @@ published under the maintainer's npm scope. It is not the official
 Do not file security issues as public GitHub issues or posts.
 
 - **Fork-specific code** (the `@itstheadvanced/baileys` package, its
-  `src/222/` modules and this repository): use
+  `src/extensions/` modules and this repository): use
   [GitHub Security Advisories](https://github.com/giuseakanex-cmyk/222-baileys/security/advisories/new)
   on this repository for a private report.
 - **Upstream Baileys code**: follow the upstream project's security
@@ -29,7 +29,7 @@ state is equivalent to a private key.
   hardcoded for promotion.
 - No automatic messaging or spam: sending, broadcast and private-relay
   helpers act only on explicit calls from your code, and
-  `create222Socket` applies rate limiting by default.
+  `createSocket` applies rate limiting by default.
 - No added telemetry or analytics.
 - No secrets in the npm tarball or repository.
 - The only install script checks that Node.js is 20 or newer.

@@ -67,7 +67,7 @@ jobs:
       - name: Build and test
         run: |
           pnpm build
-          pnpm test:222
+          pnpm test:extensions
 
       - name: Pin workspace deps for publish
         working-directory: packages/baileys

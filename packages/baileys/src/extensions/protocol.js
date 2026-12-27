@@ -96,11 +96,11 @@ export async function groupProtocolState(conn, jid) {
   }
 }
 
-export async function sendGroupHistory222(conn, jid, receivers, messages, options = {}) {
+export async function sendGroupHistory(conn, jid, receivers, messages, options = {}) {
   const group = groupJid(jid)
   const targets = cleanJids(receivers)
-  if (!targets.length) throw new Error('sendGroupHistory222: nessun destinatario')
-  if (!Array.isArray(messages) || !messages.length) throw new Error('sendGroupHistory222: nessun messaggio da condividere')
+  if (!targets.length) throw new Error('sendGroupHistory: nessun destinatario')
+  if (!Array.isArray(messages) || !messages.length) throw new Error('sendGroupHistory: nessun messaggio da condividere')
   const limit = Math.max(1, Math.min(100, Math.floor(Number(options.limit) || 100)))
   return need(conn, 'sendGroupHistory')(group, targets, messages.slice(0, limit), { ...options, limit })
 }

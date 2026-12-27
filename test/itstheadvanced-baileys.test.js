@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LidPnMap, isLid, mentionsFromText, normalizeJid } from '../packages/baileys/src/222/jid.js'
-import { RateLimiter, backoffDelay, disconnectAction } from '../packages/baileys/src/222/queue.js'
-import { adReplyContext, clip, linkPreviewContext, newsletterContext, parseInteractiveReply, unwrapMessage } from '../packages/baileys/src/222/helpers.js'
+import { LidPnMap, isLid, mentionsFromText, normalizeJid } from '../packages/baileys/src/extensions/jid.js'
+import { RateLimiter, backoffDelay, disconnectAction } from '../packages/baileys/src/extensions/queue.js'
+import { adReplyContext, clip, linkPreviewContext, newsletterContext, parseInteractiveReply, unwrapMessage } from '../packages/baileys/src/extensions/helpers.js'
 
 test('jid e mappa LID/PN', () => {
   assert.equal(normalizeJid('393331234567:4@s.whatsapp.net'), '393331234567@s.whatsapp.net')
@@ -35,8 +35,8 @@ test('parse risposte interattive', () => {
   assert.equal(parseInteractiveReply({ message: { interactiveResponseMessage: { nativeFlowResponseMessage: { paramsJson: '{"id":"c"}' } } } }).id, 'c')
   assert.equal(unwrapMessage({ message: { ephemeralMessage: { message: { conversation: 'ciao' } } } }).conversation, 'ciao')
 })
-import { sendButtons, sendList, sendCarousel, sendPoll } from '../packages/baileys/src/222/helpers.js'
-import { archiveChat, setPrivacy } from '../packages/baileys/src/222/extras.js'
+import { sendButtons, sendList, sendCarousel, sendPoll } from '../packages/baileys/src/extensions/helpers.js'
+import { archiveChat, setPrivacy } from '../packages/baileys/src/extensions/extras.js'
 test('payload interattivi mock socket', async () => {
   const sent = []
   const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }), sendMessage: async (jid, content) => sent.push({ jid, content }) }
@@ -58,7 +58,7 @@ test('extras privacy chat actions', async () => {
   assert.deepEqual(calls[0], ['lastSeen', 'contacts'])
   assert.equal(calls[1][1], '393331234567@s.whatsapp.net')
 })
-import { AIRichBuilder, ButtonBuilder, CarouselBuilder, createEventRsvpTracker, createPollTracker, formatCodeBlock, formatTable, generatePairingCode, pairWithCode, resolveUsername, sendCodeBlock, sendEphemeral, sendGroupStatus, sendOrder, sendPayment, sendProduct, sendQuiz, sendRichMenuTabs, sendRichMessage, sendSpoiler, sendStatusMention, sendStickerPack, sendTable, sendViewOnce, useEncryptedAuthState, validatePairingCode } from '../packages/baileys/src/222/advanced.js'
+import { AIRichBuilder, ButtonBuilder, CarouselBuilder, createEventRsvpTracker, createPollTracker, formatCodeBlock, formatTable, generatePairingCode, pairWithCode, resolveUsername, sendCodeBlock, sendEphemeral, sendGroupStatus, sendOrder, sendPayment, sendProduct, sendQuiz, sendRichMenuTabs, sendRichMessage, sendSpoiler, sendStatusMention, sendStickerPack, sendTable, sendViewOnce, useEncryptedAuthState, validatePairingCode } from '../packages/baileys/src/extensions/advanced.js'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -174,7 +174,7 @@ test('advanced pairing username trackers auth', async () => {
     await rm(dir, { recursive: true, force: true })
   }
 })
-import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, CheckNum, banViolationMap, checkNum, contactIntegrity, contactIntegrityQuery, checkUsername, checkUsernameAvailability, reserveUsername, numcheck, violationMap, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/222/toolkit.js'
+import { AntiDelete, AutoReply, MemoryStore, Mutex, Scheduler, TTLCache, TaskQueue, CheckNum, banViolationMap, checkNum, contactIntegrity, contactIntegrityQuery, checkUsername, checkUsernameAvailability, reserveUsername, numcheck, violationMap, createMemoryAuthAdapter, healthCheck, scheduleMessage, sendBroadcast, sendCatalog, sendFlow, sendGroupInvite, sendInvoice, sendKeepMessage, sendLivePhoto, sendMusic, sendSplitPayment, sendVideoNote, setChatTheme, setChatWallpaper, useDatabaseAuthState } from '../packages/baileys/src/extensions/toolkit.js'
 test('toolkit cache mutex queue store', async () => {
   const cache = new TTLCache({ ttlMs: 1000, max: 2 })
   cache.set('a', 1)
@@ -264,7 +264,7 @@ test('toolkit flow catalog invoice split auth database', async () => {
   const second = await useDatabaseAuthState(adapter, { session: 'test' })
   assert.equal(Buffer.from((await second.state.keys.get('session', ['abc'])).abc).toString(), 'chiave')
 })
-import { A2UIBuilder, HtmlApp, MemberLabelStore, MultiSessionManager, ai, channelFollowers, channelInsights, channelReactionSenders, lottie, mentionAll, parseHtml, raw, recommendedChannels, scheduleChannelPost, searchChannels, secureMeta, sendA2UI, sendChannelStatus, sendHtml, sendLocationButton, sendPhotoPoll, preparePrivateRelay, sendPrivateRelay, sendWithNativeOptions, setMemberLabel, similarChannels, voteChannelPoll, pinChannelMessage } from '../packages/baileys/src/222/plus.js'
+import { A2UIBuilder, HtmlApp, MemberLabelStore, MultiSessionManager, ai, channelFollowers, channelInsights, channelReactionSenders, lottie, mentionAll, parseHtml, raw, recommendedChannels, scheduleChannelPost, searchChannels, secureMeta, sendA2UI, sendChannelStatus, sendHtml, sendLocationButton, sendPhotoPoll, preparePrivateRelay, sendPrivateRelay, sendWithNativeOptions, setMemberLabel, similarChannels, voteChannelPoll, pinChannelMessage } from '../packages/baileys/src/extensions/plus.js'
 test('plus channel directory insights followers reactions', async () => {
   const calls = []
   const conn = {
@@ -383,7 +383,7 @@ test('plus multisession photo poll location button', async () => {
   await sendLocationButton(conn, '2@s.whatsapp.net', { text: 'Dove sei?' })
   assert.equal(sent.at(-1).message.viewOnceMessage.message.interactiveMessage.nativeFlowMessage.buttons[0].name, 'send_location')
 })
-import { channelLink, clearChat, deleteMessageForMe, extractChannelCode, forwardMessages, getContactInfoResponse, getNewsletterInvite, getRichResponse, markChatUnread, parseChannelTarget, parseMarkdownTables, pinMessage, sendArticleCard, sendLatex, sendLimitedOfferCard, sendMarkdownTables, sendVoiceNote, starMessages, unpinMessage } from '../packages/baileys/src/222/next.js'
+import { channelLink, clearChat, deleteMessageForMe, extractChannelCode, forwardMessages, getContactInfoResponse, getNewsletterInvite, getRichResponse, markChatUnread, parseChannelTarget, parseMarkdownTables, pinMessage, sendArticleCard, sendLatex, sendLimitedOfferCard, sendMarkdownTables, sendVoiceNote, starMessages, unpinMessage } from '../packages/baileys/src/extensions/next.js'
 test('next orbit pin chat article latex markdown parser', async () => {
   const sent = []
   const mods = []
@@ -540,7 +540,7 @@ test('toolkit username checker cache cooldown reserve separato', async () => {
   assert.equal(conn.set, 'libero.nome')
 })
 
-import { reactSticker, removeReactSticker } from '../packages/baileys/src/222/next.js'
+import { reactSticker, removeReactSticker } from '../packages/baileys/src/extensions/next.js'
 test('next reactSticker associazione nativa e rimozione', async () => {
   const sent = []
   const conn = { sendMessage: async (jid, content, options) => { sent.push({ jid, content, options }); return { key: { id: 'REACT1', remoteJid: jid } } } }
@@ -557,7 +557,7 @@ test('next reactSticker associazione nativa e rimozione', async () => {
 })
 
 import { EventEmitter } from 'node:events'
-import { ReceiptTracker, trackMessageReceipts, waitForAck } from '../packages/baileys/src/222/toolkit.js'
+import { ReceiptTracker, trackMessageReceipts, waitForAck } from '../packages/baileys/src/extensions/toolkit.js'
 test('toolkit receipt tracker aggregato e waitForAck', async () => {
   const ev = new EventEmitter()
   const conn = { ev }
@@ -585,7 +585,7 @@ test('toolkit receipt tracker aggregato e waitForAck', async () => {
   await assert.rejects(() => tracker.waitFor(key, { status: 'boh' }), /non valido/)
 })
 
-import { sendBottomSheetMenu } from '../packages/baileys/src/222/next.js'
+import { sendBottomSheetMenu } from '../packages/baileys/src/extensions/next.js'
 test('bottom sheet nativo non listMessage', async () => {
   const sent = []
   const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }), sendMessage: async (jid, content) => sent.push({ jid, content }) }
