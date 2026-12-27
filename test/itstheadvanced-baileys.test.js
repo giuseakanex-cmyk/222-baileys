@@ -584,3 +584,15 @@ test('toolkit receipt tracker aggregato e waitForAck', async () => {
   assert.equal(stats.timeouts, 1)
   await assert.rejects(() => tracker.waitFor(key, { status: 'boh' }), /non valido/)
 })
+
+import { sendBottomSheetMenu } from '../packages/baileys/src/222/next.js'
+test('bottom sheet nativo non listMessage', async () => {
+  const sent = []
+  const conn = { user: { id: '1@s.whatsapp.net' }, relayMessage: async (jid, message, opts) => sent.push({ jid, message, opts }), sendMessage: async (jid, content) => sent.push({ jid, content }) }
+  await sendBottomSheetMenu(conn, '2@g.us', { title: 'Menu', text: 'Scegli', buttonText: 'Apri menu', sections: [{ title: 'Categorie', rows: [{ id: '.menusheet info', title: 'INFO' }, { id: '.menusheet admin', title: 'ADMIN' }, { id: '.menusheet fun', title: 'FUN' }] }, { title: 'Altro', rows: [{ id: '.menusheet tutti', title: 'Tutti i comandi' }] }] })
+  assert.equal(sent[0].message, undefined)
+  assert.deepEqual(sent[0].content.interactive.nativeFlow.buttons.map(button => button.type), ['quick_reply', 'quick_reply', 'quick_reply', 'quick_reply'])
+  assert.deepEqual(JSON.parse(sent[0].content.interactive.nativeFlow.messageParamsJson), { bottom_sheet: { in_thread_buttons_limit: 1, divider_indices: [3], list_title: 'Menu', button_title: 'Apri menu' } })
+  await sendBottomSheetMenu(conn, '2@g.us', { text: 'Lista', buttonText: 'Apri', fallback: 'list', sections: [{ title: 'A', rows: [{ id: '1', title: 'Uno' }, { id: '2', title: 'Due' }, { id: '3', title: 'Tre' }, { id: '4', title: 'Quattro' }] }] })
+  assert.equal(sent[1].message.listMessage.listType, 1)
+})

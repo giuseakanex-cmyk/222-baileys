@@ -67,7 +67,7 @@ export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer =
   })).filter(section => section.rows.length)
   if (!safe.length) throw new Error('sendBottomSheetMenu: nessuna riga')
   const flatRows = safe.flatMap(section => section.rows)
-  if (fallback !== 'native' && flatRows.length <= 3) {
+  if (fallback !== 'native' && fallback !== 'list' && flatRows.length <= 3) {
     const details = flatRows.filter(row => row.description).map(row => `• ${row.title}: ${row.description}`)
     return need(conn, 'sendMessage')(jid, {
       interactive: {
@@ -79,13 +79,43 @@ export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer =
       mentions
     }, { quoted })
   }
-  if (fallback !== 'native') return sendList(conn, jid, { text, footer, title, buttonText, sections: safe, quoted, mentions })
+  if (fallback === 'list') return sendList(conn, jid, { text, footer, title, buttonText, sections: safe, quoted, mentions })
+  if (fallback === 'native') {
+    return need(conn, 'sendMessage')(jid, {
+      interactive: {
+        body: clean(text),
+        footer: clean(footer) || undefined,
+        header: title ? { title: clean(title) } : undefined,
+        nativeFlow: { buttons: [{ type: 'single_select', title: clean(buttonText, 'Apri menu'), sections: safe }], messageVersion: 1 }
+      },
+      mentions
+    }, { quoted })
+  }
+  const sheetRows = flatRows.slice(0, 10)
+  const dividers = []
+  let offset = 0
+  for (const section of safe) {
+    if (offset > 0 && offset < sheetRows.length) dividers.push(offset)
+    offset += section.rows.length
+  }
+  const details = sheetRows.filter(row => row.description).map(row => `• ${row.title}: ${row.description}`)
   return need(conn, 'sendMessage')(jid, {
     interactive: {
-      body: clean(text),
+      body: [clean(text), ...details].filter(Boolean).join('\n'),
       footer: clean(footer) || undefined,
       header: title ? { title: clean(title) } : undefined,
-      nativeFlow: { buttons: [{ type: 'single_select', title: clean(buttonText, 'Apri menu'), sections: safe }], messageVersion: 1 }
+      nativeFlow: {
+        buttons: sheetRows.map(row => button({ id: row.id, text: clip(row.title) })),
+        messageParamsJson: JSON.stringify({
+          bottom_sheet: {
+            in_thread_buttons_limit: 1,
+            divider_indices: dividers,
+            list_title: clean(title) || clean(text) || clean(buttonText, 'Apri menu'),
+            button_title: clean(buttonText, 'Apri menu')
+          }
+        }),
+        messageVersion: 1
+      }
     },
     mentions
   }, { quoted })
