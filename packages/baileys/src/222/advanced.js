@@ -186,12 +186,12 @@ export function a2uiSection(card = {}) {
     { version: '1.0', updateComponents: { surfaceId: 'card', components: flattenA2uiComponents(card.components) } },
     ...(card.data ? [{ version: '1.0', updateDataModel: { surfaceId: 'card', path: '/', value: card.data } }] : [])
   ]
-  return { view_model: { primitive: { format: 'a2ui/1.0', version: 2, uuid: randomUUID(), ui_json: JSON.stringify(messages), fallback_text: fallbackText, is_streaming: false, __typename: 'GenAIDeclarativeUIPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+  return { __typename: 'GenAIUnifiedResponseSection', view_model: { primitive: { format: 'a2ui/1.0', version: 2, uuid: randomUUID(), ui_json: JSON.stringify(messages), fallback_text: fallbackText, is_streaming: false, __typename: 'GenAIDeclarativeUIPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
 }
 export function suggestSection(promptText) {
   const text = String(promptText || '').trim()
   if (!text) throw new Error('suggestSection: prompt text is required')
-  return { view_model: { primitive: { prompt_text: text, prompt_type: 'SUGGESTED_PROMPT', __typename: 'GenAIFollowUpSuggestionPillPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+  return { __typename: 'GenAIUnifiedResponseSection', view_model: { primitive: { prompt_text: text, prompt_type: 'SUGGESTED_PROMPT', __typename: 'GenAIFollowUpSuggestionPillPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
 }
 export function richMenuCard({ title = '', subtitle = '', tabs = [], fallbackText = '', palette = '', submitLabel = 'Invia', selectedLabel = 'Comando scelto', actionName = 'rich_menu_submit' } = {}) {
   const cleanTabs = (Array.isArray(tabs) ? tabs : []).map(tab => ({
@@ -201,11 +201,11 @@ export function richMenuCard({ title = '', subtitle = '', tabs = [], fallbackTex
   if (!cleanTabs.length) throw new Error('richMenuCard: at least one tab with options is required')
   const fallback = String(fallbackText || '').trim() || [title, subtitle, ...cleanTabs.flatMap(tab => [`${tab.title}:`, ...tab.options.map(option => option.label)])].filter(Boolean).join('\n')
   const components = [
-    ...(title ? [{ component: 'Text', text: String(title), variant: 'h2' }] : []),
-    ...(subtitle ? [{ component: 'Text', text: String(subtitle), variant: 'caption' }] : []),
-    { component: 'Tabs', tabs: cleanTabs.map(tab => ({ title: tab.title, child: { component: 'ChoicePicker', label: `${tab.title} · ${tab.options.length}`, variant: 'mutuallyExclusive', displayStyle: 'checkbox', filterable: false, options: tab.options, value: { '@path': '/selected' } } })) },
-    { component: 'Text', text: { '@call': 'formatString', args: { value: `${String(selectedLabel)}: \${/selected}` } }, variant: 'body' },
-    { component: 'Button', variant: 'default', child: { component: 'Text', text: String(submitLabel), variant: 'body' }, '@checks': [{ condition: { '@call': 'required', args: { value: { '@path': '/selected' } } }, message: 'Scegli un comando' }], action: { event: { name: String(actionName), userMessage: { '@call': 'formatString', args: { value: '\${/selected}' } }, context: { selected: { '@path': '/selected' } } } } }
+    ...(title ? [{ id: 'menu-title', component: 'Text', text: String(title), variant: 'h2' }] : []),
+    ...(subtitle ? [{ id: 'menu-subtitle', component: 'Text', text: String(subtitle), variant: 'caption' }] : []),
+    { id: 'menu-tabs', component: 'Tabs', tabs: cleanTabs.map((tab, index) => ({ title: tab.title, child: { id: `menu-picker-${index}`, component: 'ChoicePicker', label: `${tab.title} · ${tab.options.length}`, variant: 'mutuallyExclusive', options: tab.options, value: { '@path': '/selected' } } })) },
+    { id: 'menu-selected', component: 'Text', text: { '@call': 'formatString', args: { value: `${String(selectedLabel)}: \${/selected}` } }, variant: 'body' },
+    { id: 'menu-submit', component: 'Button', variant: 'default', child: { id: 'menu-submit-label', component: 'Text', text: String(submitLabel), variant: 'body' }, action: { event: { name: String(actionName), userMessage: { '@call': 'formatString', args: { value: '\${/selected}' } }, context: { selected: { '@path': '/selected' } } } } }
   ]
   return { components, fallbackText: fallback, ...(palette ? { palette } : {}), data: { selected: [] } }
 }
@@ -326,6 +326,7 @@ const richSubmessages = blocks => blocks.map(block => {
   return { messageType: proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TEXT, messageText: block.text }
 })
 const richUnified = (blocks, submessages, responseId) => ({
+  __typename: 'GenAIUnifiedResponse',
   response_id: responseId,
   sections: submessages.map((submessage, index) => {
     const block = blocks[index]
@@ -334,24 +335,18 @@ const richUnified = (blocks, submessages, responseId) => ({
     if (block?.type === 'section') return block.section
     if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TABLE) {
       const table = submessage.tableMetadata
-      return { view_model: { primitive: { title: table.title, rows: table.rows.map(row => ({ is_header: Boolean(row.isHeading), cells: row.items, markdown_cells: row.items.map(item => ({ text: item })) })), __typename: 'GenATableUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+      return { __typename: 'GenAIUnifiedResponseSection', view_model: { primitive: { title: table.title, rows: table.rows.map(row => ({ is_header: Boolean(row.isHeading), cells: row.items, markdown_cells: row.items.map(item => ({ text: item })) })), __typename: 'GenATableUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
     }
     if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_CODE) {
       const code = submessage.codeMetadata
-      return { view_model: { primitive: { language: code.codeLanguage, code_blocks: code.codeBlocks.map(block => ({ content: block.codeContent, type: highlightNames[block.highlightType] || 'DEFAULT' })), __typename: 'GenAICodeUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+      return { __typename: 'GenAIUnifiedResponseSection', view_model: { primitive: { language: code.codeLanguage, code_blocks: code.codeBlocks.map(block => ({ content: block.codeContent, type: highlightNames[block.highlightType] || 'DEFAULT' })), __typename: 'GenAICodeUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
     }
     if (submessage.messageType === proto.AIRichResponseSubMessageType.AI_RICH_RESPONSE_TEXT) {
-      return { view_model: { primitive: { text: submessage.messageText, inline_entities: submessage.inlineEntities || [], __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
+      return { __typename: 'GenAIUnifiedResponseSection', view_model: { primitive: { text: submessage.messageText, inline_entities: submessage.inlineEntities || [], __typename: 'GenAIMarkdownTextUXPrimitive' }, __typename: 'GenAISingleLayoutViewModel' } }
     }
     return {}
   })
 })
-const fakeCertificate = length => {
-  const certificate = randomBytes(length)
-  certificate[0] = 0x30
-  certificate[1] = 0x82
-  return certificate
-}
 const quotedContext = (quoted, jid, userJid) => {
   if (!quoted?.key?.id || !quoted.message) return {}
   let content = quoted.message
@@ -389,27 +384,20 @@ export function buildRichMessage(input, { mentions = [], disclaimerText = '', qu
       isForwarded: true,
       forwardingScore: 1,
       forwardedAiBotMessageInfo: { botJid },
+      botMessageSharingInfo: { botEntryPointOrigin: 31, forwardScore: 1 },
       forwardOrigin: 4,
       ...(mentions.length ? { mentionedJid: mentions.map(normalizeJid) } : {}),
       ...quotedContext(quoted, jid, userJid)
     }
   })
   return {
+    botForwardedMessage: { message: { richResponseMessage } },
     messageContextInfo: {
       botMetadata: {
         botResponseId: responseId,
-        ...(disclaimerText ? { messageDisclaimerText: disclaimerText } : {}),
-        verificationMetadata: {
-          proofs: [{
-            version: 1,
-            useCase: 1,
-            signature: randomBytes(64),
-            certificateChain: [fakeCertificate(685), fakeCertificate(892)]
-          }]
-        }
+        ...(disclaimerText ? { messageDisclaimerText: disclaimerText } : {})
       }
-    },
-    botForwardedMessage: { message: { richResponseMessage } }
+    }
   }
 }
 export async function sendRichMessage(conn, jid, input, { quoted = null, mentions = [], fallbackText = false, disclaimerText = '' } = {}) {
