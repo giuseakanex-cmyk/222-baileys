@@ -6,7 +6,9 @@ const FATAL_STATUS_CODES = new Set<number>([
 	DisconnectReason.loggedOut,
 	DisconnectReason.forbidden,
 	DisconnectReason.connectionReplaced,
-	DisconnectReason.multideviceMismatch
+	DisconnectReason.multideviceMismatch,
+	DisconnectReason.tempBanned,
+	DisconnectReason.banned
 ])
 
 const MAX_BACKOFF_MS = 30_000

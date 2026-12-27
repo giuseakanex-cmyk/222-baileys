@@ -133,7 +133,31 @@ export async function getMediaKeys(
 	}
 }
 
-/** Extracts video thumb using FFMPEG */
+export const FFMPEG_THUMBNAIL_TIMEOUT_MS = 15_000
+
+export const buildFfmpegThumbnailArgs = (
+	path: string,
+	destPath: string,
+	time: string,
+	size: { width: number; height: number }
+) => [
+	'-nostdin',
+	'-protocol_whitelist',
+	'file,pipe,crypto,data',
+	'-ss',
+	time,
+	'-i',
+	path,
+	'-y',
+	'-vf',
+	`scale=${size.width}:-1`,
+	'-vframes',
+	'1',
+	'-f',
+	'image2',
+	destPath
+]
+
 const extractVideoThumb = async (
 	path: string,
 	destPath: string,
@@ -141,27 +165,18 @@ const extractVideoThumb = async (
 	size: { width: number; height: number }
 ) =>
 	new Promise<void>((resolve, reject) => {
-		const args = [
-			'-ss',
-			time,
-			'-i',
-			path,
-			'-y',
-			'-vf',
-			`scale=${size.width}:-1`,
-			'-vframes',
-			'1',
-			'-f',
-			'image2',
-			destPath
-		]
-		execFile('ffmpeg', args, err => {
-			if (err) {
-				reject(err)
-			} else {
-				resolve()
+		execFile(
+			'ffmpeg',
+			buildFfmpegThumbnailArgs(path, destPath, time, size),
+			{ timeout: FFMPEG_THUMBNAIL_TIMEOUT_MS, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 },
+			err => {
+				if (err) {
+					reject(err)
+				} else {
+					resolve()
+				}
 			}
-		})
+		)
 	})
 
 /** WebP header bytes needed to tell whether the file is animated */

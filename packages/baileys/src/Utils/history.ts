@@ -10,7 +10,28 @@ import type { ILogger } from './logger.js'
 import { normalizeMessageContent, updateMessageWithEventResponse } from './messages'
 import { downloadContentFromMessage } from './messages-media'
 
-const inflatePromise = promisify(inflate)
+export const HISTORY_INFLATE_LIMIT_BYTES = 256 * 1024 * 1024
+
+export class HistoryInflateLimitError extends Error {
+	readonly code = 'HISTORY_INFLATE_LIMIT'
+	constructor(readonly limitBytes: number) {
+		super(`History payload exceeds the ${limitBytes} byte inflate limit`)
+		this.name = 'HistoryInflateLimitError'
+	}
+}
+
+const inflateWithLimit = async (payload: Uint8Array, limitBytes = HISTORY_INFLATE_LIMIT_BYTES) => {
+	try {
+		return await promisify(inflate)(payload, { maxOutputLength: limitBytes })
+	} catch (error: any) {
+		if (error?.code === 'ERR_BUFFER_TOO_LARGE' || /maxOutputLength|output length/i.test(String(error?.message))) {
+			throw new HistoryInflateLimitError(limitBytes)
+		}
+		throw error
+	}
+}
+
+export const inflateHistoryPayload = inflateWithLimit
 
 /**
  * Newer WhatsApp clients attach poll votes and event responses in `WebMessageInfo.messageAddOns`
@@ -117,7 +138,15 @@ export const downloadHistory = async (
 	// This avoids allocating an intermediate buffer for the compressed data
 	const inflater = createInflate()
 	const chunks: Buffer[] = []
-	inflater.on('data', (chunk: Buffer) => chunks.push(chunk))
+	let inflatedBytes = 0
+	inflater.on('data', (chunk: Buffer) => {
+		inflatedBytes += chunk.length
+		if (inflatedBytes > HISTORY_INFLATE_LIMIT_BYTES) {
+			inflater.destroy(new HistoryInflateLimitError(HISTORY_INFLATE_LIMIT_BYTES))
+			return
+		}
+		chunks.push(chunk)
+	})
 	await pipeline(stream, inflater)
 
 	const buffer = Buffer.concat(chunks)
@@ -230,7 +259,7 @@ export const downloadAndProcessHistorySyncNotification = async (
 ) => {
 	let historyMsg: proto.HistorySync
 	if (msg.initialHistBootstrapInlinePayload) {
-		historyMsg = proto.HistorySync.decode(await inflatePromise(msg.initialHistBootstrapInlinePayload))
+		historyMsg = proto.HistorySync.decode(await inflateWithLimit(msg.initialHistBootstrapInlinePayload))
 	} else {
 		historyMsg = await downloadHistory(msg, options, host)
 	}

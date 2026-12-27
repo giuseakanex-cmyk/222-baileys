@@ -163,7 +163,74 @@ const mediaBufferBytes = (media: unknown) => {
 	return null
 }
 
-const mediaDedupeKey = (message: AnyMediaMessageContent, options: MessageContentGenerationOptions) => {
+const MEDIA_CACHE_FILE_FIELDS = [
+	'url',
+	'directPath',
+	'mediaKey',
+	'fileEncSha256',
+	'fileSha256',
+	'fileLength',
+	'mediaKeyTimestamp',
+	'jpegThumbnail',
+	'mimetype',
+	'width',
+	'height',
+	'seconds',
+	'waveform',
+	'isAnimated',
+	'streamingSidecar',
+	'firstFrameSidecar',
+	'firstFrameLength',
+	'scansSidecar',
+	'scanLengths',
+	'firstScanSidecar',
+	'firstScanLength',
+	'thumbnailDirectPath',
+	'thumbnailSha256'
+] as const
+
+const mediaCacheCallerFields = (message: AnyMediaMessageContent, mediaType: string) => {
+	const record = message as Record<string, unknown>
+	const fields: Record<string, unknown> = {}
+	for (const field of ['mimetype', 'fileName', 'ptv', 'gifPlayback', 'ptt', 'isAnimated', 'width', 'height', 'seconds']) {
+		if (record[field] !== undefined) fields[field] = record[field]
+	}
+	if (record.jpegThumbnail !== undefined) {
+		fields.jpegThumbnail = sha256(Buffer.from(String(record.jpegThumbnail))).toString('hex')
+	}
+	if (record.waveform !== undefined) {
+		const bytes = mediaBufferBytes(record.waveform)
+		fields.waveform = bytes ? sha256(bytes).toString('hex') : String(record.waveform)
+	}
+	return JSON.stringify({ mediaType, ...fields })
+}
+
+export const applyMediaCacheHit = (
+	cached: proto.Message,
+	mediaType: (typeof MEDIA_KEYS)[number],
+	uploadData: Record<string, unknown>
+) => {
+	const source = (cached[`${mediaType}Message` as keyof proto.Message] ||
+		(mediaType === 'video' ? cached.ptvMessage : undefined)) as Record<string, unknown> | undefined
+	const fresh: Record<string, unknown> = {}
+	if (source) {
+		for (const field of MEDIA_CACHE_FILE_FIELDS) {
+			if (source[field] !== undefined && source[field] !== null) fresh[field] = source[field]
+		}
+	}
+	for (const [field, value] of Object.entries(uploadData)) {
+		if (field !== 'media' && value !== undefined) fresh[field] = value
+	}
+	const obj = proto.Message.fromObject({ [`${mediaType}Message`]: fresh } as proto.IMessage)
+	if (uploadData.ptv) {
+		obj.ptvMessage = obj.videoMessage
+		delete obj.videoMessage
+	}
+	if (obj.stickerMessage) obj.stickerMessage.stickerSentTs = Date.now()
+	return obj
+}
+
+const mediaDedupeKey = async (message: AnyMediaMessageContent, options: MessageContentGenerationOptions) => {
 	if (!options.mediaCache || (options.jid && isJidNewsletter(options.jid))) return null
 	let mediaType: (typeof MEDIA_KEYS)[number] | undefined
 	for (const key of MEDIA_KEYS) if (key in message) mediaType = key
@@ -172,13 +239,25 @@ const mediaDedupeKey = (message: AnyMediaMessageContent, options: MessageContent
 	const media = uploadData[mediaType]
 	const requiresAudioMimetype = mediaType === 'audio' && !uploadData.mimetype && !uploadData.ptt
 	const variant = mediaDedupeVariant(mediaType, uploadData, requiresAudioMimetype)
+	const caller = sha256(Buffer.from(mediaCacheCallerFields(message, mediaType))).toString('hex')
 	const bytes = mediaBufferBytes(media)
 	if (bytes) {
 		if (!bytes.length || bytes.length > 64 * 1024 * 1024) return null
-		return `${variant}:sha256:${sha256(bytes).toString('hex')}`
+		return `${variant}:sha256:${sha256(bytes).toString('hex')}:${caller}`
 	}
-
-	if (media && typeof media === 'object' && 'url' in media && media.url) return `${variant}:${String(media.url)}`
+	if (media && typeof media === 'object' && 'url' in media && media.url) {
+		const url = String(media.url)
+		if (!/^(https?:|data:)/i.test(url)) {
+			try {
+				const stat = await fs.stat(url)
+				if (!stat.isFile()) return null
+				return `${variant}:file:${url}:${stat.size}:${Math.trunc(stat.mtimeMs)}:${caller}`
+			} catch {
+				return null
+			}
+		}
+		return `${variant}:${url}:${caller}`
+	}
 	return null
 }
 
@@ -220,7 +299,7 @@ const prepareWAMessageMediaInternal = async (
 	// a voice note always goes out as Ogg Opus; other audio gets the type of the file
 	const requiresAudioMimetype = mediaType === 'audio' && !uploadData.mimetype && !uploadData.ptt
 	// The protobuf cache holds encrypted chat media and cannot carry a newsletter upload handle.
-	const cacheableKey = knownCacheableKey === undefined ? mediaDedupeKey(message, options) : knownCacheableKey
+	const cacheableKey = knownCacheableKey === undefined ? await mediaDedupeKey(message, options) : knownCacheableKey
 
 	if (mediaType === 'document' && !uploadData.fileName) {
 		uploadData.fileName = 'file'
@@ -241,18 +320,10 @@ const prepareWAMessageMediaInternal = async (
 			mediaDedupeCounters.cacheHits++
 			logger?.debug({ cacheableKey }, 'got media cache hit')
 
-			const obj = proto.Message.decode(mediaBuff)
-			const key = `${mediaType}Message`
-			if (requiresAudioMimetype) {
-				// the cached message has the type read from the file
-				delete uploadData.mimetype
-			}
-
-			// the cached copy may carry the color of the message that uploaded it
-			delete obj.audioMessage?.backgroundArgb
-			Object.assign(obj[key as keyof proto.Message]!, { ...uploadData, media: undefined })
-
-			return obj
+			const cached = proto.Message.decode(mediaBuff)
+			const callerData: Record<string, unknown> = { ...uploadData }
+			if (requiresAudioMimetype) delete callerData.mimetype
+			return applyMediaCacheHit(cached, mediaType, callerData)
 		}
 	}
 
@@ -488,7 +559,7 @@ export const prepareWAMessageMedia = async (
 	message: AnyMediaMessageContent,
 	options: MessageContentGenerationOptions
 ) => {
-	const key = mediaDedupeKey(message, options)
+	const key = await mediaDedupeKey(message, options)
 	if (key?.includes(':sha256:')) mediaDedupeCounters.hashedBuffers++
 	if (!key) return prepareWAMessageMediaInternal(message, options)
 	const pending = mediaDedupeInFlight.get(key)
@@ -509,15 +580,7 @@ export const prepareWAMessageMedia = async (
 		delete uploadData.firstScanSidecar
 		delete uploadData.firstScanLength
 		if (mediaType === 'audio' && !uploadData.mimetype && !uploadData.ptt) delete uploadData.mimetype
-		delete obj.audioMessage?.backgroundArgb
-		Object.assign(obj[`${mediaType}Message` as keyof proto.Message]!, { ...uploadData, media: undefined })
-		if (uploadData.ptv) {
-			obj.ptvMessage = obj.videoMessage
-			delete obj.videoMessage
-		}
-
-		if (obj.stickerMessage) obj.stickerMessage.stickerSentTs = Date.now()
-		return obj
+		return applyMediaCacheHit(obj, mediaType, uploadData)
 	}
 
 	const task = prepareWAMessageMediaInternal(message, options, key).then(obj => proto.Message.encode(obj).finish())

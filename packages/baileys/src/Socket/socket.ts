@@ -83,6 +83,37 @@ import { executeWMexQuery } from './mex.js'
  * - query phone connection
  */
 
+
+export const validatePairingRequest = (phoneNumber: string, customPairingCode?: string) => {
+	const digits = String(phoneNumber ?? '').replace(/\D/g, '')
+	if (!digits) {
+		throw new Boom('Phone number must contain digits', { statusCode: 400 })
+	}
+	if (customPairingCode !== undefined && !/^[A-Z0-9]{8}$/.test(customPairingCode)) {
+		throw new Boom('Custom pairing code must be exactly 8 uppercase alphanumeric characters', { statusCode: 400 })
+	}
+	return { phoneNumber: digits, pairingCode: customPairingCode }
+}
+
+export const buildXmppPingReply = (stanza: BinaryNode): BinaryNode | undefined => {
+	if (stanza.tag !== 'iq' || stanza.attrs.type !== 'get' || !stanza.attrs.id) return undefined
+	const ping = getBinaryNodeChild(stanza, 'ping')
+	if (!ping || ping.attrs.xmlns !== 'urn:xmpp:ping') return undefined
+	return {
+		tag: 'iq',
+		attrs: {
+			...(stanza.attrs.from ? { to: stanza.attrs.from } : { to: S_WHATSAPP_NET }),
+			type: 'result',
+			id: stanza.attrs.id
+		}
+	}
+}
+
+export const isQueryRateLimited = (error: unknown) => {
+	const boom = error as Boom & { data?: unknown }
+	return boom?.output?.statusCode === 429 || boom?.data === 429 || String(boom?.message || '').includes('429')
+}
+
 export const makeSocket = (config: SocketConfig) => {
 	const {
 		waWebSocketUrl,
@@ -287,26 +318,36 @@ export const makeSocket = (config: SocketConfig) => {
 		}
 	}
 
-	/** send a query, and wait for its response. auto-generates message ID if not provided */
-	const query = async (node: BinaryNode, timeoutMs?: number) => {
+	const queryOnce = async (node: BinaryNode, timeoutMs?: number) => {
 		if (!node.attrs.id) {
 			node.attrs.id = generateMessageTag()
 		}
-
 		const msgId = node.attrs.id
-
 		const result = await promiseTimeout<any>(timeoutMs, async (resolve, reject) => {
 			const result = waitForMessage(msgId, timeoutMs).catch(reject)
 			sendNode(node)
 				.then(async () => resolve(await result))
 				.catch(reject)
 		})
-
 		if (result && 'tag' in result) {
 			assertNodeErrorFree(result)
 		}
-
 		return result
+	}
+
+	const query = async (node: BinaryNode, timeoutMs?: number) => {
+		const retryable = node.tag === 'iq' && node.attrs.type === 'get'
+		let attempt = 0
+		for (;;) {
+			try {
+				return await queryOnce(attempt === 0 ? node : { ...node, attrs: { ...node.attrs, id: generateMessageTag() } }, timeoutMs)
+			} catch (error) {
+				if (!retryable || attempt >= 2 || !isQueryRateLimited(error)) throw error
+				attempt += 1
+				const delay = Math.min(4_000, 500 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 250)
+				await new Promise(resolve => setTimeout(resolve, delay))
+			}
+		}
 	}
 
 	// --- media_conn machinery ---
@@ -1464,11 +1505,9 @@ export const makeSocket = (config: SocketConfig) => {
 	}
 
 	const requestPairingCode = async (phoneNumber: string, customPairingCode?: string): Promise<string> => {
-		const pairingCode = customPairingCode ?? bytesToCrockford(randomBytes(5))
-
-		if (customPairingCode && customPairingCode?.length !== 8) {
-			throw new Error('Custom pairing code must be exactly 8 chars')
-		}
+		const validated = validatePairingRequest(phoneNumber, customPairingCode)
+		phoneNumber = validated.phoneNumber
+		const pairingCode = validated.pairingCode ?? bytesToCrockford(randomBytes(5))
 
 		const previous = { me: authState.creds.me, pairingCode: authState.creds.pairingCode }
 		const me = {
@@ -1605,6 +1644,10 @@ export const makeSocket = (config: SocketConfig) => {
 				'server'
 			)
 	)
+	ws.on('CB:iq,type:get,ping', async (stanza: BinaryNode) => {
+		const reply = buildXmppPingReply(stanza)
+		if (reply) await sendNode(reply)
+	})
 	// QR gen
 	ws.on('CB:iq,type:set,pair-device', async (stanza: BinaryNode) => {
 		const iq: BinaryNode = {

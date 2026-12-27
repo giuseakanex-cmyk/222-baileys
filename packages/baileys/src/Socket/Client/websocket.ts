@@ -94,29 +94,48 @@ export class WebSocketClient extends AbstractSocketClient {
 		}
 	}
 
-	async close() {
-		if (!this.socket) {
+	async close(graceMs = 2_000) {
+		const socket = this.socket
+		if (!socket) {
 			return
 		}
-
-		if (this.socket.readyState === WebSocket.CLOSED) {
+		if (socket.readyState === WebSocket.CLOSED) {
 			this.socket = null
 			return
 		}
-
-		const closePromise = new Promise<void>(resolve => {
-			this.socket?.once('close', resolve)
+		await new Promise<void>(resolve => {
+			let settled = false
+			const finish = () => {
+				if (settled) return
+				settled = true
+				clearTimeout(timer)
+				resolve()
+			}
+			const timer = setTimeout(() => {
+				try {
+					socket.terminate()
+				} catch {}
+				finish()
+			}, Math.max(0, graceMs))
+			timer.unref?.()
+			socket.once('close', finish)
+			try {
+				socket.close()
+			} catch {
+				try {
+					socket.terminate()
+				} catch {}
+				finish()
+			}
 		})
-
-		this.socket.close()
-
-		await closePromise
-
-		this.socket = null
+		if (this.socket === socket) this.socket = null
 	}
 	send(str: string | Uint8Array, cb?: (err?: Error) => void): boolean {
-		this.socket?.send(str, cb)
-
-		return Boolean(this.socket)
+		if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+			cb?.(new Error('WebSocket is not open'))
+			return false
+		}
+		this.socket.send(str, cb)
+		return true
 	}
 }
