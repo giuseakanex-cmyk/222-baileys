@@ -12,6 +12,7 @@ const need = (conn, name) => {
 }
 const button = item => {
   if (item?.name) return { name: item.name, buttonParamsJson: typeof item.buttonParamsJson === 'string' ? item.buttonParamsJson : JSON.stringify(item.buttonParamsJson || item.params || {}) }
+  if (item?.url && item?.webview) return { name: 'cta_url', buttonParamsJson: JSON.stringify({ display_text: clip(item.text || item.title, 24), url: clean(item.url), merchant_url: clean(item.url), canonical_url: clean(item.url), landing_page_url: clean(item.url), webview_interaction: true, use_webview: true, use_webview_presentation: 'full' }) }
   if (item?.url) return { type: 'cta_url', text: clean(item.text || item.title, 'Apri'), url: clean(item.url) }
   if (item?.phone || item?.phoneNumber) return { type: 'cta_call', text: clean(item.text || item.title, 'Chiama'), phoneNumber: clean(item.phone || item.phoneNumber) }
   if (item?.copy || item?.code) return { type: 'cta_copy', text: clean(item.text || item.title, 'Copia'), code: clean(item.copy || item.code) }
@@ -63,7 +64,7 @@ export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer =
   const safe = source.map(section => ({
     title: clean(section.title) || undefined,
     highlightLabel: clean(section.highlightLabel) || undefined,
-    rows: (section.rows || []).slice(0, 10).map(row => params({ id: clean(row.id || row.rowId || row.title), title: clean(row.title), description: clean(row.description), header: clean(row.header) })).filter(row => row.id && row.title)
+    rows: (section.rows || []).slice(0, 10).map(row => params({ id: clean(row.id || row.rowId || row.title), title: clean(row.title), description: clean(row.description), header: clean(row.header), url: clean(row.url) || undefined, webview: row.webview ? true : undefined, name: clean(row.name) || undefined, params: row.params || undefined, buttonParamsJson: row.buttonParamsJson || undefined })).filter(row => row.title && (row.id || row.url || row.name))
   })).filter(section => section.rows.length)
   if (!safe.length) throw new Error('sendBottomSheetMenu: nessuna riga')
   const flatRows = safe.flatMap(section => section.rows)
@@ -74,7 +75,7 @@ export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer =
         body: [clean(text), ...details].filter(Boolean).join('\n'),
         footer: clean(footer) || undefined,
         header: title ? { title: clean(title) } : undefined,
-        nativeFlow: { buttons: flatRows.map(row => button({ id: row.id, text: clip(row.title) })), messageVersion: 1 }
+        nativeFlow: { buttons: flatRows.map(row => button({ id: row.id, text: clip(row.title), url: row.url, webview: row.webview, name: row.name, params: row.params, buttonParamsJson: row.buttonParamsJson })), messageVersion: 1 }
       },
       mentions
     }, { quoted })
@@ -105,7 +106,7 @@ export async function sendBottomSheetMenu(conn, jid, { text = 'Scegli', footer =
       footer: clean(footer) || undefined,
       header: title ? { title: clean(title) } : undefined,
       nativeFlow: {
-        buttons: sheetRows.map(row => button({ id: row.id, text: clip(row.title) })),
+        buttons: sheetRows.map(row => button({ id: row.id, text: clip(row.title), url: row.url, webview: row.webview, name: row.name, params: row.params, buttonParamsJson: row.buttonParamsJson })),
         messageParamsJson: JSON.stringify({
           bottom_sheet: {
             in_thread_buttons_limit: 1,

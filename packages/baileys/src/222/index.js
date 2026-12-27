@@ -25,7 +25,7 @@ export * from './next.js'
 export * from './calls.js'
 export * from './protocol.js'
 export * from './fun.js'
-export const baileysVersion = '8.0.5'
+export const baileysVersion = '8.0.6'
 export const version222 = '1.0.18'
 export function print222Banner(stream = process.stdout) {
   const text = '222 baileys online!'

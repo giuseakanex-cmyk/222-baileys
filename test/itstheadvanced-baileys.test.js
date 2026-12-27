@@ -593,6 +593,11 @@ test('bottom sheet nativo non listMessage', async () => {
   assert.equal(sent[0].message, undefined)
   assert.deepEqual(sent[0].content.interactive.nativeFlow.buttons.map(button => button.type), ['quick_reply', 'quick_reply', 'quick_reply', 'quick_reply'])
   assert.deepEqual(JSON.parse(sent[0].content.interactive.nativeFlow.messageParamsJson), { bottom_sheet: { in_thread_buttons_limit: 1, divider_indices: [3], list_title: 'Menu', button_title: 'Apri menu' } })
+  await sendBottomSheetMenu(conn, '2@g.us', { title: 'Menu', text: 'Scegli', buttonText: 'Apri menu', sections: [{ title: 'Categorie', rows: [{ id: '.menusheet info', title: 'INFO' }, { id: '.menusheet admin', title: 'ADMIN' }, { id: '.menusheet fun', title: 'FUN' }] }, { title: 'Altro', rows: [{ title: 'Tutti i comandi', url: 'https://example.com/note', webview: true }] }] })
+  const mixed = sent[1].content.interactive.nativeFlow.buttons
+  assert.deepEqual(mixed.slice(0, 3).map(button => button.type), ['quick_reply', 'quick_reply', 'quick_reply'])
+  assert.equal(mixed[3].name, 'cta_url')
+  assert.deepEqual(JSON.parse(mixed[3].buttonParamsJson), { display_text: 'Tutti i comandi', url: 'https://example.com/note', merchant_url: 'https://example.com/note', canonical_url: 'https://example.com/note', landing_page_url: 'https://example.com/note', webview_interaction: true, use_webview: true, use_webview_presentation: 'full' })
   await sendBottomSheetMenu(conn, '2@g.us', { text: 'Lista', buttonText: 'Apri', fallback: 'list', sections: [{ title: 'A', rows: [{ id: '1', title: 'Uno' }, { id: '2', title: 'Due' }, { id: '3', title: 'Tre' }, { id: '4', title: 'Quattro' }] }] })
-  assert.equal(sent[1].message.listMessage.listType, 1)
+  assert.equal(sent[2].message.listMessage.listType, 1)
 })
