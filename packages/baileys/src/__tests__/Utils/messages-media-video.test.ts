@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals'
 import { writeFileSync } from 'fs'
 
-const execFile = jest.fn((_file: string, args: string[], callback: (error: Error | null) => void) => {
+const execFile = jest.fn((_file: string, args: string[], _options: object, callback: (error: Error | null) => void) => {
 	const outputPath = args.at(-1)
 	if (!outputPath) throw new Error('Missing FFmpeg output path')
 	writeFileSync(outputPath, 'thumbnail bytes')
@@ -25,6 +25,9 @@ describe('generateThumbnail for video', () => {
 		expect(execFile).toHaveBeenCalledWith(
 			'ffmpeg',
 			[
+				'-nostdin',
+				'-protocol_whitelist',
+				'file,pipe,crypto,data',
 				'-ss',
 				'00:00:00',
 				'-i',
@@ -38,6 +41,7 @@ describe('generateThumbnail for video', () => {
 				'image2',
 				expect.stringMatching(/\.jpg$/)
 			],
+			{ timeout: 15000, killSignal: 'SIGKILL', maxBuffer: 1048576 },
 			expect.any(Function)
 		)
 		expect(result.thumbnail).toBe(Buffer.from('thumbnail bytes').toString('base64'))

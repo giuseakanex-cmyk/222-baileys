@@ -685,6 +685,27 @@ function hasOptionalProperty<T, K extends PropertyKey>(obj: T, key: K): obj is W
 	return typeof obj === 'object' && obj !== null && key in obj && (obj as any)[key] !== null
 }
 
+const fetchGroupInviteThumbnail = async (
+	jid: string,
+	options: MessageContentGenerationOptions
+): Promise<Buffer | undefined> => {
+	if (!options.getProfilePicUrl) return undefined
+	try {
+		const pfpUrl = await options.getProfilePicUrl(jid, 'preview')
+		if (!pfpUrl) return undefined
+		const resp = await httpFetch(pfpUrl, {
+			method: 'GET',
+			dispatcher: options.options?.dispatcher,
+			agent: options.options?.agent
+		})
+		if (!resp.ok) return undefined
+		return Buffer.from(await resp.arrayBuffer())
+	} catch (error) {
+		options.logger?.warn({ err: error }, 'failed to fetch group invite thumbnail')
+		return undefined
+	}
+}
+
 export const generateWAMessageContent = async (
 	message: AnyMessageContent,
 	options: MessageContentGenerationOptions
@@ -811,22 +832,8 @@ export const generateWAMessageContent = async (
 		if (message.groupInvite.jpegThumbnail) m.groupInviteMessage.jpegThumbnail = message.groupInvite.jpegThumbnail
 		//TODO: use built-in interface and get disappearing mode info etc.
 		//TODO: cache / use store!?
-		if (options.getProfilePicUrl && !m.groupInviteMessage.jpegThumbnail) {
-			try {
-				const pfpUrl = await options.getProfilePicUrl(message.groupInvite.jid, 'preview')
-				if (pfpUrl) {
-					const resp = await httpFetch(pfpUrl, {
-						method: 'GET',
-						dispatcher: options.options?.dispatcher,
-						agent: options.options?.agent
-					})
-					if (resp.ok) {
-						m.groupInviteMessage.jpegThumbnail = Buffer.from(await resp.arrayBuffer())
-					}
-				}
-			} catch (error) {
-				options.logger?.warn({ err: error }, 'failed to fetch group invite thumbnail')
-			}
+		if (!m.groupInviteMessage.jpegThumbnail) {
+			m.groupInviteMessage.jpegThumbnail = await fetchGroupInviteThumbnail(message.groupInvite.jid, options)
 		}
 	} else if (hasNonNullishProperty(message, 'pin')) {
 		m.pinInChatMessage = {}

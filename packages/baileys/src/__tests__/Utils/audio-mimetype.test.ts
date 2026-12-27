@@ -89,7 +89,14 @@ describe('mimetype of audio sent without one', () => {
 		await mimetypeOf({ audio: { url } }, CHAT, cache)
 		await mimetypeOf({ audio: { url }, mimetype: 'audio/mp4' }, CHAT, cache)
 		// neither prefix starts the other, so what follows them can't make two keys equal
-		expect([...rows.keys()]).toEqual([`audio-detected:${url}`, `audio:${url}`])
+		const keys = [...rows.keys()]
+		const [detectedKey = '', callerKey = ''] = keys
+		expect(keys).toHaveLength(2)
+		expect(detectedKey.startsWith(`audio-detected:${url}:`)).toBe(true)
+		expect(callerKey.startsWith(`audio:${url}:`)).toBe(true)
+		expect(detectedKey.slice(-64)).toMatch(/^[0-9a-f]{64}$/)
+		expect(callerKey.slice(-64)).toMatch(/^[0-9a-f]{64}$/)
+		expect(detectedKey).not.toBe(callerKey)
 	})
 
 	it('does not reuse a type set by an earlier caller', async () => {
