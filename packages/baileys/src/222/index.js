@@ -29,7 +29,7 @@ export * from './protocol.js'
 export * from './fun.js'
 export * from './transport.js'
 export * from './responses.js'
-export const baileysVersion = '8.0.7'
+export const baileysVersion = '8.0.8'
 export const version222 = '1.0.18'
 export function print222Banner(stream = process.stdout) {
   const text = '222 baileys online!'
