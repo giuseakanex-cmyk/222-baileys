@@ -1,23 +1,19 @@
 ---
 title: "NativeFlowButton"
-description: "A native flow button."
+description: "Type Alias NativeFlowButton in the Baileys API."
 ---
 
-> **NativeFlowButton**: \{ `id`: `string`; `text`: `string`; `type`: `"quick_reply"`; \} \| \{ `merchantUrl?`: `string`; `text`: `string`; `type`: `"cta_url"`; `url`: `string`; \} \| \{ `phoneNumber`: `string`; `text`: `string`; `type`: `"cta_call"`; \} \| \{ `code`: `string`; `text`: `string`; `type`: `"cta_copy"`; \} \| \{ `sections`: [`NativeFlowListSection`](/api-reference/type-aliases/NativeFlowListSection)[]; `title`: `string`; `type`: `"single_select"`; \} \| \{ `text?`: `string`; `type`: `"send_location"`; \} \| \{ `buttonParamsJson?`: `string`; `name`: `string`; `params?`: `Record`\<`string`, `unknown`\>; \}
+> **NativeFlowButton**: \{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `id`: `string`; `text`: `string`; `type`: `"quick_reply"`; \} \| \{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `merchantUrl?`: `string`; `text`: `string`; `type`: `"cta_url"`; `url`: `string`; \} \| \{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `phoneNumber`: `string`; `text`: `string`; `type`: `"cta_call"`; \} \| \{ `code`: `string`; `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `text`: `string`; `type`: `"cta_copy"`; \} \| \{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `sections`: [`NativeFlowListSection`](/api-reference/type-aliases/NativeFlowListSection)[]; `title`: `string`; `type`: `"single_select"`; \} \| \{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `text?`: `string`; `type`: `"send_location"`; \} \| \{ `flowAction?`: `string`; `flowData?`: `Record`\<`string`, `unknown`\>; `flowId`: `string`; `flowToken?`: `string`; `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `mode?`: `string`; `text`: `string`; `type`: `"flow"`; `version?`: `number` \| `string`; \} \| \{ `buttonParamsJson?`: `string`; `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `name`: `string`; `params?`: `Record`\<`string`, `unknown`\>; \}
 
-Defined in: [baileys/src/Types/Interactive.ts:47](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Interactive.ts#L47)
-
-A native flow button.
-
-The typed variants build `buttonParamsJson` for you. Use `{ name, buttonParamsJson }` (or
-`{ name, params }`) for any other flow, for example `review_and_pay` or `galaxy_message`.
-
-WhatsApp Web shows either quick replies only (up to 10) or call-to-action buttons only (up to 3).
-Mixing the two in one message makes WhatsApp Web refuse it.
+Defined in: [baileys/src/Types/Interactive.ts:49](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Interactive.ts#L49)
 
 ## Type declaration
 
-\{ `id`: `string`; `text`: `string`; `type`: `"quick_reply"`; \}
+\{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `id`: `string`; `text`: `string`; `type`: `"quick_reply"`; \}
+
+### icon?
+
+> `optional` **icon**: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon)
 
 ### id
 
@@ -31,7 +27,11 @@ Mixing the two in one message makes WhatsApp Web refuse it.
 
 > **type**: `"quick_reply"`
 
-\{ `merchantUrl?`: `string`; `text`: `string`; `type`: `"cta_url"`; `url`: `string`; \}
+\{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `merchantUrl?`: `string`; `text`: `string`; `type`: `"cta_url"`; `url`: `string`; \}
+
+### icon?
+
+> `optional` **icon**: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon)
 
 ### merchantUrl?
 
@@ -49,7 +49,11 @@ Mixing the two in one message makes WhatsApp Web refuse it.
 
 > **url**: `string`
 
-\{ `phoneNumber`: `string`; `text`: `string`; `type`: `"cta_call"`; \}
+\{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `phoneNumber`: `string`; `text`: `string`; `type`: `"cta_call"`; \}
+
+### icon?
+
+> `optional` **icon**: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon)
 
 ### phoneNumber
 
@@ -63,11 +67,15 @@ Mixing the two in one message makes WhatsApp Web refuse it.
 
 > **type**: `"cta_call"`
 
-\{ `code`: `string`; `text`: `string`; `type`: `"cta_copy"`; \}
+\{ `code`: `string`; `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `text`: `string`; `type`: `"cta_copy"`; \}
 
 ### code
 
 > **code**: `string`
+
+### icon?
+
+> `optional` **icon**: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon)
 
 ### text
 
@@ -77,7 +85,11 @@ Mixing the two in one message makes WhatsApp Web refuse it.
 
 > **type**: `"cta_copy"`
 
-\{ `sections`: [`NativeFlowListSection`](/api-reference/type-aliases/NativeFlowListSection)[]; `title`: `string`; `type`: `"single_select"`; \}
+\{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `sections`: [`NativeFlowListSection`](/api-reference/type-aliases/NativeFlowListSection)[]; `title`: `string`; `type`: `"single_select"`; \}
+
+### icon?
+
+> `optional` **icon**: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon)
 
 ### sections
 
@@ -91,7 +103,11 @@ Mixing the two in one message makes WhatsApp Web refuse it.
 
 > **type**: `"single_select"`
 
-\{ `text?`: `string`; `type`: `"send_location"`; \}
+\{ `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `text?`: `string`; `type`: `"send_location"`; \}
+
+### icon?
+
+> `optional` **icon**: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon)
 
 ### text?
 
@@ -101,11 +117,53 @@ Mixing the two in one message makes WhatsApp Web refuse it.
 
 > **type**: `"send_location"`
 
-\{ `buttonParamsJson?`: `string`; `name`: `string`; `params?`: `Record`\<`string`, `unknown`\>; \}
+\{ `flowAction?`: `string`; `flowData?`: `Record`\<`string`, `unknown`\>; `flowId`: `string`; `flowToken?`: `string`; `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `mode?`: `string`; `text`: `string`; `type`: `"flow"`; `version?`: `number` \| `string`; \}
+
+### flowAction?
+
+> `optional` **flowAction**: `string`
+
+### flowData?
+
+> `optional` **flowData**: `Record`\<`string`, `unknown`\>
+
+### flowId
+
+> **flowId**: `string`
+
+### flowToken?
+
+> `optional` **flowToken**: `string`
+
+### icon?
+
+> `optional` **icon**: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon)
+
+### mode?
+
+> `optional` **mode**: `string`
+
+### text
+
+> **text**: `string`
+
+### type
+
+> **type**: `"flow"`
+
+### version?
+
+> `optional` **version**: `number` \| `string`
+
+\{ `buttonParamsJson?`: `string`; `icon?`: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon); `name`: `string`; `params?`: `Record`\<`string`, `unknown`\>; \}
 
 ### buttonParamsJson?
 
 > `optional` **buttonParamsJson**: `string`
+
+### icon?
+
+> `optional` **icon**: [`NativeFlowButtonIcon`](/api-reference/type-aliases/NativeFlowButtonIcon)
 
 ### name
 
