@@ -162,6 +162,7 @@ const mediaBufferBytes = (media: unknown) => {
 	if (ArrayBuffer.isView(media)) return Buffer.from(media.buffer, media.byteOffset, media.byteLength)
 	return null
 }
+
 const mediaDedupeKey = (message: AnyMediaMessageContent, options: MessageContentGenerationOptions) => {
 	if (!options.mediaCache || (options.jid && isJidNewsletter(options.jid))) return null
 	let mediaType: (typeof MEDIA_KEYS)[number] | undefined
@@ -176,9 +177,11 @@ const mediaDedupeKey = (message: AnyMediaMessageContent, options: MessageContent
 		if (!bytes.length || bytes.length > 64 * 1024 * 1024) return null
 		return `${variant}:sha256:${sha256(bytes).toString('hex')}`
 	}
+
 	if (media && typeof media === 'object' && 'url' in media && media.url) return `${variant}:${String(media.url)}`
 	return null
 }
+
 const prepareWAMessageMediaInternal = async (
 	message: AnyMediaMessageContent,
 	options: MessageContentGenerationOptions,
@@ -512,9 +515,11 @@ export const prepareWAMessageMedia = async (
 			obj.ptvMessage = obj.videoMessage
 			delete obj.videoMessage
 		}
+
 		if (obj.stickerMessage) obj.stickerMessage.stickerSentTs = Date.now()
 		return obj
 	}
+
 	const task = prepareWAMessageMediaInternal(message, options, key).then(obj => proto.Message.encode(obj).finish())
 	mediaDedupeInFlight.set(key, task)
 	try {

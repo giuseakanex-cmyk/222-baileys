@@ -349,7 +349,8 @@ const associateMessage = (
 			message.message = wrapped
 		}
 	} else if (
-		(associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD || associationType === AssociationType.STICKER_ANNOTATION) &&
+		(associationType === AssociationType.HD_IMAGE_DUAL_UPLOAD ||
+			associationType === AssociationType.STICKER_ANNOTATION) &&
 		!isJidNewsletter(jid)
 	) {
 		// WA Web wraps HD images so clients that do not recognize the association skip the child.
@@ -3337,10 +3338,10 @@ export const makeMessagesSocket = (
 						type === 'STICKER_ANNOTATION'
 							? !('sticker' in content) && 'sticker'
 							: type === 'HD'
-							? !isImage && !isVideo && 'image or video'
-							: type.endsWith('_VIDEO_DUAL_UPLOAD')
-								? !isVideo && 'video'
-								: (type === 'MEDIA_POLL' || type.endsWith('_IMAGE_DUAL_UPLOAD')) && !isImage && 'image'
+								? !isImage && !isVideo && 'image or video'
+								: type.endsWith('_VIDEO_DUAL_UPLOAD')
+									? !isVideo && 'video'
+									: (type === 'MEDIA_POLL' || type.endsWith('_IMAGE_DUAL_UPLOAD')) && !isImage && 'image'
 					if (expectedContent) {
 						throw new Boom(`Association type ${type} requires ${expectedContent} content`, { statusCode: 400 })
 					}

@@ -1,7 +1,7 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import { fileURLToPath } from 'url'
-import type { WAMediaUploadFunction } from '../../Types'
+import type { CacheStore, WAMediaUploadFunction } from '../../Types'
 import { getMediaDedupeStats, prepareWAMessageMedia } from '../../Utils/messages'
 import { ftyp, mp4Box, mvhd, tkhd, trak } from '../TestUtils/mp4'
 
@@ -105,9 +105,11 @@ describe('prepareWAMessageMedia', () => {
 	})
 	it('deduplicates identical media buffers by hash, sequentially and concurrently', async () => {
 		const store = new Map<string, Buffer>()
-		const mediaCache = {
-			get: (key: string) => store.get(key),
-			set: (key: string, value: Buffer) => store.set(key, value),
+		const mediaCache: CacheStore = {
+			get: <T>(key: string) => store.get(key) as T | undefined,
+			set: <T>(key: string, value: T) => {
+				store.set(key, value as Buffer)
+			},
 			del: (key: string) => store.delete(key),
 			flushAll: () => store.clear()
 		}
@@ -117,6 +119,7 @@ describe('prepareWAMessageMedia', () => {
 			await new Promise(resolve => setTimeout(resolve, 20))
 			return upload(file, opts)
 		}
+
 		const image = Buffer.from('same-image-buffer-for-dedupe')
 		const before = getMediaDedupeStats()
 		const [first, second] = await Promise.all([
@@ -127,7 +130,10 @@ describe('prepareWAMessageMedia', () => {
 		expect(first.imageMessage?.caption).toBe('uno')
 		expect(second.imageMessage?.caption).toBe('due')
 		expect(second.imageMessage?.directPath).toBe(first.imageMessage?.directPath)
-		const third = await prepareWAMessageMedia({ image, caption: 'tre', jpegThumbnail: '' }, { upload: countingUpload, mediaCache })
+		const third = await prepareWAMessageMedia(
+			{ image, caption: 'tre', jpegThumbnail: '' },
+			{ upload: countingUpload, mediaCache }
+		)
 		expect(uploads).toBe(1)
 		expect(third.imageMessage?.caption).toBe('tre')
 		const after = getMediaDedupeStats()
