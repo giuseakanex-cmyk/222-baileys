@@ -374,7 +374,7 @@ describe('processSyncAction', () => {
 				'id123'
 			])
 			processSyncAction(syncAction, ev, mockMe, undefined, logger)
-			expect(logger.debug).toHaveBeenCalledWith({ syncAction, id: 'id123' }, 'unprocessable update')
+			expect(logger.debug).toHaveBeenCalledWith({ index: syncAction.index, id: 'id123' }, 'unprocessable update')
 			expect(ev.emit).not.toHaveBeenCalled()
 		})
 	})

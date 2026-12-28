@@ -143,7 +143,9 @@ export const buildFfmpegThumbnailArgs = (
 ) => [
 	'-nostdin',
 	'-protocol_whitelist',
-	'file,pipe,crypto,data',
+	'file',
+	'-format_whitelist',
+	'mov,matroska,webm,avi,mpeg,mpegts,asf,flv',
 	'-ss',
 	time,
 	'-i',

@@ -549,17 +549,17 @@ export async function reserveUsername(conn, username, { confirm = false } = {}) 
 }
 export const setUsername = (conn, username) => firstMethod(conn, ['setUsername', 'updateUsername'])(cleanUsername(username))
 export const deleteUsername = conn => firstMethod(conn, ['deleteUsername', 'removeUsername'])()
-export const getMyUsername = conn => firstMethod(conn, ['getMyUsername', 'fetchMyUsername', 'myUsername'])()
-export const setUsernamePin = (conn, pin) => firstMethod(conn, ['setUsernamePin', 'updateUsernamePin'])(String(pin))
+export const getMyUsername = conn => firstMethod(conn, ['getUsername', 'getMyUsername', 'fetchMyUsername'])()
+export const setUsernamePin = (conn, pin) => firstMethod(conn, ['setUsernameKey', 'setUsernamePin', 'updateUsernamePin'])(String(pin).toUpperCase())
 export const findUserByUsername = (conn, username, options = {}) => firstMethod(conn, ['findUserByUsername', 'resolveUsername'])(cleanUsername(username), options)
-export const fetchContactUsernames = (conn, jids = []) => firstMethod(conn, ['fetchContactUsernames', 'fetchUsernames'])(jids.map(normalizeJid))
+export const fetchContactUsernames = (conn, jids = []) => firstMethod(conn, ['fetchUsernames', 'fetchContactUsernames'])(...jids.map(normalizeJid))
 export async function checkUsernameMulti(conn, usernames = []) {
   if (typeof conn?.checkUsernameMulti === 'function') return conn.checkUsernameMulti(usernames.map(cleanUsername))
   const results = []
   for (const username of usernames) results.push({ username: cleanUsername(username), result: await checkUsername(conn, username) })
   return results
 }
-export const getUsernameRecommendations = (conn, base = '') => firstMethod(conn, ['getUsernameRecommendations', 'usernameRecommendations'])(base)
+export const getUsernameRecommendations = async () => { throw new Error('getUsernameRecommendations: unsupported by WhatsApp protocol') }
 export function buildChatTheme({ color = null, wallpaper = null, animated = false, themeId = null } = {}) {
   return {
     chatTheme: {

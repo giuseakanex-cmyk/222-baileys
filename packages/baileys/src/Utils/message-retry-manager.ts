@@ -25,6 +25,7 @@ export interface RecentMessage {
 	timestamp: number
 	/** the original send was flagged as a group status; unwrapped addons need it to resend the flag */
 	groupStatus?: boolean
+	audience?: string[]
 }
 
 export interface SessionRecreateHistory {
@@ -208,12 +209,18 @@ export class MessageRetryManager {
 	/**
 	 * Add a recent message to the cache for retry handling
 	 */
-	addRecentMessage(to: string, id: string, message: proto.IMessage, options?: { groupStatus?: boolean }): void {
+	addRecentMessage(
+		to: string,
+		id: string,
+		message: proto.IMessage,
+		options?: { groupStatus?: boolean; audience?: string[] }
+	): void {
 		const keyStr = this.keyToString({ to, id })
 		const entry: RecentMessage = {
 			message,
 			timestamp: Date.now(),
-			...(options?.groupStatus ? { groupStatus: true } : {})
+			...(options?.groupStatus ? { groupStatus: true } : {}),
+			...(options?.audience?.length ? { audience: [...new Set(options.audience)] } : {})
 		}
 
 		if (this.groupCache && isJidGroup(to)) {

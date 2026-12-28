@@ -785,7 +785,9 @@ const processMessage = async (
 
 					logger?.info(
 						{
-							histNotification,
+							syncType: histNotification.syncType,
+							chunkOrder: histNotification.chunkOrder,
+							progress: histNotification.progress,
 							process,
 							id: message.key.id
 						},

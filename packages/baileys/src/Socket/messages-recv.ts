@@ -259,7 +259,8 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		placeholderResendCache,
 		scheduledMessageCache,
 		messageSecretStore,
-		getMediaHost
+		getMediaHost,
+		groupMetadata
 	} = sock
 	const isBlockedNonAdminMessage = makeNonAdminMessageCheck(config, signalRepository.lidMapping, logger)
 
@@ -2375,6 +2376,38 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		}
 	}
 
+	const isAllowedRetryRequester = async (remoteJid: string, requester: string, audience?: string[]) => {
+		const { id: meId, lid: meLid } = authState.creds.me!
+		if (areJidsSameUser(requester, meId) || (!!meLid && areJidsSameUser(requester, meLid))) return true
+		const normalizedRequester = jidNormalizedUser(requester)
+		const candidates = [normalizedRequester]
+		try {
+			const alternate = isLidUser(normalizedRequester)
+				? await signalRepository.lidMapping.getPNForLID(normalizedRequester)
+				: await signalRepository.lidMapping.getLIDForPN(normalizedRequester, { useUSync: false })
+			if (alternate) candidates.push(jidNormalizedUser(alternate))
+		} catch {}
+
+		const inList = (list?: string[]) =>
+			!!list?.some(jid => candidates.some(candidate => areJidsSameUser(candidate, jid)))
+		if (audience) return inList(audience)
+		if (remoteJid === 'status@broadcast') return false
+		if (!isJidGroup(remoteJid)) return inList([remoteJid])
+		try {
+			const metadata =
+				(config.cachedGroupMetadata ? await config.cachedGroupMetadata(remoteJid) : undefined) ||
+				(await groupMetadata(remoteJid))
+			return inList(
+				metadata.participants.flatMap(
+					participant => [participant.id, participant.phoneNumber, participant.lid].filter(Boolean) as string[]
+				)
+			)
+		} catch (err) {
+			logger.warn({ err, jid: remoteJid, requester }, 'failed to verify retry requester')
+			return false
+		}
+	}
+
 	const sendMessagesAgain = async (
 		key: WAMessageKey,
 		ids: string[],
@@ -2391,14 +2424,17 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 		const msgs: (proto.IMessage | undefined)[] = []
 		const groupStatusIds = new Set<string>()
 		let deniedBundle = false
+		let deniedAudience = false
 		for (const id of ids) {
 			let msg: proto.IMessage | undefined
+			let audience: string[] | undefined
 
 			// Try to get from retry cache first if enabled
 			if (messageRetryManager) {
 				const cachedMsg = messageRetryManager.getRecentMessage(remoteJid, id)
 				if (cachedMsg) {
 					msg = cachedMsg.message
+					audience = cachedMsg.audience
 					if (cachedMsg.groupStatus) {
 						groupStatusIds.add(id)
 					}
@@ -2427,6 +2463,12 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 			}
 
 			// a bundle only ever goes pairwise to its receivers and my devices; refuse others before any session work
+			if (msg && !(await isAllowedRetryRequester(remoteJid, participant, audience))) {
+				logger.warn({ jid: remoteJid, id, participant }, 'ignoring retry from a non-recipient')
+				msg = undefined
+				deniedAudience = true
+			}
+
 			const historyBundle = msg ? normalizeMessageContent(msg)?.messageHistoryBundle : undefined
 			if (historyBundle && !(await isAllowedGroupHistoryRetry(historyBundle, participant))) {
 				logger.warn({ jid: remoteJid, id, participant }, 'ignoring history bundle retry from a non-receiver')
@@ -2439,7 +2481,7 @@ export const makeMessagesRecvSocket = (config: SocketConfig) => {
 
 		// a denied bundle must not reset the requester's session or the group's sender-key markers
 		const hasMessage = msgs.some(Boolean)
-		if (deniedBundle && !hasMessage) {
+		if ((deniedBundle || deniedAudience) && !hasMessage) {
 			return
 		}
 

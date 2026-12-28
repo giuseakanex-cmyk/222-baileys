@@ -952,7 +952,10 @@ export const processSyncAction = (
 	const isInitialSync = !!initialSyncOpts
 	const accountSettings = initialSyncOpts?.accountSettings
 
-	logger?.trace({ syncAction, initialSync: !!initialSyncOpts }, 'processing sync action')
+	logger?.trace(
+		{ index: syncAction.index, operation: syncAction.operation, initialSync: !!initialSyncOpts },
+		'processing sync action'
+	)
 
 	const {
 		syncAction: { value: action },
@@ -1182,7 +1185,7 @@ export const processSyncAction = (
 			value: action.privacySettingChannelsPersonalisedRecommendationAction
 		})
 	} else {
-		logger?.debug({ syncAction, id }, 'unprocessable update')
+		logger?.debug({ index: syncAction.index, id }, 'unprocessable update')
 	}
 
 	function getChatUpdateConditional(

@@ -1281,6 +1281,7 @@ export const makeMessagesSocket = (
 		useCachedGroupMetadata = useCachedGroupMetadata !== false && !isStatus
 
 		const participants: BinaryNode[] = []
+		let retryAudience: string[] | undefined
 		const destinationJid = !isStatus ? finalJid : statusJid
 		const binaryNodeContent: BinaryNode[] = []
 		const devices: DeviceWithJid[] = []
@@ -1592,6 +1593,7 @@ export const makeMessagesSocket = (
 				])
 
 				const participantsList = groupData ? groupData.participants.map(p => p.id) : []
+				retryAudience = isStatus ? [] : participantsList
 
 				if (groupData?.ephemeralDuration && groupData.ephemeralDuration > 0) {
 					additionalAttributes = {
@@ -1714,6 +1716,7 @@ export const makeMessagesSocket = (
 						})
 					)
 					const targetUsers = [...new Set([...resolvedTargets, meForStatus])]
+					retryAudience = targetUsers
 					const statusDevices = await getUSyncDevices(targetUsers, !!useUserDevicesCache, false)
 					const meRecipients: string[] = []
 					const otherRecipients: string[] = []
@@ -1779,6 +1782,7 @@ export const makeMessagesSocket = (
 							})
 						)
 						participantsList.push(...new Set(resolvedAudience))
+						retryAudience = [...participantsList]
 					}
 
 					const additionalDevices = await getUSyncDevices(participantsList, !!useUserDevicesCache, false)
@@ -2318,7 +2322,10 @@ export const makeMessagesSocket = (
 			// Add message to retry cache if enabled
 			if (messageRetryManager && !participant) {
 				// addons are not wrapped, so keep the flag for retries (WAWebAddonRetryRequestUtils)
-				messageRetryManager.addRecentMessage(destinationJid, msgId, message, { groupStatus: isGroupStatusSend })
+				messageRetryManager.addRecentMessage(destinationJid, msgId, message, {
+					groupStatus: isGroupStatusSend,
+					audience: retryAudience || [destinationJid]
+				})
 			}
 
 			if (revokedKey?.id) {
