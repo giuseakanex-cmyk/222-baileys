@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LidPnMap, isLid, mentionsFromText, normalizeJid } from '../packages/baileys/src/extensions/jid.js'
+import { LidPnMap, isLid, mentionText, mentionsFromText, normalizeJid } from '../packages/baileys/src/extensions/jid.js'
 import { RateLimiter, backoffDelay, disconnectAction } from '../packages/baileys/src/extensions/queue.js'
 import { adReplyContext, clip, linkPreviewContext, newsletterContext, parseInteractiveReply, unwrapMessage } from '../packages/baileys/src/extensions/helpers.js'
 
@@ -22,6 +22,10 @@ test('queue anti-ban e backoff', async () => {
   assert.equal(backoffDelay(10, { baseMs: 5000, maxMs: 300000, jitter: false }), 300000)
   assert.equal(disconnectAction(401), 'logout')
   assert.equal(disconnectAction(403), 'banned-wait')
+  assert.equal(disconnectAction(402), 'banned-wait')
+  assert.equal(disconnectAction(406), 'banned-wait')
+  assert.throws(() => new RateLimiter({ maxPerMinute: 0 }))
+  assert.equal(mentionText('123456789@lid'), '@utente')
 })
 test('contesti newsletter adReply link preview', () => {
   assert.equal(newsletterContext('123@newsletter', 'Canale').forwardedNewsletterMessageInfo.newsletterName, 'Canale')

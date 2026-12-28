@@ -1,7 +1,7 @@
 {
   "name": "@itstheadvanced/baileys",
   "type": "module",
-  "version": "8.0.15",
+  "version": "8.0.16",
   "description": "Complete WhatsApp Web Baileys fork with interactive messages, AI Rich and A2UI cards, commerce, automations, store, scheduler, database auth and send queue",
   "keywords": [
     "baileys",
@@ -195,6 +195,14 @@
     "./fun": {
       "types": "./lib/extensions/fun.d.ts",
       "default": "./lib/extensions/fun.js"
+    },
+    "./transport": {
+      "types": "./lib/extensions/transport.d.ts",
+      "default": "./lib/extensions/transport.js"
+    },
+    "./responses": {
+      "types": "./lib/extensions/responses.d.ts",
+      "default": "./lib/extensions/responses.js"
     },
     "./WAProto": {
       "types": "./WAProto/index.d.ts",

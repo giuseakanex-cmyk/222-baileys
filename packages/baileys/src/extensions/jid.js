@@ -1,5 +1,5 @@
-export const isLid = jid => typeof jid === 'string' && jid.endsWith('@lid')
-export const isPn = jid => typeof jid === 'string' && jid.endsWith('@s.whatsapp.net')
+export const isLid = jid => typeof jid === 'string' && (jid.endsWith('@lid') || jid.endsWith('@hosted.lid'))
+export const isPn = jid => typeof jid === 'string' && (jid.endsWith('@s.whatsapp.net') || jid.endsWith('@hosted'))
 export const isGroup = jid => typeof jid === 'string' && jid.endsWith('@g.us')
 export const isNewsletter = jid => typeof jid === 'string' && jid.endsWith('@newsletter')
 export const isBroadcast = jid => typeof jid === 'string' && jid.endsWith('@broadcast')
@@ -27,13 +27,15 @@ export class LidPnMap {
     if (!lid || !pn) return
     const l = normalizeJid(lid)
     const p = normalizeJid(pn)
-    if (isLid(l) && isPn(p)) {
-      this.lidToPn.set(l, p)
-      this.pnToLid.set(p, l)
-    } else if (isPn(l) && isLid(p)) {
-      this.lidToPn.set(p, l)
-      this.pnToLid.set(l, p)
-    }
+    const pair = isLid(l) && isPn(p) ? [l, p] : isPn(l) && isLid(p) ? [p, l] : null
+    if (!pair) return
+    const [lidJid, pnJid] = pair
+    const oldPn = this.lidToPn.get(lidJid)
+    const oldLid = this.pnToLid.get(pnJid)
+    if (oldPn && oldPn !== pnJid) this.pnToLid.delete(oldPn)
+    if (oldLid && oldLid !== lidJid) this.lidToPn.delete(oldLid)
+    this.lidToPn.set(lidJid, pnJid)
+    this.pnToLid.set(pnJid, lidJid)
   }
   learnFromParticipants(participants = []) {
     for (const p of participants) {
@@ -72,5 +74,5 @@ export function mentionsFromText(text, map = null) {
 }
 export function mentionText(jid, map = null) {
   const pn = map ? map.toPn(jid) : (isPn(jid) ? jid : null)
-  return pn ? `@${userPart(pn)}` : `@${userPart(jid)}`
+  return pn ? `@${userPart(pn)}` : '@utente'
 }

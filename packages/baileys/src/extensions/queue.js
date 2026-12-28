@@ -1,5 +1,8 @@
 export class RateLimiter {
   constructor({ maxPerMinute = 20, minDelayMs = 250, burst = 5 } = {}) {
+    if (!Number.isFinite(maxPerMinute) || maxPerMinute <= 0) throw new Error('RateLimiter maxPerMinute must be positive')
+    if (!Number.isFinite(minDelayMs) || minDelayMs < 0) throw new Error('RateLimiter minDelayMs must be non-negative')
+    if (!Number.isFinite(burst) || burst < 1) throw new Error('RateLimiter burst must be at least 1')
     this.maxPerMinute = maxPerMinute
     this.minDelayMs = minDelayMs
     this.burst = burst
@@ -56,7 +59,9 @@ export async function withReconnect(connect, { maxAttempts = Infinity, baseMs = 
 }
 export function disconnectAction(statusCode) {
   if (statusCode === 401) return 'logout'
-  if (statusCode === 403) return 'banned-wait'
+  if (statusCode === 402 || statusCode === 403 || statusCode === 406) return 'banned-wait'
+  if (statusCode === 411) return 'logout'
+  if (statusCode === 500) return 'reconnect-backoff'
   if (statusCode === 408 || statusCode === 428) return 'reconnect'
   if (statusCode === 440) return 'replaced'
   if (statusCode === 503) return 'reconnect-backoff'

@@ -71,6 +71,7 @@ export function makeCacheableSignalKeyStore(
 	_cache?: CacheStore
 ): SignalKeyStore {
 	const lruCache = new LRUCache<string, SignalDataTypeMap[keyof SignalDataTypeMap]>({
+		max: 10_000,
 		ttl: DEFAULT_CACHE_TTLS.SIGNAL_STORE * 1000,
 		ttlAutopurge: true
 	})
@@ -231,6 +232,10 @@ export const addTransactionCapability = (
 	logger: ILogger,
 	{ maxCommitRetries, delayBetweenTriesMs }: TransactionCapabilityOptions
 ): SignalKeyStoreWithRecordTransaction => {
+	if (!Number.isInteger(maxCommitRetries) || maxCommitRetries < 1)
+		throw new Error('maxCommitRetries must be a positive integer')
+	if (!Number.isFinite(delayBetweenTriesMs) || delayBetweenTriesMs < 0)
+		throw new Error('delayBetweenTriesMs must be a non-negative number')
 	// key into the shared transaction storage; contexts of other stores stay invisible here
 	const owner = {}
 	const txStorage = {

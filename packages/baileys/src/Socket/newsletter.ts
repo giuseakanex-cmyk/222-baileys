@@ -273,11 +273,11 @@ export const makeNewsletterSocket = (config: SocketConfig) => {
 				messageUpdateAttrs.since = since.toString()
 			}
 
-			if (after) {
+			if (typeof after === 'number') {
 				messageUpdateAttrs.after = after.toString()
 			}
 
-			if (before) {
+			if (typeof before === 'number') {
 				messageUpdateAttrs.before = before.toString()
 			}
 

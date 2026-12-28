@@ -100,7 +100,7 @@ describe('LIDMappingStore', () => {
 
 		it('skips the write when every pair is already stored', async () => {
 			// @ts-ignore
-			mockKeys.get.mockResolvedValue({ '111': '900' })
+			mockKeys.get.mockResolvedValue({ '111': '900', '900_reverse': '111' })
 
 			await lidMappingStore.storeLIDPNMappings([{ lid: '900@lid', pn: '111@s.whatsapp.net' }])
 			expect(mockKeys.set).not.toHaveBeenCalled()
@@ -116,7 +116,14 @@ describe('LIDMappingStore', () => {
 				{ lid: '999@lid', pn: '113@s.whatsapp.net' }
 			])
 			expect(mockKeys.set).toHaveBeenCalledWith({
-				'lid-mapping': { '112': '901', '901_reverse': '112', '113': '999', '999_reverse': '113' }
+				'lid-mapping': {
+					'111': '900',
+					'900_reverse': '111',
+					'112': '901',
+					'901_reverse': '112',
+					'113': '999',
+					'999_reverse': '113'
+				}
 			})
 		})
 

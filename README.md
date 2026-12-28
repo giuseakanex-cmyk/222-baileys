@@ -2,7 +2,7 @@
 
 WhatsApp Web protocol library for Node.js 20 or newer. ESM package with TypeScript declarations, interactive message helpers, AI Rich and A2UI payload builders, identity utilities and response decoding.
 
-Version: 8.0.15
+Version: 8.0.16
 
 ## Installation
 

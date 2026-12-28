@@ -86,8 +86,15 @@ export const jidDecode = (jid: string | undefined): FullJid | undefined => {
 }
 
 /** is the jid a user */
-export const areJidsSameUser = (jid1: string | undefined, jid2: string | undefined) =>
-	jidDecode(jid1)?.user === jidDecode(jid2)?.user
+export const areJidsSameUser = (jid1: string | undefined, jid2: string | undefined) => {
+	const a = jidDecode(jid1)
+	const b = jidDecode(jid2)
+	if (a?.user === undefined || a.user !== b?.user) return false
+	const family = (server: string) =>
+		server === 'lid' || server === 'hosted.lid' ? 'lid' : server === 'hosted' ? 's.whatsapp.net' : server
+	return family(a.server) === family(b.server)
+}
+
 /** is the jid Meta AI */
 export const isJidMetaAI = (jid: string | undefined) => jid?.endsWith('@bot')
 /** is the jid a PN user */

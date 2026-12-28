@@ -64,6 +64,9 @@ describe('transport hardening', () => {
 		expect(isQueryRateLimited(new Boom('slow down', { statusCode: 429 }))).toBe(true)
 		expect(isQueryRateLimited(Object.assign(new Boom('rate-overlimit'), { data: 429 }))).toBe(true)
 		expect(isQueryRateLimited(new Boom('nope', { statusCode: 400 }))).toBe(false)
+		expect(isQueryRateLimited(new Boom('Timed out waiting for response to query abc429', { statusCode: 408 }))).toBe(
+			false
+		)
 	})
 
 	it('builds hardened ffmpeg thumbnail args', () => {

@@ -7,7 +7,7 @@ export const clip = (s = '', max = 24) => {
   return a.length > max ? `${a.slice(0, max - 1).join('').trim()}…` : a.join('')
 }
 const bizNode = (inner) => [{ tag: 'biz', attrs: {}, content: [inner] }]
-const interactiveNode = () => bizNode({ tag: 'interactive', attrs: { type: 'native_flow', v: '1' }, content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }] })
+const interactiveNode = (buttons = []) => bizNode({ tag: 'interactive', attrs: { type: 'native_flow', v: '1' }, content: [{ tag: 'native_flow', attrs: { v: '9', name: buttons.length && buttons.every(b => b.name === 'single_select') ? 'menu_options' : 'mixed' } }] })
 const listNode = () => bizNode({ tag: 'list', attrs: { type: 'product_list', v: '2' } })
 async function relay(conn, jid, content, { quoted = null, additionalNodes = null } = {}) {
   const msg = generateWAMessageFromContent(jid, content, { quoted, userJid: conn.user?.id })
@@ -75,6 +75,7 @@ function nativeButtons(buttons = []) {
     if (b.type === 'call' || b.phone) return { name: 'cta_call', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), phone_number: b.phone }) }
     if (b.type === 'copy' || b.copy) return { name: 'cta_copy', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), copy_code: b.copy }) }
     if (b.type === 'location' || b.location) return { name: 'send_location', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title || 'Invia posizione', 24) }) }
+    if (b.id === undefined || b.id === null || String(b.id) === '') throw new Error('sendInteractive: quick reply id is required')
     return { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: clip(b.text || b.title, 24), id: String(b.id) }) }
   })
 }
@@ -94,14 +95,15 @@ export async function sendInteractive(conn, jid, { text = '', footer = '', title
   const header = await mediaHeader(conn, { image, video, document })
   if (title) header.title = title
   const ci = contextInfo({ mentions, newsletter })
+  const builtButtons = nativeButtons(buttons)
   const interactiveMessage = IM.create({
     header,
     body: IM.Body.create({ text }),
     footer: footer ? IM.Footer.create({ text: footer }) : undefined,
-    nativeFlowMessage: IM.NativeFlowMessage.create({ messageVersion: 1, buttons: nativeButtons(buttons) }),
+    nativeFlowMessage: IM.NativeFlowMessage.create({ messageVersion: 1, buttons: builtButtons }),
     contextInfo: ci
   })
-  return relay(conn, jid, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage } } }, { quoted, additionalNodes: interactiveNode() })
+  return relay(conn, jid, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage } } }, { quoted, additionalNodes: interactiveNode(builtButtons) })
 }
 export const sendButtons = (conn, jid, opts = {}) => sendInteractive(conn, jid, opts)
 function safeSections(sections, rows) {
@@ -129,7 +131,7 @@ export async function sendList(conn, jid, { text = '', footer = '', title = '', 
       }),
       contextInfo: contextInfo({ mentions, newsletter })
     })
-    return relay(conn, jid, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage } } }, { quoted, additionalNodes: interactiveNode() })
+    return relay(conn, jid, { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 }, interactiveMessage } } }, { quoted, additionalNodes: interactiveNode([{ name: 'single_select' }]) })
   }
   const listMessage = proto.Message.ListMessage.create({
     title: title || undefined,

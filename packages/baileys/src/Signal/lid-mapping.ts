@@ -16,6 +16,7 @@ const isPn = (jid: string) => isPnUser(jid) || isHostedPnUser(jid)
 
 export class LIDMappingStore {
 	private readonly mappingCache = new LRUCache<string, string>({
+		max: 10_000,
 		ttl: 3 * 24 * 60 * 60 * 1000, // 7 days
 		ttlAutopurge: true,
 		updateAgeOnGet: true
@@ -119,7 +120,12 @@ export class LIDMappingStore {
 				)
 			)
 
-			if (stored[pnUser] === lidUser && staleLidUsers.size === 0 && stalePnUsers.size === 0) {
+			if (
+				stored[pnUser] === lidUser &&
+				stored[`${lidUser}_reverse`] === pnUser &&
+				staleLidUsers.size === 0 &&
+				stalePnUsers.size === 0
+			) {
 				this.logger.debug({ pnUser, lidUser }, 'LID mapping already exists, skipping')
 				this.mappingCache.set(`pn:${pnUser}`, lidUser)
 				if (stored[`${lidUser}_reverse`] === pnUser) this.mappingCache.set(`lid:${lidUser}`, pnUser)

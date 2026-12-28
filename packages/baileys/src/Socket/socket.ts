@@ -112,7 +112,7 @@ export const buildXmppPingReply = (stanza: BinaryNode): BinaryNode | undefined =
 
 export const isQueryRateLimited = (error: unknown) => {
 	const boom = error as Boom & { data?: unknown }
-	return boom?.output?.statusCode === 429 || boom?.data === 429 || String(boom?.message || '').includes('429')
+	return boom?.output?.statusCode === 429 || boom?.data === 429 || boom?.message === 'rate-overlimit'
 }
 
 export const makeSocket = (config: SocketConfig) => {
@@ -1216,6 +1216,7 @@ export const makeSocket = (config: SocketConfig) => {
 			}
 		}
 
+		if (delay !== false) delay = Number.isFinite(delay) ? Math.min(60_000, Math.max(0, delay)) : false
 		if (delay === false || status === 'destroyed') {
 			reconnectAttempt = 0
 			settleConnect(error ?? new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }))
