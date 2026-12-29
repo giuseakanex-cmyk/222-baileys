@@ -13,7 +13,7 @@ and A2UI cards, username/LID identity tooling, sticker packs, scheduled and
 event messages, socket health telemetry, a read-only Protocol Doctor and an
 anonymized replay fixture kit for debugging without an account.
 
-Version: **8.1.0** (candidate) · ESM with TypeScript declarations ·
+Version: **8.1.0** · ESM with TypeScript declarations ·
 `createSocket` factory with extension helpers attached.
 
 ```bash
