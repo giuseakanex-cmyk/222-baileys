@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "description": "Complete Baileys fork with integrated extensions",
-  "homepage": "https://github.com/giuseakanex-cmyk/222-baileys",
+  "homepage": "https://github.com/giuseakanex-cmyk/baileys",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/giuseakanex-cmyk/222-baileys.git"
+    "url": "git+https://github.com/giuseakanex-cmyk/baileys.git"
   },
   "license": "MIT",
   "scripts": {

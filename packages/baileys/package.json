@@ -12,10 +12,10 @@
     "signal-protocol",
     "automation"
   ],
-  "homepage": "https://github.com/giuseakanex-cmyk/222-baileys",
+  "homepage": "https://github.com/giuseakanex-cmyk/baileys",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/giuseakanex-cmyk/222-baileys.git",
+    "url": "git+https://github.com/giuseakanex-cmyk/baileys.git",
     "directory": "packages/baileys"
   },
   "license": "MIT",
@@ -229,7 +229,7 @@
     }
   },
   "bugs": {
-    "url": "https://github.com/giuseakanex-cmyk/222-baileys/issues"
+    "url": "https://github.com/giuseakanex-cmyk/baileys/issues"
   },
   "publishConfig": {
     "access": "public"

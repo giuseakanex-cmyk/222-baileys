@@ -3,7 +3,7 @@ title: "MessageRetryManager"
 description: "Class MessageRetryManager in the Baileys API."
 ---
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:135](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L135)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:135](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L135)
 
 ## Constructors
 
@@ -11,7 +11,7 @@ Defined in: [baileys/src/Utils/message-retry-manager.ts:135](https://github.com/
 
 > **new MessageRetryManager**(`logger`, `maxMsgRetryCount`, `recentMessageCache`): [`MessageRetryManager`](/api-reference/classes/MessageRetryManager)
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:180](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L180)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:180](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L180)
 
 #### Parameters
 
@@ -37,7 +37,7 @@ Defined in: [baileys/src/Utils/message-retry-manager.ts:180](https://github.com/
 
 > **addRecentMessage**(`to`, `id`, `message`, `options`?): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:212](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L212)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:212](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L212)
 
 Add a recent message to the cache for retry handling
 
@@ -75,7 +75,7 @@ Add a recent message to the cache for retry handling
 
 > **cancelPendingPhoneRequest**(`messageId`): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:460](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L460)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:460](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L460)
 
 Cancel pending phone request
 
@@ -95,7 +95,7 @@ Cancel pending phone request
 
 > **clear**(): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:469](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L469)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:469](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L469)
 
 #### Returns
 
@@ -107,7 +107,7 @@ Defined in: [baileys/src/Utils/message-retry-manager.ts:469](https://github.com/
 
 > **deleteBaseKey**(`addr`, `msgId`): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:508](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L508)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:508](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L508)
 
 #### Parameters
 
@@ -129,7 +129,7 @@ Defined in: [baileys/src/Utils/message-retry-manager.ts:508](https://github.com/
 
 > **deleteRecentMessage**(`to`, `id`): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:254](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L254)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:254](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L254)
 
 Drop a message from the cache, e.g. once it is revoked, so a later retry
 receipt cannot resend its content
@@ -154,7 +154,7 @@ receipt cannot resend its content
 
 > **getRecentMessage**(`to`, `id`): `undefined` \| [`RecentMessage`](/api-reference/interfaces/RecentMessage)
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:270](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L270)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:270](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L270)
 
 Get a recent message from the cache
 
@@ -178,7 +178,7 @@ Get a recent message from the cache
 
 > **getRetryCount**(`messageId`): `number`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:379](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L379)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:379](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L379)
 
 Get retry count for a message
 
@@ -198,7 +198,7 @@ Get retry count for a message
 
 > **hasExceededMaxRetries**(`messageId`): `boolean`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:393](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L393)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:393](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L393)
 
 Check if message has exceeded maximum retry attempts
 
@@ -218,7 +218,7 @@ Check if message has exceeded maximum retry attempts
 
 > **hasSameBaseKey**(`addr`, `msgId`, `baseKey`): `boolean`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:495](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L495)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:495](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L495)
 
 #### Parameters
 
@@ -244,7 +244,7 @@ Defined in: [baileys/src/Utils/message-retry-manager.ts:495](https://github.com/
 
 > **incrementRetryCount**(`messageId`): `number`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:370](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L370)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:370](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L370)
 
 Increment retry counter for a message
 
@@ -264,7 +264,7 @@ Increment retry counter for a message
 
 > **isGroupStatusMessage**(`to`, `id`): `boolean`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:280](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L280)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:280](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L280)
 
 True when the message was sent as a group status, even after its cache entry was removed
 
@@ -288,7 +288,7 @@ True when the message was sent as a group status, even after its cache entry was
 
 > **isMacError**(`errorCode`): `boolean`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:363](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L363)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:363](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L363)
 
 Check if an error code indicates a MAC failure
 
@@ -308,7 +308,7 @@ Check if an error code indicates a MAC failure
 
 > **markRetryFailed**(`messageId`): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:435](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L435)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:435](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L435)
 
 Mark retry as failed. The counter stays until it expires, so that another delivery
 of the same message does not start over.
@@ -329,7 +329,7 @@ of the same message does not start over.
 
 > **markRetrySuccess**(`messageId`, `destination`?): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:421](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L421)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:421](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L421)
 
 Mark retry as successful
 
@@ -353,7 +353,7 @@ Mark retry as successful
 
 > **parseRetryErrorCode**(`errorAttr`): `undefined` \| [`RetryReason`](/api-reference/enumerations/RetryReason)
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:342](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L342)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:342](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L342)
 
 Parse error code from retry receipt's retry node.
 Returns undefined if no error code is present.
@@ -374,7 +374,7 @@ Returns undefined if no error code is present.
 
 > **restoreRetryCount**(`messageId`, `retryCount`): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:384](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L384)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:384](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L384)
 
 Restore a persisted retry count, without lowering the in-memory one
 
@@ -398,7 +398,7 @@ Restore a persisted retry count, without lowering the in-memory one
 
 > **saveBaseKey**(`addr`, `msgId`, `baseKey`): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:491](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L491)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:491](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L491)
 
 #### Parameters
 
@@ -424,7 +424,7 @@ Defined in: [baileys/src/Utils/message-retry-manager.ts:491](https://github.com/
 
 > **schedulePhoneRequest**(`messageId`, `callback`, `delay`): `void`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:444](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L444)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:444](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L444)
 
 Schedule a phone request with delay
 
@@ -452,7 +452,7 @@ Schedule a phone request with delay
 
 > **shouldRecreateSession**(`jid`, `hasSession`, `errorCode`?): `object`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:293](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L293)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:293](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L293)
 
 Check if a session should be recreated based on retry count, history, and error code.
 MAC errors (codes 4 and 7) trigger immediate session recreation regardless of timeout.
@@ -489,7 +489,7 @@ MAC errors (codes 4 and 7) trigger immediate session recreation regardless of ti
 
 > **tryIncrement**(`messageId`): `object`
 
-Defined in: [baileys/src/Utils/message-retry-manager.ts:406](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L406)
+Defined in: [baileys/src/Utils/message-retry-manager.ts:406](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Utils/message-retry-manager.ts#L406)
 
 Atomic check-and-increment: returns `{ proceed: true, count }` if the
 retry attempt is allowed (and the counter was incremented), or

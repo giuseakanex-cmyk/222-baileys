@@ -3,7 +3,7 @@ title: "DisconnectReason"
 description: "Status codes Baileys puts on the Boom error in lastDisconnect when the connection closes."
 ---
 
-Defined in: [baileys/src/Types/index.ts:42](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L42)
+Defined in: [baileys/src/Types/index.ts:42](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L42)
 
 Status codes Baileys puts on the `Boom` error in `lastDisconnect` when the connection closes.
 
@@ -18,7 +18,7 @@ reported as `loggedOut`. Without a `code`, anything else is `connectionLost`.
 
 > **badSession**: `500`
 
-Defined in: [baileys/src/Types/index.ts:65](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L65)
+Defined in: [baileys/src/Types/index.ts:65](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L65)
 
 The server reported an internal error (a stream error or `<failure>` with code 500).
 Despite the name, the session is not known to be bad: WhatsApp Web reconnects with backoff
@@ -30,7 +30,7 @@ and keeps the credentials. Stream errors without a `code` are no longer reported
 
 > **banned**: `406`
 
-Defined in: [baileys/src/Types/index.ts:70](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L70)
+Defined in: [baileys/src/Types/index.ts:70](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L70)
 
 ***
 
@@ -38,7 +38,7 @@ Defined in: [baileys/src/Types/index.ts:70](https://github.com/giuseakanex-cmyk/
 
 > **connectionClosed**: `428`
 
-Defined in: [baileys/src/Types/index.ts:43](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L43)
+Defined in: [baileys/src/Types/index.ts:43](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L43)
 
 ***
 
@@ -46,7 +46,7 @@ Defined in: [baileys/src/Types/index.ts:43](https://github.com/giuseakanex-cmyk/
 
 > **connectionLost**: `408`
 
-Defined in: [baileys/src/Types/index.ts:49](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L49)
+Defined in: [baileys/src/Types/index.ts:49](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L49)
 
 The connection dropped and can be reopened; the credentials are still valid.
 Also used for a stream error without a `code` that is not a `<conflict>` (for example `<ack>` or
@@ -58,7 +58,7 @@ Also used for a stream error without a `code` that is not a `<conflict>` (for ex
 
 > **connectionReplaced**: `440`
 
-Defined in: [baileys/src/Types/index.ts:51](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L51)
+Defined in: [baileys/src/Types/index.ts:51](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L51)
 
 Another client opened a session with the same credentials (`<conflict type="replaced">`, with or without a `code`). Do not reconnect.
 
@@ -68,7 +68,7 @@ Another client opened a session with the same credentials (`<conflict type="repl
 
 > **forbidden**: `403`
 
-Defined in: [baileys/src/Types/index.ts:68](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L68)
+Defined in: [baileys/src/Types/index.ts:68](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L68)
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: [baileys/src/Types/index.ts:68](https://github.com/giuseakanex-cmyk/
 
 > **loggedOut**: `401`
 
-Defined in: [baileys/src/Types/index.ts:59](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L59)
+Defined in: [baileys/src/Types/index.ts:59](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L59)
 
 The device was logged out: by `logout()`, by a `<failure reason="401">`, by a stream error with code 401
 or 516, or by a `<conflict>` stream error other than `replaced`, with or without a `code`
@@ -89,7 +89,7 @@ Reconnecting with the same credentials will not work; pair again.
 
 > **multideviceMismatch**: `411`
 
-Defined in: [baileys/src/Types/index.ts:67](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L67)
+Defined in: [baileys/src/Types/index.ts:67](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L67)
 
 ***
 
@@ -97,7 +97,7 @@ Defined in: [baileys/src/Types/index.ts:67](https://github.com/giuseakanex-cmyk/
 
 > **restartRequired**: `515`
 
-Defined in: [baileys/src/Types/index.ts:66](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L66)
+Defined in: [baileys/src/Types/index.ts:66](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L66)
 
 ***
 
@@ -105,7 +105,7 @@ Defined in: [baileys/src/Types/index.ts:66](https://github.com/giuseakanex-cmyk/
 
 > **tempBanned**: `402`
 
-Defined in: [baileys/src/Types/index.ts:69](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L69)
+Defined in: [baileys/src/Types/index.ts:69](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L69)
 
 ***
 
@@ -113,7 +113,7 @@ Defined in: [baileys/src/Types/index.ts:69](https://github.com/giuseakanex-cmyk/
 
 > **timedOut**: `408`
 
-Defined in: [baileys/src/Types/index.ts:52](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L52)
+Defined in: [baileys/src/Types/index.ts:52](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L52)
 
 ***
 
@@ -121,4 +121,4 @@ Defined in: [baileys/src/Types/index.ts:52](https://github.com/giuseakanex-cmyk/
 
 > **unavailableService**: `503`
 
-Defined in: [baileys/src/Types/index.ts:71](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/index.ts#L71)
+Defined in: [baileys/src/Types/index.ts:71](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/index.ts#L71)

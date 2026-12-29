@@ -3,7 +3,7 @@ title: "SignalRepositoryWithLIDStore"
 description: "Interface SignalRepositoryWithLIDStore in the Baileys API."
 ---
 
-Defined in: [baileys/src/Types/Signal.ts:89](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L89)
+Defined in: [baileys/src/Types/Signal.ts:89](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L89)
 
 ## Extends
 
@@ -15,7 +15,7 @@ Defined in: [baileys/src/Types/Signal.ts:89](https://github.com/giuseakanex-cmyk
 
 > `optional` **close**: () => `void`
 
-Defined in: [baileys/src/Types/Signal.ts:91](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L91)
+Defined in: [baileys/src/Types/Signal.ts:91](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L91)
 
 #### Returns
 
@@ -27,7 +27,7 @@ Defined in: [baileys/src/Types/Signal.ts:91](https://github.com/giuseakanex-cmyk
 
 > **lidMapping**: `LIDMappingStore`
 
-Defined in: [baileys/src/Types/Signal.ts:90](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L90)
+Defined in: [baileys/src/Types/Signal.ts:90](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L90)
 
 ***
 
@@ -35,7 +35,7 @@ Defined in: [baileys/src/Types/Signal.ts:90](https://github.com/giuseakanex-cmyk
 
 > `optional` **supportsStatusSessions**: `boolean`
 
-Defined in: [baileys/src/Types/Signal.ts:62](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L62)
+Defined in: [baileys/src/Types/Signal.ts:62](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L62)
 
 Declare only when scoped decrypt and the full status-session lifecycle are supported.
 
@@ -49,7 +49,7 @@ Declare only when scoped decrypt and the full status-session lifecycle are suppo
 
 > **decryptGroupMessage**(`opts`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
 
-Defined in: [baileys/src/Types/Signal.ts:63](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L63)
+Defined in: [baileys/src/Types/Signal.ts:63](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L63)
 
 #### Parameters
 
@@ -71,7 +71,7 @@ Defined in: [baileys/src/Types/Signal.ts:63](https://github.com/giuseakanex-cmyk
 
 > **decryptMessage**(`opts`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
 
-Defined in: [baileys/src/Types/Signal.ts:65](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L65)
+Defined in: [baileys/src/Types/Signal.ts:65](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L65)
 
 #### Parameters
 
@@ -93,7 +93,7 @@ Defined in: [baileys/src/Types/Signal.ts:65](https://github.com/giuseakanex-cmyk
 
 > **deleteSession**(`jids`, `sessionScope`?): `Promise`\<`void`\>
 
-Defined in: [baileys/src/Types/Signal.ts:85](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L85)
+Defined in: [baileys/src/Types/Signal.ts:85](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L85)
 
 Omitted scope clears both stores; an explicit scope clears only that store. Implementations must honor it.
 
@@ -121,7 +121,7 @@ Omitted scope clears both stores; an explicit scope clears only that store. Impl
 
 > **encryptGroupMessage**(`opts`): `Promise`\<\{ `ciphertext`: `Uint8Array`; `senderKeyDistributionMessage`: `Uint8Array`; \}\>
 
-Defined in: [baileys/src/Types/Signal.ts:70](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L70)
+Defined in: [baileys/src/Types/Signal.ts:70](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L70)
 
 #### Parameters
 
@@ -143,7 +143,7 @@ Defined in: [baileys/src/Types/Signal.ts:70](https://github.com/giuseakanex-cmyk
 
 > **encryptMessage**(`opts`): `Promise`\<\{ `ciphertext`: `Uint8Array`; `type`: `"msg"` \| `"pkmsg"`; \}\>
 
-Defined in: [baileys/src/Types/Signal.ts:66](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L66)
+Defined in: [baileys/src/Types/Signal.ts:66](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L66)
 
 #### Parameters
 
@@ -165,7 +165,7 @@ Defined in: [baileys/src/Types/Signal.ts:66](https://github.com/giuseakanex-cmyk
 
 > **getSenderKeyDistributionMessage**(`opts`): `Promise`\<`Uint8Array`\<`ArrayBufferLike`\>\>
 
-Defined in: [baileys/src/Types/Signal.ts:74](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L74)
+Defined in: [baileys/src/Types/Signal.ts:74](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L74)
 
 #### Parameters
 
@@ -187,7 +187,7 @@ Defined in: [baileys/src/Types/Signal.ts:74](https://github.com/giuseakanex-cmyk
 
 > **getSessionInfo**(`jid`): `Promise`\<`null` \| \{ `baseKey`: `Uint8Array`; `registrationId`: `number`; \}\>
 
-Defined in: [baileys/src/Types/Signal.ts:76](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L76)
+Defined in: [baileys/src/Types/Signal.ts:76](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L76)
 
 #### Parameters
 
@@ -209,7 +209,7 @@ Defined in: [baileys/src/Types/Signal.ts:76](https://github.com/giuseakanex-cmyk
 
 > **hasSenderKey**(`opts`): `Promise`\<`boolean`\>
 
-Defined in: [baileys/src/Types/Signal.ts:75](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L75)
+Defined in: [baileys/src/Types/Signal.ts:75](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L75)
 
 #### Parameters
 
@@ -231,7 +231,7 @@ Defined in: [baileys/src/Types/Signal.ts:75](https://github.com/giuseakanex-cmyk
 
 > **injectE2ESession**(`opts`): `Promise`\<`void`\>
 
-Defined in: [baileys/src/Types/Signal.ts:77](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L77)
+Defined in: [baileys/src/Types/Signal.ts:77](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L77)
 
 #### Parameters
 
@@ -253,7 +253,7 @@ Defined in: [baileys/src/Types/Signal.ts:77](https://github.com/giuseakanex-cmyk
 
 > **jidToSignalProtocolAddress**(`jid`): `string`
 
-Defined in: [baileys/src/Types/Signal.ts:79](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L79)
+Defined in: [baileys/src/Types/Signal.ts:79](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L79)
 
 #### Parameters
 
@@ -275,7 +275,7 @@ Defined in: [baileys/src/Types/Signal.ts:79](https://github.com/giuseakanex-cmyk
 
 > **migrateSession**(`fromJid`, `toJid`): `Promise`\<\{ `migrated`: `number`; `skipped`: `number`; `total`: `number`; \}\>
 
-Defined in: [baileys/src/Types/Signal.ts:80](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L80)
+Defined in: [baileys/src/Types/Signal.ts:80](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L80)
 
 #### Parameters
 
@@ -301,7 +301,7 @@ Defined in: [baileys/src/Types/Signal.ts:80](https://github.com/giuseakanex-cmyk
 
 > `optional` **pnsWithSession**(`pns`): `Promise`\<`string`[]\>
 
-Defined in: [baileys/src/Types/Signal.ts:82](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L82)
+Defined in: [baileys/src/Types/Signal.ts:82](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L82)
 
 Which of these phone numbers may have a session `migrateSession` can move. Without it, every new pair is tried.
 
@@ -325,7 +325,7 @@ Which of these phone numbers may have a session `migrateSession` can move. Witho
 
 > **processSenderKeyDistributionMessage**(`opts`): `Promise`\<`void`\>
 
-Defined in: [baileys/src/Types/Signal.ts:64](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L64)
+Defined in: [baileys/src/Types/Signal.ts:64](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L64)
 
 #### Parameters
 
@@ -349,7 +349,7 @@ Defined in: [baileys/src/Types/Signal.ts:64](https://github.com/giuseakanex-cmyk
 
 > **validateSession**(`jid`, `sessionScope`?): `Promise`\<\{ `exists`: `boolean`; `reason?`: `string`; \}\>
 
-Defined in: [baileys/src/Types/Signal.ts:78](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L78)
+Defined in: [baileys/src/Types/Signal.ts:78](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L78)
 
 ##### Parameters
 
@@ -373,7 +373,7 @@ Defined in: [baileys/src/Types/Signal.ts:78](https://github.com/giuseakanex-cmyk
 
 > **validateSession**(`jid`, `sessionScope`?): `Promise`\<\{ `exists`: `boolean`; `reason?`: `string`; \}\>
 
-Defined in: [baileys/src/Types/Signal.ts:83](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/Types/Signal.ts#L83)
+Defined in: [baileys/src/Types/Signal.ts:83](https://github.com/giuseakanex-cmyk/baileys/blob/master/packages/baileys/src/Types/Signal.ts#L83)
 
 ##### Parameters
 

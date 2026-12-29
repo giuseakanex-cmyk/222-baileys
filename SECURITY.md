@@ -11,7 +11,7 @@ Do not file security issues as public GitHub issues or posts.
 
 - **Fork-specific code** (the `@itstheadvanced/baileys` package, its
   `src/extensions/` modules and this repository): use
-  [GitHub Security Advisories](https://github.com/giuseakanex-cmyk/222-baileys/security/advisories/new)
+  [GitHub Security Advisories](https://github.com/giuseakanex-cmyk/baileys/security/advisories/new)
   on this repository for a private report.
 - **Upstream Baileys code**: follow the upstream project's security
   policy at https://github.com/WhiskeySockets/Baileys so the fix lands
