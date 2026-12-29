@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@itstheadvanced/baileys.svg)](https://www.npmjs.com/package/@itstheadvanced/baileys)
 [![npm downloads](https://img.shields.io/npm/dm/@itstheadvanced/baileys.svg)](https://www.npmjs.com/package/@itstheadvanced/baileys)
-[![license](https://img.shields.io/npm/l/@itstheadvanced/baileys.svg)](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/LICENSE)
+[![license](https://img.shields.io/npm/l/@itstheadvanced/baileys.svg)](https://github.com/giuseakanex-cmyk/222-baileys/blob/main/LICENSE)
 [![node](https://img.shields.io/node/v/@itstheadvanced/baileys.svg)](https://nodejs.org)
 
 **advanced, in every function.**
@@ -58,6 +58,14 @@ no remote code fetch and no third-party "ban check" server.
   about an account, and no data is sent to third-party check servers.
 - Keep auth state, pairing material and environment files outside source
   control and never share them.
+- Link previews use an internal OpenGraph parser (since 8.1.1): no
+  `link-preview-js`, `cheerio` or `domutils` anywhere in the dependency
+  tree. Fetching is SSRF-guarded on every redirect hop (loopback and
+  private/link-local addresses refused, including at connect time), with
+  a timeout, a 2 MB HTML cap and head-only parsing.
+- No watermarking of credentials, no autofollow, no promotional banner
+  code paths: nothing in this package acts on an account unless your
+  code calls it.
 
 ## Five copy-paste examples
 
@@ -214,6 +222,34 @@ await runFixtureKit() // built-in LID, username, contacts.update,
 - **API Gate**: every release is compared against a published baseline;
   additive changes pass, breaking changes fail the gate.
 - **Bun**: the packed tarball is installed and smoke-tested under Bun.
+
+## Optional peer dependencies
+
+Nothing below is installed for you. The core library works with zero
+peer dependencies; each peer only unlocks the feature named.
+
+| Peer | Unlocks | Notes |
+| --- | --- | --- |
+| `sharp` | Fast image thumbnails and media processing | Recommended for production media work |
+| `jimp` | Pure-JS image fallback | Used when `sharp` is absent |
+| `audio-decode` | Audio waveform generation | Pulls WASM audio decoders; only needed for waveforms |
+| `better-sqlite3` | SQLite auth state (`useSqliteAuthState`) | Node 22.5+ can also use the built-in SQLite |
+| `baileys-voip` | Voice calls via the `./voip` subpath | Third-party package; it declares its own peer on upstream `baileys`, so installing it also installs upstream alongside this fork. Call APIs are loaded on demand with `loadVoip()` and are not part of the core socket |
+
+Unlike upstream, there is no `link-preview-js` peer: link previews are
+parsed internally, so the `cheerio`/`domutils` chain never enters your
+tree.
+
+## Release policy
+
+`latest` is the stable channel: releases are batched, changelogged and
+gated (core test suite, extensions tests and an API Gate that fails on
+breaking changes) instead of shipping daily patches. Experimental work
+is published under pre-release/canary dist-tags first and only promoted
+to `latest` after it survives real usage. Security fixes are the
+exception and ship as soon as they are verified. Pin an exact version
+if you need bit-for-bit reproducibility; `^8.1.1` is safe for additive
+updates.
 
 ## Honest limits
 

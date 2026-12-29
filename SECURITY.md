@@ -32,6 +32,15 @@ state is equivalent to a private key.
   `createSocket` applies rate limiting by default.
 - No added telemetry or analytics.
 - No secrets in the npm tarball or repository.
+- No credential watermarking: auth state is never tagged, phoned home
+  or modified to identify an installation.
+- Link previews are parsed by an internal OpenGraph parser (since
+  8.1.1). `link-preview-js`, `cheerio` and `domutils` are not
+  dependencies or peer dependencies, so their advisories (for example
+  the domutils CVE-2026-145164 family) do not apply to this package.
+  Preview fetching is SSRF-guarded on every redirect hop: loopback,
+  private and link-local addresses are refused, including at connect
+  time to defeat DNS rebinding, with a timeout and a 2 MB HTML cap.
 - The only install script checks that Node.js is 20 or newer.
 
 ## Supported versions
