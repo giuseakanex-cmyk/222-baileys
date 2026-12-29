@@ -1,41 +1,73 @@
 # @itstheadvanced/baileys
 
-WhatsApp Web protocol library for Node.js 20 or newer. ESM package with TypeScript declarations, interactive message helpers, AI Rich and A2UI payload builders, identity utilities and response decoding.
+[![npm version](https://img.shields.io/npm/v/@itstheadvanced/baileys.svg)](https://www.npmjs.com/package/@itstheadvanced/baileys)
+[![npm downloads](https://img.shields.io/npm/dm/@itstheadvanced/baileys.svg)](https://www.npmjs.com/package/@itstheadvanced/baileys)
+[![license](https://img.shields.io/npm/l/@itstheadvanced/baileys.svg)](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/LICENSE)
+[![node](https://img.shields.io/node/v/@itstheadvanced/baileys.svg)](https://nodejs.org)
 
-Version: 8.0.17
+**advanced, in every function.**
 
-## Installation
+A complete WhatsApp Web protocol library for Node.js 20+ and Bun: the full
+upstream Baileys surface, plus native-feeling interactive messages, AI Rich
+and A2UI cards, username/LID identity tooling, sticker packs, scheduled and
+event messages, socket health telemetry, a read-only Protocol Doctor and an
+anonymized replay fixture kit for debugging without an account.
+
+Version: **8.1.0** (candidate) · ESM with TypeScript declarations ·
+`createSocket` factory with extension helpers attached.
 
 ```bash
 npm install @itstheadvanced/baileys
+# or: pnpm add @itstheadvanced/baileys · bun add @itstheadvanced/baileys
 ```
 
-## Import
+## Why this fork
 
-ESM:
+| Area | Upstream Baileys | @itstheadvanced/baileys |
+| --- | --- | --- |
+| Core socket, Signal, media, groups, newsletters | Yes | Yes, same wire behavior |
+| Interactive buttons, lists, bottom-sheet menus | Manual payloads | `sendButtons`, `sendList`, `sendBottomSheetMenu` with text fallbacks |
+| AI Rich / A2UI cards, tables, LaTeX, suggestion pills | No | `AIRichBuilder`, `sendRichMessage`, rich menu tabs |
+| Native send options | No | `ghost`, `hidetag`, `perMember`, `typingMs` in `sendMessage` |
+| Username, LID and phone-number identity | Protocol primitives | `resolveUsername`, `checkUsername`, `LidPnMap`, `IdentityRegistry` with collision refusal |
+| Sticker packs and audio stickers | Manual | `sendStickerPack` (up to 60), `sendAudioSticker`, `reactSticker` |
+| Scheduled messages and events | Manual | Scheduler, `sendEventInvite` with reminder and join link |
+| Receipt/ACK tracking | Manual | Aggregated tracker, `waitForAck`, media upload de-duplication by hash |
+| Socket health and telemetry | No | Opt-in Health Score snapshot, zero secrets or content |
+| Environment diagnostics | No | `baileys-doctor` CLI, read-only, no session needed |
+| Reproducible debugging | Logs | Anonymized Replay Engine and Fixture Kit for CI |
+| API stability | Changelog | API Gate compares the public surface against a baseline on every release |
+| Runtimes | Node.js | Node.js 20+ and Bun (smoke-tested from the packed tarball) |
 
-```js
-import { createSocket, useMultiFileAuthState } from '@itstheadvanced/baileys'
-```
+Nothing here runs on its own: the library never sends messages, follows
+channels or joins chats unless your code calls it. There is no autofollow,
+no remote code fetch and no third-party "ban check" server.
 
-CommonJS projects load the package with dynamic import:
+## Security posture
 
-```js
-const { createSocket, useMultiFileAuthState } = await import('@itstheadvanced/baileys')
-```
+- The December 2026 audit reviewed **13 published advisories** across the
+  dependency and protocol surface: 10 were already covered by pinned
+  overrides and code paths, and the 3 remaining gaps were fixed in 8.0.17
+  (retry resend audience, history log leakage, ffmpeg argument whitelist).
+- Dependency overrides are pinned in the monorepo root and reviewed before
+  pruning; removing one can reintroduce a known CVE.
+- Health snapshots and replay fixtures are secret-free by construction:
+  counters, latencies, status codes and pseudonymized identities only.
+- `checkNum`, `numcheck` and `contactIntegrity` report native WhatsApp
+  protocol signals only. Results are **probabilistic**, never a guarantee
+  about an account, and no data is sent to third-party check servers.
+- Keep auth state, pairing material and environment files outside source
+  control and never share them.
 
-There is no CommonJS entry point in the package exports.
+## Five copy-paste examples
 
-## Quick start
+### 1. QR login
 
 ```js
 import { createSocket, DisconnectReason, useMultiFileAuthState } from '@itstheadvanced/baileys'
 
 const { state, saveCreds } = await useMultiFileAuthState('session')
-const conn = createSocket(
-  { auth: state, printQRInTerminal: true },
-  { banner: false, rateLimit: { maxPerMinute: 20, minDelayMs: 250, burst: 5 } }
-)
+const conn = createSocket({ auth: state, printQRInTerminal: true })
 
 conn.ev.on('creds.update', saveCreds)
 conn.ev.on('connection.update', ({ connection, lastDisconnect }) => {
@@ -47,125 +79,178 @@ conn.ev.on('connection.update', ({ connection, lastDisconnect }) => {
 })
 ```
 
-`createSocket` returns a socket with extension helpers attached. Helper send methods pass through the configured rate-limit queue.
-
-## Interactive messages
+### 2. Pairing code (XXXX-XXXX)
 
 ```js
-await conn.sendButtons(chat, {
-  text: 'Choose an option',
-  footer: 'Fallback: type .menu',
-  buttons: [
-    { id: '.menu', title: 'Menu' },
-    { text: 'Website', url: 'https://example.com' },
-    { text: 'Copy code', copy: '1234' }
+import { createSocket, formatPairingCode, normalizeE164, useMultiFileAuthState } from '@itstheadvanced/baileys'
+
+const { state, saveCreds } = await useMultiFileAuthState('session')
+const conn = createSocket({ auth: state })
+conn.ev.on('creds.update', saveCreds)
+
+const number = normalizeE164('+39 333 1234567')
+if (!number.valid) throw new Error(`Bad number: ${number.reason}`)
+const code = await conn.pairWithCode(number.digits)
+console.log('Enter this code on the phone:', formatPairingCode(code))
+```
+
+### 3. Identity: username, LID and phone number without collisions
+
+```js
+import { IdentityRegistry, LidPnMap } from '@itstheadvanced/baileys'
+
+const registry = new IdentityRegistry()
+registry.learn({ lid: '123456789@lid', pn: '393331234567@s.whatsapp.net', username: '@ada' })
+
+// A conflicting number for the same LID is reported, not silently stored:
+const clash = registry.learn({ lid: '123456789@lid', pn: '393339999999@s.whatsapp.net' })
+console.log(clash.ok, clash.conflict) // false, ['pn']
+
+console.log(registry.resolve('@ada')) // { lid, pn, username }
+console.log(registry.sameUser('123456789@lid', '@ada')) // true
+
+const map = new LidPnMap()
+map.learnFromParticipants([{ id: '123456789@lid', phoneNumber: '393331234567@s.whatsapp.net' }])
+console.log(map.toPn('123456789@lid'))
+```
+
+Username lookup reads native signals without reserving a name:
+`resolveUsername`, `checkUsername` and `checkUsernameAvailability` only
+check; `reserveUsername` is a separate explicit operation.
+
+### 4. Sticker pack (up to 60) and audio sticker
+
+```js
+import { readFile } from 'node:fs/promises'
+
+await conn.sendStickerPack(chat, {
+  name: 'My pack',
+  publisher: 'Me',
+  stickers: [
+    { data: await readFile('one.webp'), emojis: ['🔥'] },
+    { data: await readFile('two.webp'), emojis: ['😂'] }
   ]
 })
 
-await conn.sendList(chat, {
-  text: 'Pick one',
-  buttonText: 'Open',
-  sections: [{ title: 'Main', rows: [{ id: '.ping', title: 'Ping' }] }]
-})
-
-await conn.sendBottomSheetMenu(chat, {
-  title: 'Menu',
-  buttonText: 'Open menu',
-  rows: [
-    { id: '.ping', title: 'Ping' },
-    { id: '.menu', title: 'Menu' },
-    { id: '.help', title: 'Help' },
-    { title: 'Website', url: 'https://example.com' }
-  ]
+await conn.sendAudioSticker(chat, {
+  sticker: await readFile('cover.webp'),
+  audio: await readFile('sound.ogg'),
+  seconds: 6
 })
 ```
 
-Native send options include `ghost`, `hidetag`, `perMember` and `typingMs` on supported `sendMessage` calls.
-
-## AI Rich and A2UI
+### 5. Health Score and telemetry (opt-in, zero overhead when off)
 
 ```js
-import { AIRichBuilder } from '@itstheadvanced/baileys'
+import { createSocket } from '@itstheadvanced/baileys'
 
-await conn.sendRichMessage(chat, new AIRichBuilder()
-  .text('Results')
-  .table([['Name', 'Score'], ['Ada', 42]], { headers: null })
-  .suggest('.details Ada'))
+const conn = createSocket(
+  { auth: state },
+  {
+    health: true,
+    telemetry: snapshot => console.log(snapshot.status, snapshot.score)
+  }
+)
 
-await conn.sendRichMenuTabs(chat, {
-  title: 'Menu',
-  subtitle: 'Choose a command',
-  tabs: [
-    { title: 'Info', options: ['.menu', '.ping'] },
-    { title: 'Fun', options: ['.quiz', '.streak'] }
-  ]
-})
+console.log(conn.healthScore())
+// { score: 100, status: 'healthy', connection: 'open',
+//   ack: { count, p50Ms, p95Ms }, keepalive: { count, p95Ms },
+//   offlineQueue, recent: { retries, errors, rateLimited, disconnects } }
 ```
 
-Rich helpers cover tables, code blocks, LaTeX, images, grids, maps, reels and suggestion pills. Task, progress and tip sections use verified text, table and suggestion primitives and expose that fallback state in `RICH_SECTION_POLICY`. Rendering depends on the receiving WhatsApp client, so text fallbacks remain part of the payload design.
+Snapshots are read-only and contain only counters, ACK/keepalive latencies,
+offline queue size and recent 429/disconnect counts. No JIDs, no message
+content, no credentials. Without the `health` option nothing is bound and
+no timer runs.
 
-## Responses
+## Protocol Doctor
 
-`decodeResponse` normalizes button, list, native-flow, A2UI, poll, event and location-request responses into one shape with sender identity fields and selection data when present.
+Diagnose an environment without opening a session or touching auth state:
+
+```bash
+npx baileys-doctor
+npx baileys-doctor --json
+npx baileys-doctor --auth-dir ./session --latest-wa-version 2.3000.1060042243
+```
+
+It reports Node and Bun versions, optional `ffmpeg`, canvas and `sharp`
+availability, bundled WhatsApp Web version drift, and, for an auth folder,
+only file count, total size and whether `creds.json` parses. It never
+prints credential values and never modifies anything. The same check is
+available in code as `runDoctor()` and `formatDoctor()`.
+
+## Replay Engine and Fixture Kit
+
+Record the *shape* of protocol events with identities pseudonymized and
+content, keys, usernames and numbers removed, then replay them in CI with
+no account and no network:
 
 ```js
-const decoded = conn.decodeResponse(message)
-if (decoded) console.log(decoded.type, decoded.action, decoded.selection)
+import { createReplayRecorder, runFixtureKit, runReplay } from '@itstheadvanced/baileys'
+
+const recorder = createReplayRecorder({ maxEvents: 500 })
+recorder.bind(conn.ev) // opt-in debug recording, sanitized by construction
+const fixture = recorder.export() // safe to attach to a bug report
+
+await runReplay(fixture, (type, payload) => console.log(type, payload))
+await runFixtureKit() // built-in LID, username, contacts.update,
+                      // number-change, 515, 429 and stanza-error fixtures
 ```
 
-Poll helpers include `getPollResultSnapshot`, `formatPollResultSnapshot` and `sendPollResultSnapshot`. Snapshot names prefer display name, then native username, then a neutral label. LID and phone-number forms of the same voter are merged when a mapping is available.
+## More built in
 
-## Events and location requests
+- **Interactive messages**: buttons, lists, carousel, polls, bottom-sheet
+  menus, with a plain-text fallback command in the footer by design.
+- **AI Rich and A2UI**: text, tables, code blocks, LaTeX, images, grids,
+  maps, reels and suggestion pills. Rendering depends on the receiving
+  WhatsApp client, so verified fallbacks stay part of the payload.
+- **Responses**: `decodeResponse` normalizes button, list, native-flow,
+  A2UI, poll, event and location-request replies into one shape.
+- **Group metadata cache**: `createGroupMetadataCache` adds TTL and
+  single-flight de-duplication on top of `groupMetadata`.
+- **Scheduler and events**: local scheduled messages, event invites with
+  reminders and HTTPS join links, poll result snapshots.
+- **Calls**: optional VoIP subpath, loaded on demand with `loadVoip()`.
+- **API Gate**: every release is compared against a published baseline;
+  additive changes pass, breaking changes fail the gate.
+- **Bun**: the packed tarball is installed and smoke-tested under Bun.
 
-```js
-import { cancelLocationRequest } from '@itstheadvanced/baileys'
+## Honest limits
 
-await conn.sendEventInvite(chat, {
-  title: 'Planning session',
-  startTime: new Date(Date.now() + 60 * 60 * 1000),
-  endTime: new Date(Date.now() + 2 * 60 * 60 * 1000),
-  location: 'Main office',
-  reminderMinutes: 15,
-  isScheduleCall: true
-})
-
-await cancelLocationRequest(conn, chat, requestMessage)
-```
-
-`sendEventInvite` supports reminder, location, scheduled call type or an explicit HTTPS join link, and falls back to formatted text if the native payload cannot be sent. `cancelLocationRequest` sends the native cancellation update for an existing location request.
-
-## Transport state
-
-`HistoryChunkTracker` records history chunk identity, completion, duplicates, missing order values and bounded retry state without changing auth state.
-
-```js
-const tracker = conn.createHistoryChunkTracker({ maxChunks: 1000, maxRetries: 3 })
-tracker.bind(conn.ev)
-console.log(tracker.snapshot())
-```
-
-Targeted relay helpers expose participant targeting only. Secret or protected relay flags are rejected explicitly because no verified wire form is exposed by this package.
-
-## Identity and checks
-
-- `LidPnMap` stores LID and phone-number forms together and can be exported and restored.
-- `resolveUsername`, `checkUsername` and `checkUsernameAvailability` read native username signals without reserving a name.
-- `reserveUsername` is a separate explicit operation.
-- `checkNum`, `numcheck` and `contactIntegrity` report native protocol signals only. Results are probabilistic.
-- `reactSticker` sends a sticker reaction where the client supports it.
+- Interactive and rich rendering depends on the receiving client; some
+  surfaces are ignored on certain platforms. Text fallbacks are not
+  optional decoration, they are part of the design.
+- `checkNum` / `contactIntegrity` are probabilistic native signals, not a
+  ban oracle. No third-party server can tell you an account's real status.
+- Username availability can change between check and reservation.
+- This is an unofficial library, not affiliated with WhatsApp or Meta.
+  Automating a WhatsApp account can violate its terms and get the number
+  restricted; use a number you can afford to lose.
 
 ## Subpaths
 
-Extension modules are also exported from subpaths including `./helpers`, `./advanced`, `./toolkit`, `./plus`, `./next`, `./frontier`, `./protocol`, `./calls`, `./queue`, `./extras`, `./jid`, `./fun`, `./voip` and `./WAProto`.
+`./extensions`, `./helpers`, `./advanced`, `./toolkit`, `./plus`, `./next`,
+`./frontier`, `./protocol`, `./calls`, `./queue`, `./extras`, `./jid`,
+`./fun`, `./transport`, `./responses`, `./signature`, `./doctor`,
+`./health`, `./replay`, `./voip` and `./WAProto`.
 
-## Safety
+CommonJS projects load the package with dynamic import; there is no
+CommonJS entry point in the package exports.
 
-The library does not send messages, follow channels or join chats on its own. Network actions run only when application code calls them. Keep auth state, pairing material and environment files outside source control and never share them.
+## Changelog (synthetic)
 
-## Compatibility note
-
-Version 8.0.9 renames the extension entry point to `./extensions` and the socket factory to `createSocket`. Update imports that used the previous extension path or factory name.
+- **8.1.0** — Socket Health Score and telemetry hook, Protocol Doctor CLI,
+  anonymized Replay Engine and Fixture Kit, E164/pairing DX helpers,
+  `IdentityRegistry`, group metadata TTL cache. Additive only.
+- **8.0.17** — December advisory audit: retry audience, history log and
+  ffmpeg whitelist hardening.
+- **8.0.16** — 429/reconnect, newsletter, LID, auth and rate-limiter fixes.
+- **8.0.15** — Sticker Pack 60, audio stickers, scheduled/event messages,
+  receipt tracker and media de-duplication.
+- **8.0.9** — Extension entry point renamed to `./extensions`, factory
+  renamed to `createSocket`.
 
 ## License and provenance
 
-MIT. Based on WhiskeySockets Baileys, with upstream credits and license files preserved in the repository. Unofficial library, not affiliated with WhatsApp or Meta.
+MIT. Based on WhiskeySockets Baileys, with upstream credits and license
+files preserved in the repository.

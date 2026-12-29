@@ -14,6 +14,7 @@ import * as protocol from './protocol.js'
 import * as fun from './fun.js'
 import * as transport from './transport.js'
 import * as responses from './responses.js'
+import * as signature from './signature.js'
 
 export * from './helpers.js'
 export * from './jid.js'
@@ -29,8 +30,9 @@ export * from './protocol.js'
 export * from './fun.js'
 export * from './transport.js'
 export * from './responses.js'
-export const baileysVersion = '8.0.15'
-export const extensionsVersion = '1.0.20'
+export * from './signature.js'
+export const baileysVersion = '8.1.0'
+export const extensionsVersion = '1.1.0'
 export function printBanner(stream = process.stdout) {
   const text = 'advanced, in every function.\nthe real advanced baileys is online!'
   const colors = [31, 33, 32, 36, 34, 35]
@@ -44,7 +46,7 @@ export function printBanner(stream = process.stdout) {
 export async function loadVoip() {
   return import('baileys-voip')
 }
-export function createSocket(options = {}, { rateLimit = {}, lidPnMap = new jidTools.LidPnMap(), banner = true } = {}) {
+export function createSocket(options = {}, { rateLimit = {}, lidPnMap = new jidTools.LidPnMap(), banner = true, health = null, telemetry = null, replay = null, groupMetadataCache = null, identity = null } = {}) {
   const conn = makeWASocket(options)
   let bannerShown = false
   if (banner) conn.ev?.on?.('connection.update', update => {
@@ -137,10 +139,23 @@ export function createSocket(options = {}, { rateLimit = {}, lidPnMap = new jidT
   conn.ev?.on?.('group-participants.update', update => {
     lidPnMap.learnFromParticipants(update?.participants || [])
   })
+  if (health || telemetry) {
+    conn.healthMonitor = signature.createHealthMonitor(conn, { ...(health === true ? {} : health || {}), onTelemetry: telemetry || health?.onTelemetry || null })
+    conn.healthScore = () => conn.healthMonitor.snapshot()
+  }
+  if (replay) {
+    conn.replayRecorder = signature.createReplayRecorder(replay === true ? {} : replay)
+    conn.replayRecorder.bind(conn.ev, replay?.events)
+  }
+  if (groupMetadataCache) {
+    conn.groupMetadataCache = signature.createGroupMetadataCache(conn, groupMetadataCache === true ? {} : groupMetadataCache)
+    conn.groupMetadataCached = (jid, opts) => conn.groupMetadataCache.get(jid, opts)
+  }
+  if (identity) conn.identityRegistry = new signature.IdentityRegistry(identity === true ? {} : identity)
   conn.ev?.on?.('groups.update', updates => {
     for (const u of updates || []) lidPnMap.learnFromParticipants(u?.participants || [])
   })
   return conn
 }
 export default baileys.default ?? baileys
-export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, calls, protocol, fun, transport, responses, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }
+export { baileys, helpers, extras, advanced, toolkit, plus, frontier, next, calls, protocol, fun, transport, responses, signature, jidTools, RateLimiter, backoffDelay, disconnectAction, sleep, withReconnect }

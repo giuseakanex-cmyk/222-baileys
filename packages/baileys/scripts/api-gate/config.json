@@ -104,6 +104,24 @@
 			"kind": "value-incompatible",
 			"id": "*:replyButtonsToInteractive",
 			"reason": "Return type widens only because NativeFlowButton gained an additive typed flow variant and optional icon; existing buttons are unchanged"
+		},
+		{
+			"check": "package-json",
+			"kind": "field-changed",
+			"id": "bin",
+			"reason": "Additive baileys-doctor CLI bin in 8.1.0; no existing bin entry changed or removed"
+		},
+		{
+			"check": "types",
+			"kind": "value-incompatible",
+			"id": "*:baileysVersion",
+			"reason": "Package version literal type, bumped with each release"
+		},
+		{
+			"check": "types",
+			"kind": "value-incompatible",
+			"id": "*:extensionsVersion",
+			"reason": "Extensions version literal type, bumped with each release"
 		}
 	]
 }

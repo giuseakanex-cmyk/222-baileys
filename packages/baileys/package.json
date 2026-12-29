@@ -1,8 +1,8 @@
 {
   "name": "@itstheadvanced/baileys",
   "type": "module",
-  "version": "8.0.17",
-  "description": "Complete WhatsApp Web Baileys fork with interactive messages, AI Rich and A2UI cards, commerce, automations, store, scheduler, database auth and send queue",
+  "version": "8.1.0",
+  "description": "Complete WhatsApp Web Baileys fork with interactive messages, AI Rich and A2UI cards, commerce, automations, store, scheduler, database auth, send queue, health telemetry, protocol doctor and anonymized replay fixtures",
   "keywords": [
     "baileys",
     "whatsapp",
@@ -22,6 +22,9 @@
   "author": "itstheadvanced",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
+  "bin": {
+    "baileys-doctor": "bin/baileys-doctor.js"
+  },
   "files": [
     "LICENSE",
     "README.md",
@@ -29,7 +32,8 @@
     "lib/**/*.d.ts",
     "WAProto/index.js",
     "WAProto/index.d.ts",
-    "engine-requirements.js"
+    "engine-requirements.js",
+    "bin/**/*.js"
   ],
   "scripts": {
     "api-gate": "node scripts/api-gate/check.mjs",
@@ -211,6 +215,22 @@
     "./voip": {
       "types": "./lib/extensions/voip.d.ts",
       "default": "./lib/extensions/voip.js"
+    },
+    "./signature": {
+      "types": "./lib/extensions/signature.d.ts",
+      "default": "./lib/extensions/signature.js"
+    },
+    "./doctor": {
+      "types": "./lib/extensions/signature.d.ts",
+      "default": "./lib/extensions/signature.js"
+    },
+    "./health": {
+      "types": "./lib/extensions/signature.d.ts",
+      "default": "./lib/extensions/signature.js"
+    },
+    "./replay": {
+      "types": "./lib/extensions/signature.d.ts",
+      "default": "./lib/extensions/signature.js"
     }
   },
   "bugs": {
