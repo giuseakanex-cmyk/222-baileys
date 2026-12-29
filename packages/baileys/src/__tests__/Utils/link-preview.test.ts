@@ -491,3 +491,76 @@ describe('getUrlInfo request handling', () => {
 		expect(info?.jpegThumbnail).toBeUndefined()
 	})
 })
+
+describe('getUrlInfo OpenGraph parsing', () => {
+	pretendRuntime(undefined)
+
+	const viaFetch = (fetchOpts: Record<string, unknown> = {}) => ({
+		thumbnailWidth: 192,
+		fetchOpts: { timeout: 3000, dispatcher: {}, ...fetchOpts } as never
+	})
+	const page = (head: string) =>
+		new Response(`<html><head>${head}</head><body>body</body></html>`, {
+			status: 200,
+			headers: { 'content-type': 'text/html' }
+		})
+
+	afterEach(() => {
+		jest.restoreAllMocks()
+	})
+
+	it('reads og:title, og:description and a relative og:image, decoding entities', async () => {
+		jest
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(
+				page(
+					`<title>Ignored</title><meta content='Tom &amp; Jerry &#8212; show' property='og:title'>` +
+						`<meta property="og:description" content="A &quot;classic&quot; cartoon">` +
+						`<meta property="og:image" content="/img/cover.png">`
+				)
+			)
+			.mockResolvedValueOnce(new Response(new Uint8Array(1)))
+
+		const info = await getUrlInfo(PUBLIC_PAGE, viaFetch())
+		expect(info?.title).toBe('Tom & Jerry — show')
+		expect(info?.description).toBe('A "classic" cartoon')
+		expect(info?.originalThumbnailUrl).toBe('http://93.184.215.14/img/cover.png')
+	})
+
+	it('falls back to the document title and meta description', async () => {
+		jest
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValue(page(`<title>  Plain   title </title><meta name="description" content="Plain description">`))
+
+		const info = await getUrlInfo(PUBLIC_PAGE, viaFetch())
+		expect(info?.title).toBe('Plain title')
+		expect(info?.description).toBe('Plain description')
+		expect(info?.originalThumbnailUrl).toBeUndefined()
+	})
+
+	it('returns undefined for malformed markup without a title', async () => {
+		jest.spyOn(globalThis, 'fetch').mockResolvedValue(page(`<meta property="og:title" content="unclosed`))
+
+		await expect(getUrlInfo(PUBLIC_PAGE, viaFetch())).resolves.toBeUndefined()
+	})
+
+	it('ignores metadata past the HTML size cap', async () => {
+		const filler = `<!--${'x'.repeat(2 * 1024 * 1024)}-->`
+		jest.spyOn(globalThis, 'fetch').mockResolvedValue(page(`${filler}<meta property="og:title" content="Too late">`))
+
+		await expect(getUrlInfo(PUBLIC_PAGE, viaFetch())).resolves.toBeUndefined()
+	})
+
+	it('aborts a fetch that exceeds the timeout', async () => {
+		jest.spyOn(globalThis, 'fetch').mockImplementation(
+			((_url: unknown, init: RequestInit) =>
+				new Promise((_resolve, reject) => {
+					init.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true })
+				})) as never
+		)
+
+		await expect(getUrlInfo(PUBLIC_PAGE, viaFetch({ timeout: 50 }))).rejects.toMatchObject({
+			name: 'TimeoutError'
+		})
+	})
+})

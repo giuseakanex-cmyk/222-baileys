@@ -329,7 +329,7 @@ A configuração do grupo e a lista de admins vêm do [`cachedGroupMetadata`](#c
 
 ### `generateHighQualityLinkPreview`
 
-**Padrão:** `false`. Quando `true`, o Baileys faz upload da miniatura para os servidores de mídia. Requer `link-preview-js`.
+**Padrão:** `false`. Quando `true`, o Baileys faz upload da miniatura para os servidores de mídia. Os metadados da pré-visualização são analisados internamente, sem dependência extra.
 
 ```typescript
 const sock = makeWASocket({

@@ -416,6 +416,210 @@ export type URLGenerationOptions = {
 	logger?: ILogger
 }
 
+type PreviewInfo = {
+	title?: string
+	description?: string
+	images: string[]
+	url: string
+}
+
+const MAX_PREVIEW_META_TAGS = 500
+const MAX_PREVIEW_TAG_CHARS = 16 * 1024
+const MAX_PREVIEW_IMAGES = 10
+
+const NAMED_ENTITIES: Record<string, string> = {
+	amp: '&',
+	lt: '<',
+	gt: '>',
+	quot: '"',
+	apos: "'",
+	nbsp: ' ',
+	copy: '©',
+	reg: '®',
+	trade: '™',
+	hellip: '…',
+	mdash: '—',
+	ndash: '–',
+	lsquo: '‘',
+	rsquo: '’',
+	ldquo: '“',
+	rdquo: '”'
+}
+
+const decodeHtmlEntities = (value: string) =>
+	value.replace(/&(#x[0-9a-fA-F]{1,6}|#[0-9]{1,7}|[a-zA-Z][a-zA-Z0-9]{1,10});/g, (match, entity: string) => {
+		if (entity.startsWith('#')) {
+			const code =
+				entity[1] === 'x' || entity[1] === 'X' ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10)
+			if (!Number.isFinite(code) || code < 0x20 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+				return ' '
+			}
+
+			return String.fromCodePoint(code)
+		}
+
+		return NAMED_ENTITIES[entity.toLowerCase()] ?? match
+	})
+
+const cleanPreviewText = (value: string | undefined, maxChars: number) => {
+	if (!value) {
+		return undefined
+	}
+
+	const cleaned = decodeHtmlEntities(value).replace(/\s+/g, ' ').trim().slice(0, maxChars).trim()
+	return cleaned || undefined
+}
+
+const parseTagAttributes = (tag: string) => {
+	const attributes: Record<string, string> = {}
+	const pattern = /([a-zA-Z][a-zA-Z0-9:_-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`>]+))/g
+	let match: RegExpExecArray | null
+	while ((match = pattern.exec(tag)) !== null) {
+		const name = match[1]!.toLowerCase()
+		if (!(name in attributes)) {
+			attributes[name] = match[2] ?? match[3] ?? match[4] ?? ''
+		}
+	}
+
+	return attributes
+}
+
+const findTagEnd = (html: string, start: number) => {
+	let quote: string | undefined
+	const limit = Math.min(html.length, start + MAX_PREVIEW_TAG_CHARS)
+	for (let i = start; i < limit; i++) {
+		const char = html[i]
+		if (quote) {
+			if (char === quote) {
+				quote = undefined
+			}
+		} else if (char === '"' || char === "'") {
+			quote = char
+		} else if (char === '>') {
+			return i
+		}
+	}
+
+	return -1
+}
+
+const resolvePreviewUrl = (value: string | undefined, base: string) => {
+	const cleaned = value ? decodeHtmlEntities(value).trim() : ''
+	if (!cleaned || cleaned.length > 4096) {
+		return undefined
+	}
+
+	const resolved = parseUrl(cleaned, base)
+	return resolved && (resolved.protocol === 'http:' || resolved.protocol === 'https:') ? resolved.toString() : undefined
+}
+
+/**
+ * Reads OpenGraph/Twitter metadata and the document title from fetched HTML.
+ * Only the head is scanned, with capped tag count and tag size, so malformed
+ * or hostile markup cannot make parsing unbounded.
+ */
+const parsePreviewHtml = (html: string, pageUrl: string): PreviewInfo => {
+	const lower = html.toLowerCase()
+	const headEnd = lower.indexOf('</head>')
+	const head = headEnd >= 0 ? html.slice(0, headEnd) : html
+	const headLower = headEnd >= 0 ? lower.slice(0, headEnd) : lower
+
+	let ogTitle: string | undefined
+	let twitterTitle: string | undefined
+	let ogDescription: string | undefined
+	let twitterDescription: string | undefined
+	let metaDescription: string | undefined
+	let canonical: string | undefined
+	const images: string[] = []
+	const addImage = (value: string | undefined) => {
+		const resolved = resolvePreviewUrl(value, pageUrl)
+		if (resolved && images.length < MAX_PREVIEW_IMAGES && !images.includes(resolved)) {
+			images.push(resolved)
+		}
+	}
+
+	let tags = 0
+	let cursor = 0
+	while (tags < MAX_PREVIEW_META_TAGS) {
+		const metaAt = headLower.indexOf('<meta', cursor)
+		const linkAt = headLower.indexOf('<link', cursor)
+		const at = metaAt < 0 ? linkAt : linkAt < 0 ? metaAt : Math.min(metaAt, linkAt)
+		if (at < 0) {
+			break
+		}
+
+		const afterName = head[at + 5]
+		if (afterName && !/[\s/>]/.test(afterName)) {
+			cursor = at + 5
+			continue
+		}
+
+		const end = findTagEnd(head, at)
+		if (end < 0) {
+			break
+		}
+
+		tags++
+		cursor = end + 1
+		const attributes = parseTagAttributes(head.slice(at, end + 1))
+		if (at === metaAt) {
+			const key = (attributes['property'] || attributes['name'] || '').toLowerCase()
+			const content = attributes['content']
+			switch (key) {
+				case 'og:title':
+					ogTitle ??= content
+					break
+				case 'twitter:title':
+					twitterTitle ??= content
+					break
+				case 'og:description':
+					ogDescription ??= content
+					break
+				case 'twitter:description':
+					twitterDescription ??= content
+					break
+				case 'description':
+					metaDescription ??= content
+					break
+				case 'og:image':
+				case 'og:image:url':
+				case 'og:image:secure_url':
+				case 'twitter:image':
+				case 'twitter:image:src':
+					addImage(content)
+					break
+				case 'og:url':
+					canonical ??= resolvePreviewUrl(content, pageUrl)
+					break
+			}
+		} else {
+			const rel = (attributes['rel'] || '').toLowerCase()
+			if (rel.split(/\s+/).includes('canonical')) {
+				canonical ??= resolvePreviewUrl(attributes['href'], pageUrl)
+			} else if (rel === 'image_src') {
+				addImage(attributes['href'])
+			}
+		}
+	}
+
+	let documentTitle: string | undefined
+	const titleAt = headLower.indexOf('<title')
+	if (titleAt >= 0) {
+		const titleTagEnd = findTagEnd(head, titleAt)
+		const titleClose = titleTagEnd >= 0 ? headLower.indexOf('</title>', titleTagEnd) : -1
+		if (titleTagEnd >= 0 && titleClose > titleTagEnd && titleClose - titleTagEnd <= MAX_PREVIEW_TAG_CHARS) {
+			documentTitle = head.slice(titleTagEnd + 1, titleClose).replace(/<[^>]*>/g, ' ')
+		}
+	}
+
+	return {
+		title: cleanPreviewText(ogTitle ?? twitterTitle ?? documentTitle, 512),
+		description: cleanPreviewText(ogDescription ?? twitterDescription ?? metaDescription, 1024),
+		images,
+		url: canonical ?? pageUrl
+	}
+}
+
 /**
  * Given a piece of text, checks for any URL present, generates link preview for the same and returns it
  * Return undefined if the fetch failed or no URL was found
@@ -430,7 +634,6 @@ export const getUrlInfo = async (
 	}
 ): Promise<WAUrlInfo | undefined> => {
 	try {
-		const { getPreviewFromContent } = await import('link-preview-js')
 		let previewLink = text
 		if (!text.startsWith('https://') && !text.startsWith('http://')) {
 			previewLink = 'https://' + previewLink
@@ -440,15 +643,10 @@ export const getUrlInfo = async (
 			return undefined
 		}
 
-		// fetched here rather than by link-preview-js, so that every hop goes through the address check
+		// fetched and parsed here, so that every hop goes through the address check
 		const response = await fetchPreviewResource(previewLink, opts.fetchOpts)
-		const info = await getPreviewFromContent({
-			url: response.url,
-			status: response.status,
-			headers: response.headers,
-			data: await readPreviewHtml(response)
-		})
-		if (info && 'title' in info && info.title) {
+		const info = parsePreviewHtml(await readPreviewHtml(response), response.url)
+		if (info.title) {
 			const [image] = info.images
 
 			const urlInfo: WAUrlInfo = {
@@ -493,7 +691,7 @@ export const getUrlInfo = async (
 			return urlInfo
 		}
 	} catch (error: any) {
-		if (!error.message.includes('receive a valid')) {
+		if (!(error instanceof Error) || !error.message.includes('receive a valid')) {
 			throw error
 		}
 	}

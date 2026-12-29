@@ -350,13 +350,9 @@ See [Send a group invite message](/features/groups#send-a-group-invite-message) 
 
 ## Link previews
 
-By default, WhatsApp Web does not generate link previews. Baileys can generate them for you, but you must first install the optional dependency:
+By default, WhatsApp Web does not generate link previews. Baileys generates them internally from OpenGraph metadata, with no extra dependency.
 
-```bash
-yarn add link-preview-js
-```
-
-Once installed, send a message with a URL in the `text` field — Baileys detects the URL automatically and fetches preview metadata.
+Send a message with a URL in the `text` field — Baileys detects the URL automatically and fetches preview metadata.
 
 ```typescript
 await sock.sendMessage(

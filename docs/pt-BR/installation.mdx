@@ -135,11 +135,7 @@ Veja [Baileys em produção](/pt-BR/production#guarde-a-sessão-em-um-banco-de-d
 
 ### Pré-visualização de links
 
-Para gerar pré-visualizações ricas ao enviar URLs, instale `link-preview-js`:
-
-```bash
-npm install link-preview-js
-```
+As pré-visualizações ricas ao enviar URLs são geradas internamente a partir dos metadados OpenGraph. Nenhuma dependência extra é necessária.
 
 ### Miniaturas de vídeo
 
@@ -176,12 +172,11 @@ npm install audio-decode
 | `jimp` | Miniaturas automáticas de imagens e figurinhas e atualização de fotos de perfil e de canais | Não |
 | `sharp` | Miniaturas automáticas de imagens e figurinhas e atualização de fotos de perfil e de canais, com suporte a imagens WebP | Não |
 | `better-sqlite3` | Armazenamento de sessões com `useSqliteAuthState`. Opcional no Node 22.13+, que tem o `node:sqlite` embutido | Não |
-| `link-preview-js` | Pré-visualizações ricas de links em mensagens | Não |
 | `ffmpeg` | Geração de miniaturas para mensagens de vídeo | Não |
 | `audio-decode` | Suporte ao processamento de áudio | Não |
 
 <Tip>
-  Para a maioria dos projetos, comece sem nenhuma peer dependency. Adicione `jimp` ou `sharp` quando precisar de miniaturas de imagem ou atualizar fotos de perfil, `link-preview-js` quando quiser pré-visualizações de URL e `better-sqlite3` quando guardar sessões em SQLite em uma versão do Node.js sem `node:sqlite`.
+  Para a maioria dos projetos, comece sem nenhuma peer dependency. Adicione `jimp` ou `sharp` quando precisar de miniaturas de imagem ou atualizar fotos de perfil, `better-sqlite3` quando guardar sessões em SQLite em uma versão do Node.js sem `node:sqlite`.
 </Tip>
 
 ## Próximos passos

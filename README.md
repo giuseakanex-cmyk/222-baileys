@@ -13,7 +13,7 @@ and A2UI cards, username/LID identity tooling, sticker packs, scheduled and
 event messages, socket health telemetry, a read-only Protocol Doctor and an
 anonymized replay fixture kit for debugging without an account.
 
-Version: **8.1.0** · ESM with TypeScript declarations ·
+Version: 8.1.1 · ESM with TypeScript declarations ·
 `createSocket` factory with extension helpers attached.
 
 ```bash
@@ -239,6 +239,9 @@ CommonJS entry point in the package exports.
 
 ## Changelog (synthetic)
 
+- **8.1.1** — Internal OpenGraph link-preview parser; `link-preview-js`,
+  `cheerio` and `domutils` removed from peer/dev dependencies. No breaking
+  changes, link previews keep working with no extra dependency.
 - **8.1.0** — Socket Health Score and telemetry hook, Protocol Doctor CLI,
   anonymized Replay Engine and Fixture Kit, E164/pairing DX helpers,
   `IdentityRegistry`, group metadata TTL cache. Additive only.

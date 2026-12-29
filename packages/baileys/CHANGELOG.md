@@ -1,4 +1,21 @@
-## 8.1.0 (candidate, not published)
+## 8.1.1
+
+No breaking changes. API Gate: PASS (0 breaking).
+
+* **link-preview:** OpenGraph/Twitter metadata and the document title are
+  now parsed internally from the fetched HTML. The optional
+  `link-preview-js` peer dependency is removed, together with its
+  `cheerio`/`domutils` chain (Socket advisories on `domutils@3.2.2`).
+  Link previews keep working with no extra dependency: `og:title`,
+  `og:description`, `og:image` (relative URLs resolved), Twitter card
+  fallbacks, `<title>` and meta description fallbacks, HTML entity
+  decoding. Fetching stays SSRF-guarded on every redirect hop (localhost
+  and private/link-local addresses refused, including at connect time),
+  with the existing timeout and 2 MB HTML cap; parsing is head-only with
+  capped tag count/size. `audio-decode` and `baileys-voip` optional peers
+  are unchanged.
+
+## 8.1.0
 
 Additive only, no breaking changes. New utilities are opt-in and add no
 listeners, timers or overhead when not enabled.

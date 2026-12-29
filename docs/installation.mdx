@@ -135,11 +135,7 @@ See [Run Baileys in production](/production#store-the-session-in-a-database) for
 
 ### Link previews
 
-To generate rich link previews when sending URLs, install `link-preview-js`:
-
-```bash
-npm install link-preview-js
-```
+Rich link previews when sending URLs are generated internally from OpenGraph metadata. No extra dependency is needed.
 
 ### Video thumbnails
 
@@ -176,12 +172,11 @@ npm install audio-decode
 | `jimp` | Automatic image and sticker thumbnails and updates to profile and newsletter pictures | No |
 | `sharp` | Automatic image and sticker thumbnails and updates to profile and newsletter pictures, including WebP input | No |
 | `better-sqlite3` | Session storage with `useSqliteAuthState`. Optional on Node 22.13+, which has the built-in `node:sqlite` | No |
-| `link-preview-js` | Rich link previews in text messages | No |
 | `ffmpeg` | Thumbnail generation for video messages | No |
 | `audio-decode` | Audio processing support | No |
 
 <Tip>
-  For most projects, start without any peer dependencies. Add `jimp` or `sharp` when you need image thumbnails or profile-picture updates, `link-preview-js` when you want URL previews, and `better-sqlite3` when you store sessions in SQLite on a Node.js version without `node:sqlite`.
+  For most projects, start without any peer dependencies. Add `jimp` or `sharp` when you need image thumbnails or profile-picture updates, `better-sqlite3` when you store sessions in SQLite on a Node.js version without `node:sqlite`.
 </Tip>
 
 ## Next steps

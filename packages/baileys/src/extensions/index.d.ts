@@ -17,7 +17,7 @@ export declare const RateLimiter: any
 export declare const advanced: any
 export declare const backoffDelay: any
 export declare const baileys: any
-export declare const baileysVersion: '8.1.0'
+export declare const baileysVersion: '8.1.1'
 export declare function createSocket(options?: Record<string, unknown>, config?: { rateLimit?: Record<string, unknown>, lidPnMap?: unknown, banner?: boolean, health?: boolean | Record<string, unknown>, telemetry?: ((snapshot: unknown) => void) | null, replay?: boolean | Record<string, unknown>, groupMetadataCache?: boolean | Record<string, unknown>, identity?: boolean | Record<string, unknown> }): any
 export declare const disconnectAction: any
 export declare const extras: any

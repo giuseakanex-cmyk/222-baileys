@@ -31,7 +31,7 @@ export * from './fun.js'
 export * from './transport.js'
 export * from './responses.js'
 export * from './signature.js'
-export const baileysVersion = '8.1.0'
+export const baileysVersion = '8.1.1'
 export const extensionsVersion = '1.1.0'
 export function printBanner(stream = process.stdout) {
   const text = 'advanced, in every function.\nthe real advanced baileys is online!'
