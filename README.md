@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@itstheadvanced/baileys.svg)](https://www.npmjs.com/package/@itstheadvanced/baileys)
 [![npm downloads](https://img.shields.io/npm/dm/@itstheadvanced/baileys.svg)](https://www.npmjs.com/package/@itstheadvanced/baileys)
-[![license](https://img.shields.io/npm/l/@itstheadvanced/baileys.svg)](https://github.com/giuseakanex-cmyk/baileys/blob/main/LICENSE)
+[![license](https://img.shields.io/npm/l/@itstheadvanced/baileys.svg)](https://github.com/itstheadvanced/baileys/blob/main/LICENSE)
 [![node](https://img.shields.io/node/v/@itstheadvanced/baileys.svg)](https://nodejs.org)
 
 **advanced, in every function.**
