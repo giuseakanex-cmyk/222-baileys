@@ -1,0 +1,38 @@
+---
+title: "createGroupMetadataCache"
+description: "Function createGroupMetadataCache in the Baileys API."
+---
+
+> **createGroupMetadataCache**\<`T`\>(`conn`, `options`?): [`GroupMetadataCache`](/api-reference/interfaces/GroupMetadataCache)\<`T`\>
+
+Defined in: [baileys/src/extensions/signature.d.ts:41](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L41)
+
+## Type Parameters
+
+• **T** = `unknown`
+
+## Parameters
+
+### conn
+
+#### groupMetadata
+
+(`jid`) => `Promise`\<`T`\>
+
+### options?
+
+#### maxEntries?
+
+`number`
+
+#### now?
+
+() => `number`
+
+#### ttlMs?
+
+`number`
+
+## Returns
+
+[`GroupMetadataCache`](/api-reference/interfaces/GroupMetadataCache)\<`T`\>

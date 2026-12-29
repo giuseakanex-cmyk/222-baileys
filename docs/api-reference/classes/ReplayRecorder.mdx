@@ -1,0 +1,142 @@
+---
+title: "ReplayRecorder"
+description: "Class ReplayRecorder in the Baileys API."
+---
+
+Defined in: [baileys/src/extensions/signature.d.ts:87](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L87)
+
+## Constructors
+
+### new ReplayRecorder()
+
+> **new ReplayRecorder**(`options`?): [`ReplayRecorder`](/api-reference/classes/ReplayRecorder)
+
+Defined in: [baileys/src/extensions/signature.d.ts:88](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L88)
+
+#### Parameters
+
+##### options?
+
+###### enabled?
+
+`boolean`
+
+###### maxEvents?
+
+`number`
+
+###### now?
+
+() => `number`
+
+#### Returns
+
+[`ReplayRecorder`](/api-reference/classes/ReplayRecorder)
+
+## Methods
+
+### bind()
+
+> **bind**(`ev`, `types`?): `this`
+
+Defined in: [baileys/src/extensions/signature.d.ts:91](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L91)
+
+#### Parameters
+
+##### ev
+
+###### off?
+
+`unknown`
+
+###### on
+
+(`type`, `handler`) => `unknown`
+
+##### types?
+
+`string`[]
+
+#### Returns
+
+`this`
+
+***
+
+### clear()
+
+> **clear**(): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:93](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L93)
+
+#### Returns
+
+`void`
+
+***
+
+### dispose()
+
+> **dispose**(): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:94](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L94)
+
+#### Returns
+
+`void`
+
+***
+
+### export()
+
+> **export**(): [`ReplayFixture`](/api-reference/interfaces/ReplayFixture)
+
+Defined in: [baileys/src/extensions/signature.d.ts:92](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L92)
+
+#### Returns
+
+[`ReplayFixture`](/api-reference/interfaces/ReplayFixture)
+
+***
+
+### record()
+
+> **record**(`type`, `payload`?): `null` \| [`ReplayEvent`](/api-reference/interfaces/ReplayEvent)
+
+Defined in: [baileys/src/extensions/signature.d.ts:90](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L90)
+
+#### Parameters
+
+##### type
+
+`string`
+
+##### payload?
+
+`unknown`
+
+#### Returns
+
+`null` \| [`ReplayEvent`](/api-reference/interfaces/ReplayEvent)
+
+***
+
+### sanitize()
+
+> **sanitize**(`value`, `depth`?): `unknown`
+
+Defined in: [baileys/src/extensions/signature.d.ts:89](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L89)
+
+#### Parameters
+
+##### value
+
+`unknown`
+
+##### depth?
+
+`number`
+
+#### Returns
+
+`unknown`

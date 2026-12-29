@@ -1,0 +1,134 @@
+---
+title: "IdentityRegistry"
+description: "Class IdentityRegistry in the Baileys API."
+---
+
+Defined in: [baileys/src/extensions/signature.d.ts:24](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L24)
+
+## Constructors
+
+### new IdentityRegistry()
+
+> **new IdentityRegistry**(`options`?): [`IdentityRegistry`](/api-reference/classes/IdentityRegistry)
+
+Defined in: [baileys/src/extensions/signature.d.ts:25](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L25)
+
+#### Parameters
+
+##### options?
+
+###### maxEntries?
+
+`number`
+
+#### Returns
+
+[`IdentityRegistry`](/api-reference/classes/IdentityRegistry)
+
+## Properties
+
+### size
+
+> `readonly` **size**: `number`
+
+Defined in: [baileys/src/extensions/signature.d.ts:30](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L30)
+
+## Methods
+
+### clear()
+
+> **clear**(): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:31](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L31)
+
+#### Returns
+
+`void`
+
+***
+
+### learn()
+
+> **learn**(`input`?, `options`?): [`IdentityLearnResult`](/api-reference/interfaces/IdentityLearnResult)
+
+Defined in: [baileys/src/extensions/signature.d.ts:26](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L26)
+
+#### Parameters
+
+##### input?
+
+`Record`\<`string`, `unknown`\>
+
+##### options?
+
+###### replace?
+
+`boolean`
+
+#### Returns
+
+[`IdentityLearnResult`](/api-reference/interfaces/IdentityLearnResult)
+
+***
+
+### learnMany()
+
+> **learnMany**(`items`?, `options`?): [`IdentityLearnResult`](/api-reference/interfaces/IdentityLearnResult)[]
+
+Defined in: [baileys/src/extensions/signature.d.ts:27](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L27)
+
+#### Parameters
+
+##### items?
+
+`Record`\<`string`, `unknown`\>[]
+
+##### options?
+
+###### replace?
+
+`boolean`
+
+#### Returns
+
+[`IdentityLearnResult`](/api-reference/interfaces/IdentityLearnResult)[]
+
+***
+
+### resolve()
+
+> **resolve**(`input`): `null` \| [`IdentityRecord`](/api-reference/interfaces/IdentityRecord)
+
+Defined in: [baileys/src/extensions/signature.d.ts:28](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L28)
+
+#### Parameters
+
+##### input
+
+`string`
+
+#### Returns
+
+`null` \| [`IdentityRecord`](/api-reference/interfaces/IdentityRecord)
+
+***
+
+### sameUser()
+
+> **sameUser**(`a`, `b`): `boolean`
+
+Defined in: [baileys/src/extensions/signature.d.ts:29](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L29)
+
+#### Parameters
+
+##### a
+
+`string`
+
+##### b
+
+`string`
+
+#### Returns
+
+`boolean`

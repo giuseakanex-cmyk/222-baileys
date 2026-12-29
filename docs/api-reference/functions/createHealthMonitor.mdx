@@ -1,0 +1,32 @@
+---
+title: "createHealthMonitor"
+description: "Function createHealthMonitor in the Baileys API."
+---
+
+> **createHealthMonitor**(`conn`?, `options`?): [`HealthMonitor`](/api-reference/interfaces/HealthMonitor)
+
+Defined in: [baileys/src/extensions/signature.d.ts:71](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L71)
+
+## Parameters
+
+### conn?
+
+`null` | `Record`\<`string`, `unknown`\>
+
+### options?
+
+#### now?
+
+() => `number`
+
+#### onTelemetry?
+
+`null` \| (`snapshot`) => `void`
+
+#### windowMs?
+
+`number`
+
+## Returns
+
+[`HealthMonitor`](/api-reference/interfaces/HealthMonitor)

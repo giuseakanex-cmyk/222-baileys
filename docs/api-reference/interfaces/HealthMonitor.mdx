@@ -1,0 +1,168 @@
+---
+title: "HealthMonitor"
+description: "Interface HealthMonitor in the Baileys API."
+---
+
+Defined in: [baileys/src/extensions/signature.d.ts:59](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L59)
+
+## Methods
+
+### dispose()
+
+> **dispose**(): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:69](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L69)
+
+#### Returns
+
+`void`
+
+***
+
+### healthScore()
+
+> **healthScore**(): [`HealthSnapshot`](/api-reference/interfaces/HealthSnapshot)
+
+Defined in: [baileys/src/extensions/signature.d.ts:61](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L61)
+
+#### Returns
+
+[`HealthSnapshot`](/api-reference/interfaces/HealthSnapshot)
+
+***
+
+### recordAck()
+
+> **recordAck**(`latencyMs`?): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:62](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L62)
+
+#### Parameters
+
+##### latencyMs?
+
+`null` | `number`
+
+#### Returns
+
+`void`
+
+***
+
+### recordDisconnect()
+
+> **recordDisconnect**(`code`?): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:66](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L66)
+
+#### Parameters
+
+##### code?
+
+`null` | `string` | `number`
+
+#### Returns
+
+`void`
+
+***
+
+### recordError()
+
+> **recordError**(`code`?): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:65](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L65)
+
+#### Parameters
+
+##### code?
+
+`null` | `string` | `number`
+
+#### Returns
+
+`void`
+
+***
+
+### recordKeepalive()
+
+> **recordKeepalive**(`latencyMs`?): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:63](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L63)
+
+#### Parameters
+
+##### latencyMs?
+
+`null` | `number`
+
+#### Returns
+
+`void`
+
+***
+
+### recordRetry()
+
+> **recordRetry**(`code`?): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:64](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L64)
+
+#### Parameters
+
+##### code?
+
+`null` | `string` | `number`
+
+#### Returns
+
+`void`
+
+***
+
+### setConnection()
+
+> **setConnection**(`value`): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:68](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L68)
+
+#### Parameters
+
+##### value
+
+`string`
+
+#### Returns
+
+`void`
+
+***
+
+### setOfflineQueue()
+
+> **setOfflineQueue**(`value`): `void`
+
+Defined in: [baileys/src/extensions/signature.d.ts:67](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L67)
+
+#### Parameters
+
+##### value
+
+`null` | `number`
+
+#### Returns
+
+`void`
+
+***
+
+### snapshot()
+
+> **snapshot**(): [`HealthSnapshot`](/api-reference/interfaces/HealthSnapshot)
+
+Defined in: [baileys/src/extensions/signature.d.ts:60](https://github.com/giuseakanex-cmyk/222-baileys/blob/master/packages/baileys/src/extensions/signature.d.ts#L60)
+
+#### Returns
+
+[`HealthSnapshot`](/api-reference/interfaces/HealthSnapshot)
