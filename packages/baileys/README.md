@@ -13,7 +13,7 @@ and A2UI cards, username/LID identity tooling, sticker packs, scheduled and
 event messages, socket health telemetry, a read-only Protocol Doctor and an
 anonymized replay fixture kit for debugging without an account.
 
-Version: 8.1.1 · ESM with TypeScript declarations ·
+Version: 9.0.0 · ESM with TypeScript declarations ·
 `createSocket` factory with extension helpers attached.
 
 ```bash
@@ -293,3 +293,12 @@ CommonJS entry point in the package exports.
 
 MIT. Based on WhiskeySockets Baileys, with upstream credits and license
 files preserved in the repository.
+
+
+## 9.0.0 production kit
+
+Opt-in `IdentityEngine`, `sendSafeMention`, outbound queue, reconnect manager, message deduper and abortable subprocess helpers are available from `@itstheadvanced/baileys/kit`. Existing 8.x APIs remain available.
+
+## Security & Transparency
+
+No hidden telemetry, no automatic newsletter follow, no eval or obfuscated code. Run `node scripts/security-audit.mjs` and `npx @itstheadvanced/baileys doctor --json`.

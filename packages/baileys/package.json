@@ -1,16 +1,22 @@
 {
   "name": "@itstheadvanced/baileys",
   "type": "module",
-  "version": "8.1.1",
+  "version": "9.0.0",
   "description": "Complete WhatsApp Web Baileys fork with interactive messages, AI Rich and A2UI cards, commerce, automations, store, scheduler, database auth, send queue, health telemetry, protocol doctor and anonymized replay fixtures",
   "keywords": [
     "baileys",
     "whatsapp",
-    "whatsapp-web",
     "whatsapp-api",
+    "whatsapp-bot",
+    "whatsapp-web",
     "typescript",
-    "signal-protocol",
-    "automation"
+    "bun",
+    "lid",
+    "ai-agent",
+    "interactive-messages",
+    "buttons",
+    "carousel",
+    "reconnect"
   ],
   "homepage": "https://github.com/itstheadvanced/baileys",
   "repository": {
@@ -33,7 +39,12 @@
     "WAProto/index.js",
     "WAProto/index.d.ts",
     "engine-requirements.js",
-    "bin/**/*.js"
+    "bin/**/*.js",
+    "README.it.md",
+    "MIGRATION.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "ROADMAP.md"
   ],
   "scripts": {
     "api-gate": "node scripts/api-gate/check.mjs",
@@ -50,7 +61,6 @@
     "lint": "tsc && eslint src --ext .js,.ts",
     "lint:fix": "npm run format && npm run lint -- --fix",
     "prepack": "npm run build",
-    "preinstall": "node ./engine-requirements.js",
     "release": "release-it",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testMatch '**/*.test.ts'",
     "test:bun": "bun test --isolate --timeout 30000 src",
@@ -60,7 +70,8 @@
     "update:version": "tsx ./scripts/update-version.ts",
     "build:extensions": "node scripts/copy-extensions.mjs",
     "test:extensions": "node --test ../../test/*.test.js",
-    "prepublishOnly": "npm run build && npm run test:extensions"
+    "prepublishOnly": "npm run build && npm run test:extensions",
+    "security-audit": "node scripts/security-audit.mjs"
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",
@@ -226,6 +237,10 @@
     "./replay": {
       "types": "./lib/extensions/signature.d.ts",
       "default": "./lib/extensions/signature.js"
+    },
+    "./kit": {
+      "types": "./lib/extensions/kit.d.ts",
+      "default": "./lib/extensions/kit.js"
     }
   },
   "bugs": {
