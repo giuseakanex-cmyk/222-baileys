@@ -302,3 +302,6 @@ Opt-in `IdentityEngine`, `sendSafeMention`, outbound queue, reconnect manager, m
 ## Security & Transparency
 
 No hidden telemetry, no automatic newsletter follow, no eval or obfuscated code. Run `node scripts/security-audit.mjs` and `npx @itstheadvanced/baileys doctor --json`.
+
+## New in 9.1.0
+Drop-in switch: `npm i @itstheadvanced/baileys@9.1.0`. Kit: `import { IdentityEngine, sendSafeMention } from "@itstheadvanced/baileys/kit"`.

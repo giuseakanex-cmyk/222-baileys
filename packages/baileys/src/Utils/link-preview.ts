@@ -405,7 +405,7 @@ export type URLGenerationOptions = {
 		timeout: number
 		proxyUrl?: string
 		/** undici dispatcher (for example a ProxyAgent). The address is checked before each request, not when the dispatcher connects. */
-		dispatcher?: RequestInit['dispatcher']
+		dispatcher?: unknown
 		/** Node http(s) Agent (for example an HttpsProxyAgent), checked the same way as `dispatcher` */
 		agent?: Agent
 		/** refuse thumbnail images larger than this many bytes */
