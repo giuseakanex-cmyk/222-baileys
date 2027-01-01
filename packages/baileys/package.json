@@ -6,11 +6,17 @@
   "keywords": [
     "baileys",
     "whatsapp",
-    "whatsapp-web",
     "whatsapp-api",
+    "whatsapp-bot",
+    "whatsapp-web",
     "typescript",
-    "signal-protocol",
-    "automation"
+    "bun",
+    "lid",
+    "ai-agent",
+    "interactive-messages",
+    "buttons",
+    "carousel",
+    "reconnect"
   ],
   "homepage": "https://github.com/itstheadvanced/baileys",
   "repository": {
@@ -55,7 +61,6 @@
     "lint": "tsc && eslint src --ext .js,.ts",
     "lint:fix": "npm run format && npm run lint -- --fix",
     "prepack": "npm run build",
-    "preinstall": "node ./engine-requirements.js",
     "release": "release-it",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testMatch '**/*.test.ts'",
     "test:bun": "bun test --isolate --timeout 30000 src",
