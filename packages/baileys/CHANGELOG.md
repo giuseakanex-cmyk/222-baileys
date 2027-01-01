@@ -1,3 +1,7 @@
+# 9.0.0
+
+Security hardening, Identity Engine, safe mentions, production kit, doctor and security audit. Drop-in compatible with 8.x; removed exports: 0.
+
 ## 8.1.1
 
 No breaking changes. API Gate: PASS (0 breaking).
