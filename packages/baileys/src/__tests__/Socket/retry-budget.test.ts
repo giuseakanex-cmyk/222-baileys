@@ -92,7 +92,8 @@ const setup = (
 		enableRecentMessageCache: retryManager,
 		msgRetryCounterCache: cache,
 		getMessage: async () => ({ conversation: 'hello' }),
-		cachedGroupMetadata: async jid => ({ id: jid, participants: [{ id: CONTACT_DEVICE }, { id: '5522222222222@s.whatsapp.net' }] }) as never,
+		cachedGroupMetadata: async jid =>
+			({ id: jid, participants: [{ id: CONTACT_DEVICE }, { id: '5522222222222@s.whatsapp.net' }] }) as never,
 		auth: { creds, keys },
 		// a session exists for every device; encryption itself is not under test
 		makeSignalRepository: (auth, logger, pnFromLIDUSync) => ({
