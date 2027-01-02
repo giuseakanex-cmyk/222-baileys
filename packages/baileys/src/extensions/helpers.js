@@ -263,7 +263,7 @@ export function parseInteractiveReply(message) {
       const p = JSON.parse(flow.paramsJson)
       const id = p.id || p.selectedId || p.selectedRowId || p.selected_row_id || p.rowId || p.selected_id
       if (id) return { id: String(id), text: p.display_text || p.title || '' }
-    } catch {}
+    } catch { /* optional hook */ }
   }
   const btn = m?.buttonsResponseMessage
   if (btn?.selectedButtonId) return { id: btn.selectedButtonId, text: btn.selectedDisplayText || '' }

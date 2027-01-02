@@ -305,3 +305,8 @@ No hidden telemetry, no automatic newsletter follow, no eval or obfuscated code.
 
 ## New in 9.1.0
 Drop-in switch: `npm i @itstheadvanced/baileys@9.1.0`. Kit: `import { IdentityEngine, sendSafeMention } from "@itstheadvanced/baileys/kit"`.
+
+## Known Limits / Troubleshooting
+- EncodingNode type comes from upstream core.
+- Never use @lid as visible identity; resolve to phone JID.
+- Reconnect 515 means restart required.

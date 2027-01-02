@@ -213,7 +213,7 @@ export function createHealthMonitor(conn = null, { windowMs = 300000, onTelemetr
     if (typeof onTelemetry !== 'function') return
     try {
       onTelemetry(snapshot())
-    } catch {}
+    } catch { /* optional hook */ }
   }
   function recordAck(latencyMs = null) {
     counters.acks++

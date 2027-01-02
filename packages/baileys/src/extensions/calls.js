@@ -68,7 +68,7 @@ export class CallSuite {
     this.pendingOffers = new Map()
     this.ongoingGroupCalls = new Map()
     this.rawCallListener = node => this.noteRawCallNode(node)
-    try { this.conn.ws?.on?.('CB:call', this.rawCallListener) } catch {}
+    try { this.conn.ws?.on?.('CB:call', this.rawCallListener) } catch { /* optional hook */ }
   }
 
   noteRawCallNode(node) {
@@ -129,7 +129,7 @@ export class CallSuite {
         }
         if (callId) this.pendingOffers.delete(callId)
       }
-    } catch {}
+    } catch { /* optional hook */ }
   }
 
   ongoingGroupCall(groupJid) {
@@ -201,7 +201,7 @@ export class CallSuite {
       }, this.voiceChatParkMs)
       this.parkTimer.unref?.()
       console.log(`[call vc] parcheggiato in chat vocale esistente, attesa comando ${Math.round(this.voiceChatParkMs / 1000)}s`)
-      try { this.onVoiceChatParked?.({ groupJid, call }) } catch {}
+      try { this.onVoiceChatParked?.({ groupJid, call }) } catch { /* optional hook */ }
       return call
     } finally {
       this.parkingVoiceChat = false
@@ -288,7 +288,7 @@ export class CallSuite {
       }
       this.stopPlayers()
       const files = this.cleanupFiles.splice(0)
-      try { onEnded?.(files) } catch {}
+      try { onEnded?.(files) } catch { /* optional hook */ }
     }
     this.activeFinish = finish
     call.on('stateChange', (_from, state) => {
@@ -305,7 +305,7 @@ export class CallSuite {
   stopPlayers() {
     this.mediaGeneration++
     for (const player of this.players) {
-      try { player.stop?.() } catch {}
+      try { player.stop?.() } catch { /* optional hook */ }
     }
     this.players.clear()
   }
@@ -413,8 +413,8 @@ export class CallSuite {
     const call = this.requireActive()
     let groupState = null
     let participants = []
-    try { groupState = call.groupState || null } catch {}
-    try { participants = Array.isArray(call.participants) ? call.participants : [] } catch {}
+    try { groupState = call.groupState || null } catch { /* optional hook */ }
+    try { participants = Array.isArray(call.participants) ? call.participants : [] } catch { /* optional hook */ }
     const snapshotParticipants = groupState?.snapshot?.participants || groupState?.participants || []
     return {
       active: true,
@@ -626,7 +626,7 @@ export class CallSuite {
     const log = phase => {
       const line = `[call vc] ${phase} (+${Date.now() - started}ms)`
       console.log(line)
-      try { onPhase?.(phase, Date.now() - started) } catch {}
+      try { onPhase?.(phase, Date.now() - started) } catch { /* optional hook */ }
     }
     const remaining = () => deadline - Date.now()
     const bare = jid => String(jid || '').split('@')[0].split(':')[0]
@@ -879,7 +879,7 @@ export class CallSuite {
     const media = this.autoAnswerMedia
     this.autoAnswerUntil = 0
     this.autoAnswerMedia = null
-    if (!this.active) try { media?.onEnded?.() } catch {}
+    if (!this.active) try { media?.onEnded?.() } catch { /* optional hook */ }
   }
 
   async stop() {

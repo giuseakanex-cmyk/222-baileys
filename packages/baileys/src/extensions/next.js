@@ -426,7 +426,7 @@ export function getRichResponse(message = {}) {
       if (primitive?.__typename === 'GenAIDeclarativeUIPrimitive') blocks.push({ type: 'a2ui', format: primitive.format || '', fallbackText: primitive.fallback_text || '', messages: JSON.parse(primitive.ui_json || '[]') })
       if (primitive?.__typename === 'GenAIFollowUpSuggestionPillPrimitive') blocks.push({ type: 'suggest', text: primitive.prompt_text || '' })
     }
-  } catch {}
+  } catch { /* optional hook */ }
   return blocks.length ? { blocks } : null
 }
 export async function forwardMessages(conn, jid, messages, { force = false, delayMs = 350 } = {}) {

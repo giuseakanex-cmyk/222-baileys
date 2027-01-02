@@ -440,7 +440,7 @@ export async function preparePrivateRelay(conn, groupJid, include, { announceTex
         await conn.assertSessions(primaries, true)
         sessionsRefreshed = primaries.length
       }
-    } catch {}
+    } catch { /* optional hook */ }
   }
   if (keys?.get && keys?.set) {
     const store = await keys.get('sender-key-memory', [groupJid]).catch(() => null)

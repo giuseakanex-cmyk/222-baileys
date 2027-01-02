@@ -1,0 +1,12 @@
+name: Bug report
+description: Report a bug
+body:
+  - type: input
+    id: node
+    attributes: {label: Node version}
+  - type: input
+    id: pkg
+    attributes: {label: Package version}
+  - type: textarea
+    id: logs
+    attributes: {label: Sanitized logs}
